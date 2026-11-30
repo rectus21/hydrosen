@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/frosted_panel.dart';
+import '../../app/hydro_toast.dart';
 import '../../domain/backup.dart';
 import 'backup_io.dart';
 import 'backup_service.dart';
@@ -28,9 +29,12 @@ class _BackupSectionState extends State<BackupSection> {
 
   DateTime get _now => (widget.now ?? DateTime.now)();
 
-  void _toast(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+  void _toast(String message) => HydroToast.show(
+    context,
+    message: message,
+    icon: Icons.check_circle_outline,
+    tone: HydroToastTone.success,
+  );
 
   Future<void> _export() async {
     setState(() => _error = null);

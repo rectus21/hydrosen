@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
 import '../../app/frosted_panel.dart';
+import '../../app/hydro_toast.dart';
+import '../../app/rolling_number.dart';
 import '../../data/streak_repository.dart';
 import '../../data/water_repository.dart';
 import '../../domain/app_settings.dart';
@@ -146,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    HydroToast.dismiss();
     WidgetsBinding.instance.removeObserver(this);
     widget.settings.removeListener(_syncGoal);
     _widgetPublisher.dispose();
@@ -439,8 +442,9 @@ class _DailyControlCard extends StatelessWidget {
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '${controller.totalMl} / ${controller.goalMl} ml',
+                    AnimatedIntText(
+                      value: controller.totalMl,
+                      format: (ml) => '$ml / ${controller.goalMl} ml',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: fg,
@@ -448,8 +452,9 @@ class _DailyControlCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
-                      'Günlük hedefin %$rawPercent’i',
+                    AnimatedIntText(
+                      value: rawPercent,
+                      format: (p) => 'Günlük hedefin %$p’i',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: fg,
                         fontWeight: FontWeight.w600,
@@ -461,11 +466,20 @@ class _DailyControlCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: controller.progress,
-                        minHeight: 7,
-                        color: fill,
-                        backgroundColor: fg.withValues(alpha: 0.16),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: controller.progress),
+                        duration:
+                            (MediaQuery.maybeDisableAnimationsOf(context) ??
+                                false)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, val, _) => LinearProgressIndicator(
+                          value: val,
+                          minHeight: 7,
+                          color: fill,
+                          backgroundColor: fg.withValues(alpha: 0.16),
+                        ),
                       ),
                     ),
                   ],

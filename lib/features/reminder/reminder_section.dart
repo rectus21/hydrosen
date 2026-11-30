@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/frosted_panel.dart';
+import '../../app/hydro_toast.dart';
 import '../../domain/reminder_planner.dart';
 import '../home/reminder_controller.dart';
 import 'reminder_notifier.dart';
@@ -53,8 +54,12 @@ class _ReminderSectionState extends State<ReminderSection> {
         ? ReminderPlanner.validateWindow(value, c.endMinute)
         : ReminderPlanner.validateWindow(c.startMinute, value);
     if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
+      HydroToast.show(
+        context,
+        message: error,
+        icon: Icons.error_outline,
+        tone: HydroToastTone.error,
+      );
       return;
     }
     if (start) {

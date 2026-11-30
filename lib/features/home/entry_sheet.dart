@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/hydro_sheet.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/drink_type.dart';
 import '../../domain/saved_container.dart';
@@ -35,11 +36,8 @@ Future<EntrySheetResult?> showEntrySheet(
   DateTime? day,
   DateTime? now,
   List<SavedContainer> containers = AppSettings.defaultContainers,
-}) => showModalBottomSheet<EntrySheetResult>(
+}) => HydroSheet.show<EntrySheetResult>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
   builder: (_) => EntrySheet(
     entry: entry,
     day: day,
