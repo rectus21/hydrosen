@@ -85,17 +85,21 @@ void main() {
     });
 
     test('aynı hatırlatma bir kez gelir, yok sayılırsa yumuşak tekrar', () {
+      // Açılış 09:00 -> ilk hatırlatma 10:00 (açıldığı andan sayılır).
+      c.checkDue();
+      expect(fired, isEmpty);
+      now = DateTime(2026, 11, 16, 10);
       c.checkDue();
       c.checkDue();
       expect(fired, [ReminderKind.normal]);
-      now = DateTime(2026, 11, 16, 9, 30);
+      now = DateTime(2026, 11, 16, 10, 30);
       c.checkDue();
       c.checkDue();
       expect(fired, [ReminderKind.normal, ReminderKind.retry]);
-      now = DateTime(2026, 11, 16, 9, 59);
+      now = DateTime(2026, 11, 16, 10, 59);
       c.checkDue();
       expect(fired.length, 2);
-      now = DateTime(2026, 11, 16, 10);
+      now = DateTime(2026, 11, 16, 11);
       c.checkDue();
       expect(fired.last, ReminderKind.normal);
       expect(fired.length, 3);
@@ -152,7 +156,7 @@ void main() {
 
     test('ayarlar ve bugünkü sayaç saklanır', () async {
       await c.configure(stopAtGoalValue: false, cap: 5, interval: 90);
-      now = DateTime(2026, 11, 16, 9, 30);
+      now = DateTime(2026, 11, 16, 10, 30);
       c.checkDue();
       expect(fired, hasLength(1));
       await pumpEventQueue();
@@ -170,7 +174,11 @@ void main() {
     test('bir kanal hata verse de diğeri çalışır', () async {
       final ok = _FakeWeb(ReminderPermission.granted);
       final delivery = ReminderDelivery([_Throwing(), ok]);
-      const msg = ReminderMessage(title: 'HydroSen', body: 'x', themeId: 'kedi');
+      const msg = ReminderMessage(
+        title: 'HydroSen',
+        body: 'x',
+        themeId: 'kedi',
+      );
       expect(await delivery.deliver(msg), isTrue);
       expect(ok.shown, hasLength(1));
       expect(msg.capAsset, 'assets/caps/kedi_normal.png');
@@ -179,11 +187,12 @@ void main() {
     test('mobil yer tutucu desteklenmediğini söyler', () async {
       final n = LocalNotificationsReminderNotifier();
       expect(n.supported, isFalse);
-      expect(await n.show(const ReminderMessage(
-        title: 'a',
-        body: 'b',
-        themeId: 'kedi',
-      )), isFalse);
+      expect(
+        await n.show(
+          const ReminderMessage(title: 'a', body: 'b', themeId: 'kedi'),
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -213,7 +222,10 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'settings_bottle_names_v1': 'bozuk{',
       });
-      expect((await SharedPrefsSettingsRepository().load()).bottleNames, isEmpty);
+      expect(
+        (await SharedPrefsSettingsRepository().load()).bottleNames,
+        isEmpty,
+      );
     });
 
     test('denetleyici: tema başına ad, boş/varsayılan ad siler', () async {
@@ -274,7 +286,7 @@ void main() {
       expect(find.text('Tekrarlama sıklığı'), findsOneWidget);
       expect(find.text('Hedefe ulaşınca sus'), findsOneWidget);
       expect(find.text('Günlük en fazla'), findsOneWidget);
-      expect(find.text('Sonraki hatırlatma: 09:00'), findsOneWidget);
+      expect(find.text('İlk hatırlatma: 09:10'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Bildirimlere izin ver'),
         200,
@@ -282,14 +294,21 @@ void main() {
       );
       expect(find.text('Bildirimlere izin ver'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      final box = tester.getRect(find.byKey(const ValueKey('ask-notification')));
+      final box = tester.getRect(
+        find.byKey(const ValueKey('ask-notification')),
+      );
       expect(box.right, lessThanOrEqualTo(360));
       await c.configure(active: false);
     });
 
-    testWidgets('kapalıyken sonraki satır "kapalı" der', (tester) async {
+    testWidgets('kapalıyken başlık ve sonraki satır "kapalı" der', (
+      tester,
+    ) async {
       await pump(tester);
+      // Anahtarın başlığı gerçek durumu söyler (açık demez).
       expect(find.text('Hatırlatıcı kapalı'), findsOneWidget);
+      expect(find.text('Hatırlatıcı açık'), findsNothing);
+      expect(find.text('Şu an hatırlatma gelmeyecek'), findsOneWidget);
     });
 
     testWidgets('günlük üst sınır 3-12 arasında artar/azalır', (tester) async {
@@ -299,14 +318,18 @@ void main() {
       await tester.pump();
       expect(c.dailyCap, 9);
       for (var i = 0; i < 10; i++) {
-        await tester.tap(find.byKey(const ValueKey('daily-cap-plus')),
-            warnIfMissed: false);
+        await tester.tap(
+          find.byKey(const ValueKey('daily-cap-plus')),
+          warnIfMissed: false,
+        );
         await tester.pump();
       }
       expect(c.dailyCap, 12);
       for (var i = 0; i < 12; i++) {
-        await tester.tap(find.byKey(const ValueKey('daily-cap-minus')),
-            warnIfMissed: false);
+        await tester.tap(
+          find.byKey(const ValueKey('daily-cap-minus')),
+          warnIfMissed: false,
+        );
         await tester.pump();
       }
       expect(c.dailyCap, 3);
@@ -331,10 +354,7 @@ void main() {
     });
 
     testWidgets('desteklenmeyen kanalda izin satırı gizlenir', (tester) async {
-      await pump(
-        tester,
-        web: _FakeWeb(ReminderPermission.unsupported),
-      );
+      await pump(tester, web: _FakeWeb(ReminderPermission.unsupported));
       expect(find.text('Tarayıcı bildirimi'), findsNothing);
     });
 
@@ -356,30 +376,32 @@ void main() {
           home: Scaffold(body: ReminderSection(controller: c)),
         ),
       );
-      expect(find.textContaining('Yarın 09:00'), findsOneWidget);
+      expect(find.textContaining('yarın 09:00'), findsOneWidget);
       expect(find.textContaining('sessiz kalıyorum'), findsOneWidget);
       await c.configure(active: false);
     });
   });
 
   group('uygulama içi banner', () {
-    testWidgets('temalı cümleyi ve avatarı gösterir, 360 px taşmaz',
-        (tester) async {
+    testWidgets('temalı cümleyi ve avatarı gösterir, 360 px taşmaz', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(360, 740);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final theme = ThermosTheme.byId('kopek');
-      final inApp = InAppReminderNotifier((m) => showReminderBanner(
-            tester.element(find.byType(Scaffold)),
-            m,
-            theme,
-          ));
+      final inApp = InAppReminderNotifier(
+        (m) =>
+            showReminderBanner(tester.element(find.byType(Scaffold)), m, theme),
+      );
       await tester.pumpWidget(const MaterialApp(home: Scaffold()));
-      await ReminderDelivery([inApp]).deliver(ReminderMessage(
-        title: 'HydroSen',
-        body: ReminderMessages.pick(themeId: 'kopek', name: 'Pamuk'),
-        themeId: 'kopek',
-      ));
+      await ReminderDelivery([inApp]).deliver(
+        ReminderMessage(
+          title: 'HydroSen',
+          body: ReminderMessages.pick(themeId: 'kopek', name: 'Pamuk'),
+          themeId: 'kopek',
+        ),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const ValueKey('reminder-banner')), findsOneWidget);
@@ -459,8 +481,9 @@ void main() {
       expect(field.controller!.text.length, 16);
     });
 
-    testWidgets('kayıtlı ad alanda görünür ve boşaltınca varsayılana döner',
-        (tester) async {
+    testWidgets('kayıtlı ad alanda görünür ve boşaltınca varsayılana döner', (
+      tester,
+    ) async {
       final repo = await openProfile(
         tester,
         initial: const AppSettings(bottleNames: {'klasik': 'Damla'}),

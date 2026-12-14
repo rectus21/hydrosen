@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../domain/badges.dart';
+import '../../l10n/l10n.dart';
 import '../home/water_controller.dart';
 import 'badge_medallion.dart';
 
@@ -19,7 +20,8 @@ class NewBadgeCelebration extends StatelessWidget {
   final BadgeDef badge;
   final double progress;
 
-  static String messageFor(BadgeDef b) => 'Yeni rozet: ${b.popupName}!';
+  static String messageFor(BadgeDef b, [AppLocalizations? l]) =>
+      (l ?? trL10n).newBadgeMessage(b.titleOf(l));
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +38,7 @@ class NewBadgeCelebration extends StatelessWidget {
       type: MaterialType.transparency,
       child: Semantics(
         liveRegion: true,
-        label: messageFor(badge),
+        label: messageFor(badge, context.l10n),
         child: Opacity(
           opacity: opacity,
           child: Stack(
@@ -95,7 +97,7 @@ class NewBadgeCelebration extends StatelessWidget {
                             borderRadius: BorderRadius.circular(24),
                           ),
                           child: Text(
-                            messageFor(badge),
+                            messageFor(badge, context.l10n),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: Colors.white,

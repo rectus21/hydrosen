@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -785,8 +786,8 @@ void _inekLoop(Canvas canvas, CelebrationContext c) {
         g.f(0xFFFFFF),
       );
       final tp = TextPainter(
-        text: const TextSpan(
-          text: 'Möö!',
+        text: TextSpan(
+          text: ActiveL10n.current.sfxMoo,
           style: TextStyle(
             fontSize: 27,
             fontWeight: FontWeight.w900,

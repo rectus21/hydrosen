@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import 'frosted_panel.dart';
 
 enum HydroToastTone { info, success, error }
@@ -28,13 +29,16 @@ abstract final class HydroToast {
     HydroToastTone tone = HydroToastTone.info,
     Duration? duration,
     bool showClose = false,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     dismiss();
 
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
 
-    final effectiveDuration = duration ??
+    final effectiveDuration =
+        duration ??
         (tone == HydroToastTone.error
             ? const Duration(milliseconds: 3500)
             : const Duration(milliseconds: 2800));
@@ -51,6 +55,8 @@ abstract final class HydroToast {
         tone: tone,
         duration: effectiveDuration,
         showClose: showClose,
+        actionLabel: actionLabel,
+        onAction: onAction,
         onDismiss: () => _removeEntry(entry),
       ),
     );
@@ -80,6 +86,8 @@ class _HydroToastCard extends StatefulWidget {
     required this.duration,
     required this.showClose,
     required this.onDismiss,
+    this.actionLabel,
+    this.onAction,
     this.cardKey,
     this.icon,
     this.leading,
@@ -96,6 +104,11 @@ class _HydroToastCard extends StatefulWidget {
   final Duration duration;
   final bool showClose;
   final VoidCallback onDismiss;
+
+  /// İsteğe bağlı eylem düğmesi (ör. "Geri al"); basınca [onAction] çalışır
+  /// ve bildirim kapanır.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   State<_HydroToastCard> createState() => _HydroToastCardState();
@@ -163,7 +176,8 @@ class _HydroToastCardState extends State<_HydroToastCard>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final borderColor = widget.accentBorderColor ??
+    final borderColor =
+        widget.accentBorderColor ??
         (widget.tone == HydroToastTone.error ? scheme.error : null);
 
     Widget panel = ClaySurface(
@@ -199,10 +213,30 @@ class _HydroToastCardState extends State<_HydroToastCard>
                       ),
                     ),
                   ),
+                  if (widget.actionLabel != null &&
+                      widget.onAction != null) ...[
+                    const SizedBox(width: 6),
+                    TextButton(
+                      key: const ValueKey('toast-action'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: panelScheme.primary,
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        textStyle: panelTheme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      onPressed: () {
+                        widget.onDismiss();
+                        widget.onAction!();
+                      },
+                      child: Text(widget.actionLabel!),
+                    ),
+                  ],
                   if (widget.showClose) ...[
                     const SizedBox(width: 4),
                     IconButton(
-                      tooltip: 'Kapat',
+                      tooltip: context.l10n.close,
                       icon: Icon(
                         Icons.close,
                         size: 18,
@@ -210,8 +244,10 @@ class _HydroToastCardState extends State<_HydroToastCard>
                       ),
                       onPressed: widget.onDismiss,
                       padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints.tightFor(width: 32, height: 32),
+                      constraints: const BoxConstraints.tightFor(
+                        width: 32,
+                        height: 32,
+                      ),
                     ),
                   ],
                 ],
@@ -223,8 +259,9 @@ class _HydroToastCardState extends State<_HydroToastCard>
               ? content
               : Container(
                   decoration: BoxDecoration(
-                    borderRadius:
-                        BorderRadius.circular(16 + ClaySurface.extraRadius),
+                    borderRadius: BorderRadius.circular(
+                      16 + ClaySurface.extraRadius,
+                    ),
                     border: Border.all(color: borderColor, width: 1.6),
                   ),
                   child: content,

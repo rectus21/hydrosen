@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import '../features/thermos/thermos_theme.dart';
+import '../l10n/l10n.dart';
+import 'app_language.dart';
 import 'app_settings.dart';
 import 'bottle_name.dart';
 import 'badges.dart';
@@ -9,12 +11,27 @@ import 'saved_container.dart';
 import 'streak.dart';
 import 'water_entry.dart';
 
-/// Yedek dosyası geçersizse fırlatılır; [message] kullanıcıya gösterilebilir
-/// (Türkçe, sade). Hiçbir veri değişmeden önce fırlatılır.
-class BackupException implements Exception {
-  const BackupException(this.message);
+/// Yedek hatasının türü; metni [BackupException.messageFor] ile yerelleşir.
+enum BackupError { notBackup, corrupt, tooBig, newer, restoreFailed }
 
-  final String message;
+/// Yedek dosyası geçersizse fırlatılır; [messageFor] kullanıcıya gösterilebilir
+/// (sade, seçili dilde). Hiçbir veri değişmeden önce fırlatılır.
+class BackupException implements Exception {
+  const BackupException(this.error);
+
+  final BackupError error;
+
+  /// Kullanıcıya gösterilecek metin.
+  String messageFor(AppLocalizations l) => switch (error) {
+    BackupError.notBackup => l.backupErrNotBackup,
+    BackupError.corrupt => l.backupErrCorrupt,
+    BackupError.tooBig => l.backupErrTooBig,
+    BackupError.newer => l.backupErrNewer,
+    BackupError.restoreFailed => l.backupErrRestoreFailed,
+  };
+
+  /// Türkçe metin (günlük kaydı ve eski çağıranlar için).
+  String get message => messageFor(trL10n);
 
   @override
   String toString() => 'BackupException: $message';
@@ -29,6 +46,7 @@ class ReminderSettings {
     this.intervalMinute = 60,
     this.stopAtGoal = true,
     this.dailyCap = ReminderPlanner.defaultDailyCap,
+    this.enabledAt,
   });
 
   final bool enabled;
@@ -38,6 +56,10 @@ class ReminderSettings {
   final bool stopAtGoal;
   final int dailyCap;
 
+  /// Hatırlatıcının açıldığı an (eski yedeklerde yok). Çalışma zamanı bilgisi
+  /// olduğundan eşitlik karşılaştırmasına katılmaz.
+  final DateTime? enabledAt;
+
   Map<String, Object> toJson() => {
     'enabled': enabled,
     'startMinute': startMinute,
@@ -45,6 +67,7 @@ class ReminderSettings {
     'intervalMinute': intervalMinute,
     'stopAtGoal': stopAtGoal,
     'dailyCap': dailyCap,
+    if (enabledAt != null) 'enabledAt': enabledAt!.toIso8601String(),
   };
 
   @override
@@ -75,6 +98,7 @@ class BackupData {
     this.settings,
     this.reminder,
     this.streak,
+    this.languageMissing = false,
   });
 
   final List<WaterEntry> entries;
@@ -85,6 +109,10 @@ class BackupData {
 
   /// Seri verisi ve rozetler.
   final StreakData? streak;
+
+  /// Ayarlar bölümü var ama dil alanı yok (eski yedek): geri yüklemede
+  /// mevcut dil korunur.
+  final bool languageMissing;
 }
 
 /// Geri yüklemeden önce kullanıcıya gösterilen özet.
@@ -116,32 +144,22 @@ class BackupSummary {
   final DateTime? firstDay;
   final DateTime? lastDay;
 
-  static const _months = [
-    'Oca',
-    'Şub',
-    'Mar',
-    'Nis',
-    'May',
-    'Haz',
-    'Tem',
-    'Ağu',
-    'Eyl',
-    'Eki',
-    'Kas',
-    'Ara',
-  ];
-
-  static String _day(DateTime d) => '${d.day} ${_months[d.month - 1]}';
-
   /// Örn. "142 kayıt, 8 rozet, 23 Kas–24 Kas" (kayıt yoksa tarih aralığı yok).
-  String get text {
-    final parts = ['$entryCount kayıt', '$badgeCount rozet'];
+  /// [l] verilmezse Türkçe.
+  String textFor(AppLocalizations l) {
+    final parts = [
+      l.backupSummaryEntries(entryCount),
+      l.backupSummaryBadges(badgeCount),
+    ];
     final a = firstDay, b = lastDay;
     if (a != null && b != null) {
-      parts.add(a == b ? _day(a) : '${_day(a)}–${_day(b)}');
+      parts.add(a == b ? l.dayMonth(a) : '${l.dayMonth(a)}–${l.dayMonth(b)}');
     }
     return parts.join(', ');
   }
+
+  /// Türkçe özet.
+  String get text => textFor(trL10n);
 }
 
 /// Yedek dosyasının biçimi (sürümlü JSON) ve doğrulaması.
@@ -151,7 +169,8 @@ class BackupSummary {
 /// { "app": "hydrosen", "schemaVersion": 1, "createdAt": "...",
 ///   "entries": [ {id, ml, t, d?} ... ],        // ZORUNLU
 ///   "settings": { shape, theme, goalMl, glassMl, animatedCelebrations,
-///                 containers: [...], bottleNames: {...} },   // isteğe bağlı
+///                 containers: [...], bottleNames: {...},
+///                 favoriteThemes: [id, ...] },               // isteğe bağlı
 ///   "reminder": { enabled, startMinute, ... },               // isteğe bağlı
 ///   "streak": { ...StreakData... } }                         // isteğe bağlı
 /// ```
@@ -184,6 +203,8 @@ abstract final class BackupCodec {
           'animatedCelebrations': s.animatedCelebrations,
           'containers': [for (final c in s.containers) c.toJson()],
           'bottleNames': s.bottleNames,
+          'favoriteThemes': s.favoriteThemes,
+          'language': s.language.code,
         },
       if (data.reminder != null) 'reminder': data.reminder!.toJson(),
       if (data.streak != null) 'streak': data.streak!.toJson(),
@@ -191,34 +212,26 @@ abstract final class BackupCodec {
     return const JsonEncoder.withIndent('  ').convert(map);
   }
 
-  static const _notBackup =
-      'Bu dosya bir HydroSen yedeği gibi görünmüyor. Hiçbir şey değişmedi.';
-  static const _corrupt =
-      'Yedek dosyası bozuk ya da eksik. Hiçbir şey değişmedi.';
-
   /// Metni çözer ve TAM doğrular; geçersizse [BackupException].
   static BackupData decode(String text) {
     if (text.length > maxFileChars) {
-      throw const BackupException('Bu dosya çok büyük. Hiçbir şey değişmedi.');
+      throw const BackupException(BackupError.tooBig);
     }
     final Object? root;
     try {
       root = jsonDecode(text);
     } on FormatException {
-      throw const BackupException(_notBackup);
+      throw const BackupException(BackupError.notBackup);
     }
     if (root is! Map || root['app'] != app) {
-      throw const BackupException(_notBackup);
+      throw const BackupException(BackupError.notBackup);
     }
     final version = root['schemaVersion'];
     if (version is! int || version < 1) {
-      throw const BackupException(_corrupt);
+      throw const BackupException(BackupError.corrupt);
     }
     if (version > schemaVersion) {
-      throw const BackupException(
-        'Bu yedek HydroSen\'in daha yeni bir sürümüyle alınmış. '
-        'Uygulamayı güncelleyip tekrar dene. Hiçbir şey değişmedi.',
-      );
+      throw const BackupException(BackupError.newer);
     }
     try {
       return BackupData(
@@ -226,13 +239,15 @@ abstract final class BackupCodec {
         settings: _settings(root['settings']),
         reminder: _reminder(root['reminder']),
         streak: _streak(root['streak']),
+        languageMissing:
+            root['settings'] is Map && !(root['settings'] as Map).containsKey('language'),
       );
     } on _Invalid {
-      throw const BackupException(_corrupt);
+      throw const BackupException(BackupError.corrupt);
     } on FormatException {
-      throw const BackupException(_corrupt);
+      throw const BackupException(BackupError.corrupt);
     } on TypeError {
-      throw const BackupException(_corrupt);
+      throw const BackupException(BackupError.corrupt);
     }
   }
 
@@ -308,6 +323,15 @@ abstract final class BackupCodec {
         names[k] = n;
       });
     }
+    // Eski yedeklerde alan yok: boş liste. Bilinmeyen tema kimlikleri atılır.
+    final rawFavorites = raw['favoriteThemes'];
+    if (rawFavorites != null && rawFavorites is! List) throw const _Invalid();
+    // Dil: eski yedekte yok (sistem). Bilinmeyen değer sistem sayılır.
+    final rawLanguage = raw['language'];
+    if (rawLanguage != null && rawLanguage is! String) throw const _Invalid();
+    final favorites = AppSettings.sanitizeFavorites(
+      (rawFavorites as List?) ?? const [],
+    );
     return AppSettings(
       shape: shape.first,
       // Bilinmeyen tema kimliği (daha yeni uygulamadan): Klasik'e döner.
@@ -319,6 +343,8 @@ abstract final class BackupCodec {
           ? AppSettings.defaultContainers
           : containers,
       bottleNames: names,
+      favoriteThemes: favorites,
+      language: AppLanguage.fromCode(raw['language']),
     );
   }
 
@@ -339,6 +365,13 @@ abstract final class BackupCodec {
         ReminderPlanner.clampCap(cap) != cap) {
       throw const _Invalid();
     }
+    final rawAt = raw['enabledAt'];
+    DateTime? enabledAt;
+    if (rawAt != null) {
+      if (rawAt is! String) throw const _Invalid();
+      enabledAt = DateTime.tryParse(rawAt);
+      if (enabledAt == null) throw const _Invalid();
+    }
     return ReminderSettings(
       enabled: enabled,
       startMinute: start,
@@ -346,6 +379,7 @@ abstract final class BackupCodec {
       intervalMinute: interval,
       stopAtGoal: stop,
       dailyCap: cap,
+      enabledAt: enabled ? enabledAt : null,
     );
   }
 

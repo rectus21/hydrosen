@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Rozet katmanı: renk ve süs seviyesi. Karakterler evrimleşmez; rozetler
 /// yalnızca seri ve ilk adımlar için verilen kalıcı ödüllerdir.
 enum BadgeTier { milestone, bronze, silver, gold, diamond }
@@ -5,25 +7,41 @@ enum BadgeTier { milestone, bronze, silver, gold, diamond }
 class BadgeDef {
   const BadgeDef._({
     required this.id,
-    required this.title,
     required this.tier,
-    required this.hint,
     this.days,
   });
 
   /// Kalıcı kimlik; `assets/badges/<id>.png` varsa çizim yerine o kullanılır.
   final String id;
-  final String title;
   final BadgeTier tier;
-
-  /// Kilitliyken gösterilen yönlendirme (seri rozetlerinde kalan gün ayrıca
-  /// hesaplanır).
-  final String hint;
 
   /// Seri rozetinin eşiği (gün); dönüm noktası rozetlerinde null.
   final int? days;
 
   bool get isStreak => days != null;
+
+  /// Rozetin adı ([l] verilmezse Türkçe).
+  String titleOf([AppLocalizations? l]) {
+    final t = l ?? trL10n;
+    if (id == Badges.firstEntryId) return t.badgeFirstEntryTitle;
+    if (id == Badges.firstGoalId) return t.badgeFirstGoalTitle;
+    return t.badgeStreakTitle(days!);
+  }
+
+  /// Kilitliyken gösterilen yönlendirme (seri rozetlerinde kalan gün ayrıca
+  /// hesaplanır).
+  String hintOf([AppLocalizations? l]) {
+    final t = l ?? trL10n;
+    if (id == Badges.firstEntryId) return t.badgeFirstEntryHint;
+    if (id == Badges.firstGoalId) return t.badgeFirstGoalHint;
+    return t.badgeStreakHint(days!);
+  }
+
+  /// Türkçe ad.
+  String get title => titleOf();
+
+  /// Türkçe yönlendirme.
+  String get hint => hintOf();
 
   /// Yeni rozet penceresinde okunan ad.
   String get popupName => title;
@@ -38,15 +56,11 @@ abstract final class Badges {
 
   static const firstEntry = BadgeDef._(
     id: firstEntryId,
-    title: 'İlk kayıt',
     tier: BadgeTier.milestone,
-    hint: 'İlk suyunu kaydet',
   );
   static const firstGoal = BadgeDef._(
     id: firstGoalId,
-    title: 'İlk hedef',
     tier: BadgeTier.milestone,
-    hint: 'Bir gün hedefe ulaş',
   );
 
   static BadgeTier _tierFor(int days) {
@@ -63,9 +77,7 @@ abstract final class Badges {
     for (final d in streakDays)
       BadgeDef._(
         id: 's$d',
-        title: '$d gün',
         tier: _tierFor(d),
-        hint: '$d gün üst üste hedef',
         days: d,
       ),
   ]);

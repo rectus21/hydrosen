@@ -566,5 +566,28 @@ void main() {
       expect(find.byKey(const ValueKey('backup-error')), findsNothing);
       expect(f.water.allEntries.single.id, 5);
     });
+
+    testWidgets('desteklenmeyen platform kanalında bölüm gizlenir', (
+      tester,
+    ) async {
+      final f = await _build();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                BackupSection(
+                  service: f.service,
+                  io: const UnsupportedBackupFileIO(),
+                  now: () => _now,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('backup-section')), findsNothing);
+      expect(find.text('Yedekle ve geri yükle'), findsNothing);
+    });
   });
 }

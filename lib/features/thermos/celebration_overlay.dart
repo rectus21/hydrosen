@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -20,7 +21,7 @@ class CelebrationOverlay extends StatefulWidget {
     this.looping = false,
     this.loopProgress,
     this.animated = false,
-    this.bannerText = message,
+    this.bannerText,
   });
 
   /// Hedef aşılmış durumda mı: true oldukça giriş bittikten sonra (ya da
@@ -50,10 +51,12 @@ class CelebrationOverlay extends StatefulWidget {
   /// celebrationT'si ile paylaşılarak kapak hareketi senkronlanır.
   final ValueNotifier<double?>? progress;
 
-  static const message = 'Tebrikler! Günlük hedefe ulaştın.';
+  /// Varsayılan tebrik yazısı (Türkçe).
+  static String get message => trL10n.celebrationDefault;
 
-  /// Gösterilen tebrik yazısı (karaktere ad verildiyse adı içerir).
-  final String bannerText;
+  /// Gösterilen tebrik yazısı (karaktere ad verildiyse adı içerir); verilmezse
+  /// seçili dilin varsayılan yazısı.
+  final String? bannerText;
 
   @override
   State<CelebrationOverlay> createState() => _CelebrationOverlayState();
@@ -220,7 +223,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                     scale: reduceMotion ? 1 : _bannerScale(t),
                     child: _Banner(
                       theme: widget.theme,
-                      text: widget.bannerText,
+                      text: widget.bannerText ?? context.l10n.celebrationDefault,
                     ),
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/frosted_panel.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/saved_container.dart';
+import '../../l10n/l10n.dart';
 import 'settings_controller.dart';
 
 /// "Kaplarım": kayıtlı kapları listeler; ad/miktar düzenler, ekler, siler
@@ -32,6 +33,7 @@ class ContainersSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     final list = controller.containers;
     final canDelete = list.length > 1;
     final canAdd = list.length < AppSettings.maxContainers;
@@ -40,10 +42,10 @@ class ContainersSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Kaplarım', style: text.titleMedium),
+          Text(l.myContainers, style: text.titleMedium),
           const SizedBox(height: 2),
           Text(
-            'Özel miktar penceresinde tek dokunuşla seçersin.',
+            l.containersSub,
             style: text.bodySmall,
           ),
           const SizedBox(height: 4),
@@ -53,7 +55,7 @@ class ContainersSection extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.local_cafe_outlined),
               title: Text(
-                '${c.name} · ${c.ml} ml',
+                '${AppSettings.containerName(l, c)} · ${l.mlValue(c.ml)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -63,13 +65,13 @@ class ContainersSection extends StatelessWidget {
                 children: [
                   IconButton(
                     key: ValueKey('container-edit-${c.id}'),
-                    tooltip: 'Kabı düzenle',
+                    tooltip: l.editContainerTooltip,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _edit(context, c),
                   ),
                   IconButton(
                     key: ValueKey('container-delete-${c.id}'),
-                    tooltip: canDelete ? 'Kabı sil' : 'En az bir kap kalmalı',
+                    tooltip: canDelete ? l.deleteContainerTooltip : l.keepOneContainer,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: canDelete
                         ? () => controller.removeContainer(c.id)
@@ -85,7 +87,7 @@ class ContainersSection extends StatelessWidget {
                 key: const ValueKey('container-add'),
                 onPressed: () => _edit(context, null),
                 icon: const Icon(Icons.add),
-                label: const Text('Kap ekle'),
+                label: Text(l.addContainer),
               ),
             ),
         ],
@@ -129,9 +131,12 @@ class _ContainerDialogState extends State<ContainerDialog> {
         ml == null || ml < SavedContainer.minMl || ml > SavedContainer.maxMl;
     if (nameBad || mlBad) {
       setState(() {
-        _nameError = nameBad ? 'Bir ad yaz' : null;
+        _nameError = nameBad ? context.l10n.enterAName : null;
         _mlError = mlBad
-            ? '${SavedContainer.minMl}–${SavedContainer.maxMl} arasında bir sayı gir'
+            ? context.l10n.amountRangeErrorMinMax(
+                SavedContainer.minMl,
+                SavedContainer.maxMl,
+              )
             : null;
       });
       return;
@@ -144,7 +149,11 @@ class _ContainerDialogState extends State<ContainerDialog> {
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      title: Text(widget.existing == null ? 'Kap ekle' : 'Kabı düzenle'),
+      title: Text(
+        widget.existing == null
+            ? context.l10n.addContainer
+            : context.l10n.editContainerTooltip,
+      ),
       content: SizedBox(
         width: 400,
         child: Column(
@@ -157,8 +166,8 @@ class _ContainerDialogState extends State<ContainerDialog> {
               maxLength: SavedContainer.maxNameLength,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: 'Ad',
-                hintText: 'Örn. Şişe',
+                labelText: context.l10n.containerNameLabel,
+                hintText: context.l10n.exampleContainerName,
                 errorText: _nameError,
               ),
             ),
@@ -167,8 +176,8 @@ class _ContainerDialogState extends State<ContainerDialog> {
               controller: _ml,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Miktar (ml)',
-                hintText: 'Örn. 250',
+                labelText: context.l10n.entryAmountLabel,
+                hintText: context.l10n.exampleAmount250,
                 errorText: _mlError,
               ),
               onSubmitted: (_) => _submit(),
@@ -179,12 +188,12 @@ class _ContainerDialogState extends State<ContainerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Vazgeç'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           key: const ValueKey('container-save'),
           onPressed: _submit,
-          child: const Text('Kaydet'),
+          child: Text(context.l10n.save),
         ),
       ],
     );

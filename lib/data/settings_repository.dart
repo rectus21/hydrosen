@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/app_language.dart';
 import '../domain/app_settings.dart';
 import '../domain/saved_container.dart';
 import '../features/thermos/thermos_theme.dart';
@@ -20,6 +21,8 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
   static const animatedKey = 'settings_animated_celebrations_v1';
   static const containersKey = 'settings_containers_v1';
   static const bottleNamesKey = 'settings_bottle_names_v1';
+  static const favoriteThemesKey = 'settings_favorite_themes_v1';
+  static const localeKey = 'settings_locale_v1';
 
   @override
   Future<AppSettings> load() async {
@@ -32,6 +35,8 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
     final animated = prefs.get(animatedKey);
     final containers = prefs.get(containersKey);
     final bottleNames = prefs.get(bottleNamesKey);
+    final favorites = prefs.get(favoriteThemesKey);
+    final locale = prefs.get(localeKey);
     return AppSettings(
       shape: ThermosShape.values.firstWhere(
         (s) => s.name == shapeName,
@@ -49,7 +54,21 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       animatedCelebrations: animated is bool ? animated : true,
       containers: _decodeContainers(containers),
       bottleNames: _decodeBottleNames(bottleNames),
+      favoriteThemes: _decodeFavorites(favorites),
+      language: AppLanguage.fromCode(locale),
     );
+  }
+
+  /// Eksik (eski sürüm) ya da bozuk veri boş listeye döner.
+  static List<String> _decodeFavorites(Object? raw) {
+    if (raw is! String) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return AppSettings.sanitizeFavorites(decoded);
+    } on FormatException {
+      return const [];
+    }
   }
 
   /// Eksik (eski sürüm) ya da bozuk veri boş ad listesine döner.
@@ -109,7 +128,15 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
           containersKey,
           jsonEncode([for (final c in settings.containers) c.toJson()]),
         ) &&
-        await prefs.setString(bottleNamesKey, jsonEncode(settings.bottleNames));
+        await prefs.setString(
+          bottleNamesKey,
+          jsonEncode(settings.bottleNames),
+        ) &&
+        await prefs.setString(
+          favoriteThemesKey,
+          jsonEncode(settings.favoriteThemes),
+        ) &&
+        await prefs.setString(localeKey, settings.language.code);
     if (!ok) throw StateError('Ayarlar saklanamadı');
   }
 }

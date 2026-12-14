@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -330,7 +331,7 @@ void _kaplanLoop(Canvas canvas, CelebrationContext ctx) {
         Offset(ctx.capWidth * 0.5 + 40 * sz, -ctx.capWidth * 0.42);
     textAt(
       canvas,
-      'GRRR!',
+      ActiveL10n.current.sfxGrr,
       c,
       27 * sz,
       lpPaint(ctx, 0xFAC775, g.clamp(0.0, 1.0)),
@@ -634,7 +635,7 @@ void _astronotLoop(Canvas canvas, CelebrationContext ctx) {
       );
       final tp = TextPainter(
         text: TextSpan(
-          text: 'TEBRİKLER!  ',
+          text: '${ActiveL10n.current.celebrationVisorShort}  ',
           style: TextStyle(
             color: const Color(0xFFB8F5E0),
             fontSize: ctx.chubby ? 24 : 17,

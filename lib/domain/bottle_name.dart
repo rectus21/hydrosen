@@ -1,5 +1,9 @@
 /// Mataraya/karaktere verilen ad: kırpma, uzunluk sınırı ve çocuklar için
-/// küçük bir uygunsuz kelime süzgeci. Saf Dart, birim testlidir.
+/// küçük bir uygunsuz kelime süzgeci. Birim testlidir.
+library;
+
+import '../l10n/l10n.dart';
+
 enum BottleNameError { tooLong, inappropriate, invalidChars }
 
 class BottleNameResult {
@@ -12,16 +16,16 @@ class BottleNameResult {
 
   bool get isOk => error == null;
 
-  /// Çocuğa gösterilecek nazik Türkçe mesaj (başarıda null).
-  String? get message => switch (error) {
-    BottleNameError.tooLong =>
-      'Bu isim biraz uzun oldu. En fazla ${BottleName.maxLength} harf olabilir.',
-    BottleNameError.inappropriate =>
-      'Bu ismi kullanamıyoruz. Başka güzel bir isim bulalım mı?',
-    BottleNameError.invalidChars =>
-      'İsimde sadece harf, rakam ve boşluk olabilir.',
+  /// Çocuğa gösterilecek nazik mesaj, [l] dilinde (başarıda null).
+  String? messageFor(AppLocalizations l) => switch (error) {
+    BottleNameError.tooLong => l.nameTooLong(BottleName.maxLength),
+    BottleNameError.inappropriate => l.nameInappropriate,
+    BottleNameError.invalidChars => l.nameInvalidChars,
     null => null,
   };
+
+  /// Türkçe mesaj.
+  String? get message => messageFor(trL10n);
 }
 
 class BottleName {

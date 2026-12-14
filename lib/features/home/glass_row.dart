@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
 import '../../domain/glass_math.dart';
+import '../../l10n/l10n.dart';
 import '../thermos/thermos_theme.dart';
 
 /// Bardak sırası: hedef kadar bardak simgesi. Sıradaki boş bardağa dokun =
@@ -63,10 +64,10 @@ class GlassRow extends StatelessWidget {
                 fill: glass.fillOf(i, totalMl),
                 reduceMotion: reduce,
                 label: i == full - 1
-                    ? 'Bardak ${i + 1}, dolu. Son bardağı çıkarmak için dokun'
+                    ? context.l10n.glassFullRemove(i + 1)
                     : i < full
-                    ? 'Bardak ${i + 1}, dolu'
-                    : 'Bardak ${i + 1}, boş. Bir bardak eklemek için dokun',
+                    ? context.l10n.glassFull(i + 1)
+                    : context.l10n.glassEmptyAdd(i + 1),
                 onTap: i >= full ? onAdd : (i == full - 1 ? onRemove : null),
               ),
             if (plus)
@@ -77,7 +78,7 @@ class GlassRow extends StatelessWidget {
                 fill: 0,
                 plus: true,
                 reduceMotion: reduce,
-                label: 'Hedefin üstüne bir bardak daha ekle',
+                label: context.l10n.glassAddAboveGoal,
                 onTap: onAdd,
               ),
           ],

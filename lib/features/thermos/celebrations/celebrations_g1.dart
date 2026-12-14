@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -310,7 +311,7 @@ void _kaplanRoar(Canvas canvas, CelebrationContext ctx) {
     final shake = ctx.reduceMotion ? 0.0 : math.sin(ctx.elapsed * 40) * 0.05;
     textAt(
       canvas,
-      'GRRR!',
+      ActiveL10n.current.sfxGrr,
       c,
       27 * sz,
       ctx.paintOf(0xFAC775, ga),
@@ -639,7 +640,9 @@ void _astronotLaunch(Canvas canvas, CelebrationContext ctx) {
       canvas.drawPath(visor, ctx.paintOf(0x5DCAA5, glow));
       final tp = TextPainter(
         text: TextSpan(
-          text: ctx.reduceMotion ? 'TEBRİKLER!' : 'TEBRİKLER! HEDEFE ULAŞTIN!',
+          text: ctx.reduceMotion
+              ? ActiveL10n.current.celebrationVisorShort
+              : ActiveL10n.current.celebrationVisorLong,
           style: TextStyle(
             color: const Color(0xFFB8F5E0).withValues(alpha: ctx.alpha),
             fontSize: ctx.chubby ? 24 : 17,

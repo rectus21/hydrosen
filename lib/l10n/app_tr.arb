@@ -1,0 +1,1755 @@
+{
+  "@@locale": "tr",
+  "appTitle": "HydroSen",
+  "cancel": "Vazgeç",
+  "add": "Ekle",
+  "save": "Kaydet",
+  "delete": "Sil",
+  "close": "Kapat",
+  "today": "Bugün",
+  "yesterday": "Dün",
+  "decimalSeparator": ",",
+  "amountOfGoal": "{ml} / {goal} ml",
+  "@amountOfGoal": {
+    "placeholders": {
+      "ml": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "mlValue": "{ml} ml",
+  "@mlValue": {
+    "placeholders": {
+      "ml": {
+        "type": "int"
+      }
+    }
+  },
+  "percentValue": "%{p}",
+  "@percentValue": {
+    "placeholders": {
+      "p": {
+        "type": "int"
+      }
+    }
+  },
+  "exampleAmount200": "Örn. 200",
+  "exampleAmount250": "Örn. 250",
+  "exampleContainerName": "Örn. Şişe",
+  "amountRangeError": "1–{max} arasında bir sayı gir",
+  "@amountRangeError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "amountRangeErrorMinMax": "{min}–{max} arasında bir sayı gir",
+  "@amountRangeErrorMinMax": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "month01": "Ocak",
+  "month02": "Şubat",
+  "month03": "Mart",
+  "month04": "Nisan",
+  "month05": "Mayıs",
+  "month06": "Haziran",
+  "month07": "Temmuz",
+  "month08": "Ağustos",
+  "month09": "Eylül",
+  "month10": "Ekim",
+  "month11": "Kasım",
+  "month12": "Aralık",
+  "monthShort01": "Oca",
+  "monthShort02": "Şub",
+  "monthShort03": "Mar",
+  "monthShort04": "Nis",
+  "monthShort05": "May",
+  "monthShort06": "Haz",
+  "monthShort07": "Tem",
+  "monthShort08": "Ağu",
+  "monthShort09": "Eyl",
+  "monthShort10": "Eki",
+  "monthShort11": "Kas",
+  "monthShort12": "Ara",
+  "weekdayShort1": "Pzt",
+  "weekdayShort2": "Sal",
+  "weekdayShort3": "Çar",
+  "weekdayShort4": "Per",
+  "weekdayShort5": "Cum",
+  "weekdayShort6": "Cmt",
+  "weekdayShort7": "Paz",
+  "dateDayMonth": "{day} {month}",
+  "@dateDayMonth": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateLong": "{day} {month} {year}",
+  "@dateLong": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "monthYear": "{month} {year}",
+  "@monthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "weekRangeSameMonth": "{d1}–{d2} {month} {year}",
+  "@weekRangeSameMonth": {
+    "placeholders": {
+      "d1": {
+        "type": "int"
+      },
+      "d2": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "weekRangeDiffMonth": "{d1} {m1} – {d2} {m2} {year}",
+  "@weekRangeDiffMonth": {
+    "placeholders": {
+      "d1": {
+        "type": "int"
+      },
+      "m1": {
+        "type": "String"
+      },
+      "d2": {
+        "type": "int"
+      },
+      "m2": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "weekRangeDiffYear": "{d1} {m1} {y1} – {d2} {m2} {y2}",
+  "@weekRangeDiffYear": {
+    "placeholders": {
+      "d1": {
+        "type": "int"
+      },
+      "m1": {
+        "type": "String"
+      },
+      "y1": {
+        "type": "int"
+      },
+      "d2": {
+        "type": "int"
+      },
+      "m2": {
+        "type": "String"
+      },
+      "y2": {
+        "type": "int"
+      }
+    }
+  },
+  "navDaily": "Günlük",
+  "navRecords": "Kayıtlar",
+  "navReminder": "Hatırlatıcı",
+  "navTheme": "Tema",
+  "navProfile": "Profil",
+  "tooltipSettings": "Ayarlar",
+  "recordsSaveFailed": "Kayıtlar cihaza saklanamadı; uygulamayı kapatırsan kaybolabilir.",
+  "goalPercentText": "Günlük hedefin %{p}’i",
+  "@goalPercentText": {
+    "placeholders": {
+      "p": {
+        "type": "int"
+      }
+    }
+  },
+  "customAmount": "Özel miktar",
+  "customAmountTitle": "Özel miktar (ml)",
+  "quickRemove1": "−1 bardak",
+  "quickAdd1": "+1 bardak",
+  "quickAdd2": "+2 bardak",
+  "quickDrink": "İç",
+  "myContainers": "Kaplarım",
+  "drinkTypeLabel": "İçecek",
+  "drinkWater": "Su",
+  "drinkMineral": "Maden suyu",
+  "drinkAyran": "Ayran",
+  "drinkTea": "Çay",
+  "drinkCoffee": "Kahve",
+  "drinkWaterLower": "su",
+  "drinkMineralLower": "maden suyu",
+  "drinkAyranLower": "ayran",
+  "drinkTeaLower": "çay",
+  "drinkCoffeeLower": "kahve",
+  "entryTitleCounted": "{ml} ml {drink} · {counted} ml sayıldı",
+  "@entryTitleCounted": {
+    "placeholders": {
+      "ml": {
+        "type": "int"
+      },
+      "drink": {
+        "type": "String"
+      },
+      "counted": {
+        "type": "int"
+      }
+    }
+  },
+  "countedHint": "{ml} ml {drink} · {counted} ml sayılır",
+  "@countedHint": {
+    "placeholders": {
+      "ml": {
+        "type": "int"
+      },
+      "drink": {
+        "type": "String"
+      },
+      "counted": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteEntryTooltip": "Kaydı sil",
+  "containerGlass": "Bardak",
+  "containerMug": "Kupa",
+  "containerBottle": "Matara",
+  "entryEditTitle": "Kaydı düzenle",
+  "entryAddTitle": "Kayıt ekle",
+  "entryAmountLabel": "Miktar (ml)",
+  "entryDayAndTime": "Gün ve saat",
+  "entryPickDay": "Gün seç",
+  "entryPickTime": "Saat seç",
+  "entryFutureError": "Gelecek bir saat seçemezsin",
+  "recordsTitle": "Su kayıtları",
+  "recordsWeekly": "Haftalık",
+  "recordsMonthly": "Aylık",
+  "previousPeriod": "Önceki dönem",
+  "nextPeriod": "Sonraki dönem",
+  "weeklyProgress": "Haftalık ilerleme",
+  "dailyGoalMl": "Günlük hedef {goal} ml",
+  "@dailyGoalMl": {
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "tapDayHint": "Ayrıntılar için bir güne dokun",
+  "protectedSuffix": ", korundu",
+  "monthlyView": "Aylık görünüm",
+  "dayProtectedNote": "Korundu: kaçırma hakkın kullanıldı, seri devam ediyor.",
+  "noEntriesForDay": "Bu gün için su kaydı yok.",
+  "addEntryButton": "Kayıt ekle",
+  "compactThousands": "{value}k",
+  "@compactThousands": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTitle": "Su hatırlatıcısı",
+  "reminderOn": "Hatırlatıcı açık",
+  "reminderOnSub": "Karakterin susayınca sana nazikçe haber verir",
+  "reminderStart": "Başlangıç",
+  "reminderEnd": "Bitiş",
+  "reminderStartHelp": "Başlangıç saati",
+  "reminderEndHelp": "Bitiş saati",
+  "reminderInterval": "Tekrarlama sıklığı",
+  "interval30": "30 dakikada bir",
+  "interval60": "1 saatte bir",
+  "interval90": "1,5 saatte bir",
+  "interval120": "2 saatte bir",
+  "interval180": "3 saatte bir",
+  "nextReminderNone": "Sonraki hatırlatma: yok",
+  "nextReminderNow": "Sonraki hatırlatma: şimdi",
+  "nextReminderAt": "Sonraki hatırlatma: {time}",
+  "@nextReminderAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextReminderTomorrow": "Sonraki hatırlatma: Yarın {time}",
+  "@nextReminderTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "firstReminderAt": "İlk hatırlatma: {time}",
+  "@firstReminderAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "firstReminderTomorrow": "İlk hatırlatma: yarın {time}",
+  "@firstReminderTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hintGoalReached": "Bugünkü hedef tamam, bugün sessiz kalıyorum. Aferin!",
+  "hintCapReached": "Bugünlük hatırlatmalar tamam.",
+  "hintEndOfDay": "Bugünlük bu kadar, iyi dinlenmeler.",
+  "hintInvalidWindow": "Uyanık saatleri biraz genişletirsen hatırlatma gelir.",
+  "hintRetry": "Yumuşak bir hatırlatma: bir yudum içmediysen sorarım.",
+  "hintNormal": "Son içtiğin andan itibaren sayılır.",
+  "reminderOff": "Hatırlatıcı kapalı",
+  "reminderOffHint": "Açmak için yukarıdaki anahtarı kullan.",
+  "stopAtGoal": "Hedefe ulaşınca sus",
+  "stopAtGoalSub": "Günlük hedef tamamlanınca o gün hatırlatma gelmez",
+  "dailyMax": "Günlük en fazla",
+  "dailyCapCount": "{n} hatırlatma",
+  "@dailyCapCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "decrease": "Azalt",
+  "increase": "Artır",
+  "phoneNotifications": "Telefon bildirimi",
+  "phoneNotifGranted": "Açık. Uygulama kapalıyken de hatırlatma gelir.",
+  "phoneNotifDenied": "Bildirim izni kapalı. Telefon ayarlarında HydroSen için bildirimleri açarsan hatırlatma gelir.",
+  "phoneNotifAsk": "Hatırlatıcıyı açınca bildirim izni istenir.",
+  "browserNotifications": "Tarayıcı bildirimi",
+  "browserNotifGranted": "Açık. Sekme arka plandayken bildirim gelir.",
+  "browserNotifDenied": "Tarayıcı bildirimi engelledi. Adres çubuğundaki kilit simgesinden izin verebilirsin.",
+  "browserNotifAsk": "Bu sekme arka plandayken de haber vermemi ister misin?",
+  "allowNotifications": "Bildirimlere izin ver",
+  "reminderFooterPhone": "Uygulama açıkken hatırlatma ekranda görünür; kapalıyken telefon bildirimi gelir. Zamanlar birkaç dakika kayabilir.",
+  "reminderFooterWeb": "Hatırlatmalar uygulama açıkken görünür. Telefonda arka plan bildirimi, uygulama telefona kurulunca eklenecek.",
+  "windowErrRange": "Saat 00:00 ile 23:59 arasında olmalı.",
+  "windowErrEndBeforeStart": "Bitiş saati başlangıçtan sonra olmalı.",
+  "windowErrTooShort": "Uyanık saatler en az 30 dakika olmalı.",
+  "notificationTitle": "HydroSen",
+  "notificationChannelName": "Su hatırlatıcı",
+  "notificationChannelDescription": "Karakterin susayınca gönderdiği hatırlatmalar",
+  "themePickTitle": "Tema seç",
+  "filterAll": "Tümü",
+  "filterFavorites": "Favoriler",
+  "favoriteHintText": "Uzun bas: favorilere ekle",
+  "favoriteHintSemantics": "Gizlemek için dokun",
+  "favoriteAdded": "Favorilere eklendi",
+  "favoriteRemoved": "Favorilerden çıkarıldı",
+  "favoriteValue": "favori",
+  "removeFromFavorites": "{name} favorilerden çıkar",
+  "@removeFromFavorites": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addToFavorites": "{name} favorilere ekle",
+  "@addToFavorites": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catAnimals": "Hayvanlar",
+  "catFruitsTreats": "Meyve ve tatlılar",
+  "catSports": "Spor",
+  "catFantasySpace": "Fantastik ve uzay",
+  "catNatureSeasons": "Doğa ve mevsim",
+  "catOther": "Diğer",
+  "shapeChubby": "Tombul",
+  "shapeSlim": "İnce",
+  "themeMoreSettings": "Kutlama, yazı tipi ve ayrıntılı görünüm ayarları",
+  "profileTitle": "Profil",
+  "personalSettings": "Kişisel ayarlar",
+  "dailyGoal": "Günlük hedef",
+  "glassSize": "Bardak boyu",
+  "themeLabel": "Tema",
+  "editSettings": "Ayarları düzenle",
+  "widgetSoonTitle": "Ana ekran widget'ı (yakında)",
+  "widgetSoonBody": "Karakterin ve bugünkü suyun telefonun ana ekranında görünecek. Widget telefon sürümüyle gelecek.",
+  "widgetPreviewSemantics": "Ana ekran widget önizlemesi, {size}: {name}, {amount}, yüzde {percent}, {streak}",
+  "@widgetPreviewSemantics": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      },
+      "streak": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetStreakDay": "{n}. gün",
+  "@widgetStreakDay": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetStreakNew": "Yeni seri",
+  "languageTitle": "Dil / Language",
+  "languageSystem": "Sistem dili",
+  "languageTurkish": "Türkçe",
+  "languageEnglish": "English",
+  "settingsTitle": "Ayarlar",
+  "settingsSaveFailed": "Ayarlar cihaza saklanamadı; uygulamayı kapatırsan kaybolabilir.",
+  "bottleShape": "Termos biçimi",
+  "animatedCelebrations": "Hareketli kutlamalar",
+  "animatedCelebrationsSub": "Hedefe ulaşınca karakter hareket eder",
+  "containersSub": "Özel miktar penceresinde tek dokunuşla seçersin.",
+  "editContainerTooltip": "Kabı düzenle",
+  "deleteContainerTooltip": "Kabı sil",
+  "keepOneContainer": "En az bir kap kalmalı",
+  "addContainer": "Kap ekle",
+  "enterAName": "Bir ad yaz",
+  "containerNameLabel": "Ad",
+  "nameYourBuddy": "Karakterine bir isim ver",
+  "themeNameNow": "{theme} temasının adı şimdi: {name}",
+  "@themeNameNow": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bottleNameLabel": "Matara adı",
+  "bottleNameHelper": "Boş bırakırsan ad \"{name}\" olur.",
+  "@bottleNameHelper": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameBackToTheme": "İsim tema adına döndü: {name}.",
+  "@nameBackToTheme": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameSaved": "Güzel isim! {name} artık seninle.",
+  "@nameSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameTooLong": "Bu isim biraz uzun oldu. En fazla {max} harf olabilir.",
+  "@nameTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "nameInappropriate": "Bu ismi kullanamıyoruz. Başka güzel bir isim bulalım mı?",
+  "nameInvalidChars": "İsimde sadece harf, rakam ve boşluk olabilir.",
+  "backupTitle": "Yedekle ve geri yükle",
+  "backupBody": "Kayıtların, ayarların ve rozetlerin tek bir dosyada saklanır; istediğin zaman geri yükleyebilirsin.",
+  "backupCreate": "Yedek dosyası oluştur",
+  "backupRestore": "Yedekten geri yükle",
+  "backupReady": "Yedek dosyası hazır: {name}",
+  "@backupReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailed": "Yedek dosyası oluşturulamadı. Tekrar dene.",
+  "backupExportLater": "Yedek dosyası telefon sürümüyle gelecek.",
+  "backupRestoreLater": "Geri yükleme telefon sürümüyle gelecek.",
+  "backupRestored": "Yedek geri yüklendi.",
+  "backupConfirmTitle": "Yedek geri yüklensin mi?",
+  "backupConfirmBody": "Mevcut verilerin yerini alır.",
+  "backupConfirmOk": "Geri yükle",
+  "backupSummaryEntries": "{n} kayıt",
+  "@backupSummaryEntries": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupSummaryBadges": "{n} rozet",
+  "@backupSummaryBadges": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupErrNotBackup": "Bu dosya bir HydroSen yedeği gibi görünmüyor. Hiçbir şey değişmedi.",
+  "backupErrCorrupt": "Yedek dosyası bozuk ya da eksik. Hiçbir şey değişmedi.",
+  "backupErrTooBig": "Bu dosya çok büyük. Hiçbir şey değişmedi.",
+  "backupErrNewer": "Bu yedek HydroSen'in daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip tekrar dene. Hiçbir şey değişmedi.",
+  "backupErrRestoreFailed": "Geri yükleme yapılamadı, verilerin olduğu gibi duruyor.",
+  "badgesTitle": "Rozetlerim",
+  "statCurrentStreak": "Şu anki seri",
+  "statBestStreak": "En uzun seri",
+  "statShields": "Kaçırma hakkı",
+  "shieldsSemantics": "Kaçırma hakkı: {n} / {max}",
+  "@shieldsSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shieldRule": "Her 7 hedef gününde 1 hak kazanırsın, en fazla 2. Bir günü kaçırırsan hak kendiliğinden kullanılır.",
+  "shieldNext": " Sonraki hakka {n} hedef günü var.",
+  "@shieldNext": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakFresh": "Yeni bir seri başlıyor! Bugün ilk gün.",
+  "badgeDaysLeft": "{n} gün kaldı",
+  "@badgeDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeLockedSemantics": "{title} rozeti kilitli, {sub}",
+  "@badgeLockedSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "sub": {
+        "type": "String"
+      }
+    }
+  },
+  "badgeEarnedSemantics": "{title} rozeti kazanıldı, {sub}",
+  "@badgeEarnedSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "sub": {
+        "type": "String"
+      }
+    }
+  },
+  "badgeFirstEntryTitle": "İlk kayıt",
+  "badgeFirstEntryHint": "İlk suyunu kaydet",
+  "badgeFirstGoalTitle": "İlk hedef",
+  "badgeFirstGoalHint": "Bir gün hedefe ulaş",
+  "badgeStreakTitle": "{d} gün",
+  "@badgeStreakTitle": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeStreakHint": "{d} gün üst üste hedef",
+  "@badgeStreakHint": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeMedallionDays": "GÜN",
+  "newBadgeMessage": "Yeni rozet: {name}!",
+  "@newBadgeMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "streakLineShields": " · {n} hak",
+  "@streakLineShields": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakLineDone": "{n}. gün devam ediyor{shields}",
+  "@streakLineDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "shields": {
+        "type": "String"
+      }
+    }
+  },
+  "streakLineProtected": "Hakkın kullanıldı, seri devam ediyor{shields}",
+  "@streakLineProtected": {
+    "placeholders": {
+      "shields": {
+        "type": "String"
+      }
+    }
+  },
+  "streakLineToday": "Bugün hedefe ulaşırsan {n}. gün olur{shields}",
+  "@streakLineToday": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "shields": {
+        "type": "String"
+      }
+    }
+  },
+  "streakSemantics": "Seri: {text}",
+  "@streakSemantics": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "celebrationDefault": "Tebrikler! Günlük hedefe ulaştın.",
+  "celebrationNamed": "Tebrikler! {name} hedefe ulaştı!",
+  "@celebrationNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "celebrationVisorLong": "TEBRİKLER! HEDEFE ULAŞTIN!",
+  "celebrationVisorShort": "TEBRİKLER!",
+  "sfxWoof": "HAV HAV!",
+  "sfxBaa": "Mee!",
+  "sfxChomp": "HAP!",
+  "sfxGrr": "GRRR!",
+  "sfxGoal": "GOL!",
+  "sfxRoar": "GRAAH!",
+  "sfxVroom": "VINN!",
+  "sfxSlam": "Smaç!",
+  "sfxMoo": "Möö!",
+  "thermosSemantics": "Termos, {total} / {goal} ml, yüzde {percent}",
+  "@thermosSemantics": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "literUnit": "{value} L",
+  "@literUnit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "glassFullRemove": "Bardak {n}, dolu. Son bardağı çıkarmak için dokun",
+  "@glassFullRemove": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "glassFull": "Bardak {n}, dolu",
+  "@glassFull": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "glassEmptyAdd": "Bardak {n}, boş. Bir bardak eklemek için dokun",
+  "@glassEmptyAdd": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "glassAddAboveGoal": "Hedefin üstüne bir bardak daha ekle",
+  "themeNameKlasik": "Klasik",
+  "themeNameCilek": "Çilek",
+  "themeNameKaplan": "Kaplan",
+  "themeNamePanda": "Panda",
+  "themeNameTekboynuz": "Tekboynuz",
+  "themeNameAstronot": "Astronot",
+  "themeNameKamp": "Kamp",
+  "themeNameOkyanus": "Okyanus",
+  "themeNameAhtapot": "Ahtapot",
+  "themeNameKaktus": "Kaktüs",
+  "themeNameKardanadam": "Kardan Adam",
+  "themeNameAyi": "Ayı",
+  "themeNameEjderha": "Ejderha",
+  "themeNameRobot": "Robot",
+  "themeNameKorsan": "Korsan",
+  "themeNameGece": "Gece",
+  "themeNameSihirbaz": "Sihirbaz",
+  "themeNameMaviejderha": "Mavi Ejderha",
+  "themeNameKedi": "Kedi",
+  "themeNameKopek": "Köpek",
+  "themeNameTavsan": "Tavşan",
+  "themeNamePenguen": "Penguen",
+  "themeNameKoala": "Koala",
+  "themeNameBaykus": "Baykuş",
+  "themeNameTilki": "Tilki",
+  "themeNameKurt": "Kurt",
+  "themeNameCivciv": "Civciv",
+  "themeNameDeve": "Deve",
+  "themeNameZurafa": "Zürafa",
+  "themeNameYesilelma": "Yeşil Elma",
+  "themeNameFutbol": "Futbol",
+  "themeNameBasketbol": "Basketbol",
+  "themeNameVoleybol": "Voleybol",
+  "themeNameKaraejderha": "Kara Ejderha",
+  "themeNameYarisarabasi": "Yarış Arabası",
+  "themeNamePofuduk": "Pofuduk Kedi",
+  "themeNameBulut": "Bulut",
+  "themeNameFil": "Fil",
+  "themeNameRakun": "Rakun",
+  "themeNameKirpi": "Kirpi",
+  "themeNameSincap": "Sincap",
+  "themeNameAslan": "Aslan",
+  "themeNameGeyik": "Geyik",
+  "themeNameInek": "İnek",
+  "themeNameKoyun": "Koyun",
+  "themeNameMaymun": "Maymun",
+  "themeNameBoga": "Boğa",
+  "themeNameSusamuru": "Su Samuru",
+  "themeNameFok": "Fok",
+  "themeNameBalina": "Balina",
+  "themeNameKarpuz": "Karpuz",
+  "themeNameLimon": "Limon",
+  "themeNameAvokado": "Avokado",
+  "themeNameDondurma": "Dondurma",
+  "themeNameSonbahar": "Sonbahar",
+  "themeNameKurbaga": "Kurbağa",
+  "remindKlasik1": "{name} susadı! Bir yudum su ister misin?",
+  "@remindKlasik1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKlasik2": "{name}: \"Serin bir yudum çok iyi gelir!\"",
+  "@remindKlasik2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindCilek1": "{name} susadı! Tatlı bir yudum su ister misin?",
+  "@remindCilek1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindCilek2": "{name}: \"Bir yudum su, bir de gülücük!\"",
+  "@remindCilek2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKaplan1": "{name} susadı! Gürrr, bir yudum su lazım.",
+  "@remindKaplan1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKaplan2": "{name}: \"Güçlü kalmak için küçük bir yudum!\"",
+  "@remindKaplan2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindPanda1": "{name} susadı! Bambu yemeden önce bir yudum su?",
+  "@remindPanda1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindPanda2": "{name}: \"Bir yudum su, sonra mışıl mışıl!\"",
+  "@remindPanda2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindTekboynuz1": "{name} susadı! Sihirli bir yudum su ister misin?",
+  "@remindTekboynuz1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindTekboynuz2": "{name}: \"Pırıl pırıl bir yudum zamanı!\"",
+  "@remindTekboynuz2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAstronot1": "{name} susadı! Uzay yolculuğuna bir yudum su?",
+  "@remindAstronot1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAstronot2": "{name}: \"Roketi doldurmadan önce su molası!\"",
+  "@remindAstronot2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKamp1": "{name} susadı! Kamp ateşinin başında bir yudum su?",
+  "@remindKamp1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKamp2": "{name}: \"Macera öncesi serin bir yudum!\"",
+  "@remindKamp2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindOkyanus1": "{name} susadı! Dalgalar kadar ferah bir yudum?",
+  "@remindOkyanus1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindOkyanus2": "{name}: \"Su benim evim, bir yudum da sen iç!\"",
+  "@remindOkyanus2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAhtapot1": "{name} susadı! Sekiz kolum da su istiyor!",
+  "@remindAhtapot1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAhtapot2": "{name}: \"Bir yudum su, kollar kıpır kıpır!\"",
+  "@remindAhtapot2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKaktus1": "{name} susadı! Çöldeki en tatlı şey bir yudum su.",
+  "@remindKaktus1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKaktus2": "{name}: \"Dikenlerim var ama kalbim yumuşak, su ister misin?\"",
+  "@remindKaktus2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKardanadam1": "{name} susadı! Soğuk bir yudum su ister misin?",
+  "@remindKardanadam1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKardanadam2": "{name}: \"Erimeden önce bir yudum su!\"",
+  "@remindKardanadam2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAyi1": "{name} susadı! Hmm, bir yudum su iyi gider.",
+  "@remindAyi1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAyi2": "{name}: \"Kış uykusundan önce küçük bir yudum!\"",
+  "@remindAyi2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindEjderha1": "{name} susadı! Ateşi söndürmeye bir yudum su?",
+  "@remindEjderha1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindEjderha2": "{name}: \"Vaktini ayır, bir yudum su içelim!\"",
+  "@remindEjderha2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindMaviejderha1": "{name} susadı! Serin bir yudum su ister misin?",
+  "@remindMaviejderha1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindMaviejderha2": "{name}: \"Gökyüzünde uçmadan önce bir yudum!\"",
+  "@remindMaviejderha2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKaraejderha1": "{name} susadı! Gece uçuşu için bir yudum su?",
+  "@remindKaraejderha1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKaraejderha2": "{name}: \"Küçük bir yudum, büyük bir güç!\"",
+  "@remindKaraejderha2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindRobot1": "{name} susadı! Bip bop, su molası zamanı.",
+  "@remindRobot1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindRobot2": "{name}: \"Pilleri doldurmak için bir yudum su!\"",
+  "@remindRobot2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKorsan1": "{name} susadı! Yoho, bir yudum su ister misin?",
+  "@remindKorsan1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKorsan2": "{name}: \"Gemiyi yüzdürmek için tatlı su lazım!\"",
+  "@remindKorsan2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindGece1": "{name} susadı! Yıldızlar altında bir yudum su?",
+  "@remindGece1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindGece2": "{name}: \"Sessiz bir yudum, tatlı bir mola.\"",
+  "@remindGece2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSihirbaz1": "{name} susadı! Sihirli bir yudum su ister misin?",
+  "@remindSihirbaz1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSihirbaz2": "{name}: \"Abrakadabra! Bir yudum su zamanı.\"",
+  "@remindSihirbaz2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKedi1": "{name} susadı! Miyav, bir yudum su ister misin?",
+  "@remindKedi1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKedi2": "{name}: \"Mırrr, taze su çok güzel olur!\"",
+  "@remindKedi2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindPofuduk1": "{name} susadı! Miyav, bir yudum su ister misin?",
+  "@remindPofuduk1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindPofuduk2": "{name}: \"Mırıl mırıl, küçük bir su molası?\"",
+  "@remindPofuduk2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKopek1": "{name} susadı! Hav hav, bir yudum su ister misin?",
+  "@remindKopek1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKopek2": "{name}: \"Kuyruğum sallanıyor, su vakti!\"",
+  "@remindKopek2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindTavsan1": "{name} susadı! Havuçtan önce bir yudum su?",
+  "@remindTavsan1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindTavsan2": "{name}: \"Zıp zıp, bir yudum su molası!\"",
+  "@remindTavsan2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindPenguen1": "{name} susadı! Buz gibi bir yudum su ister misin?",
+  "@remindPenguen1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindPenguen2": "{name}: \"Pat pat yürüdüm, şimdi su molası!\"",
+  "@remindPenguen2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKoala1": "{name} susadı! Uykudan önce bir yudum su?",
+  "@remindKoala1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKoala2": "{name}: \"Sarılırken küçük bir su molası verelim.\"",
+  "@remindKoala2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBaykus1": "{name} susadı! Hu hu, bir yudum su ister misin?",
+  "@remindBaykus1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBaykus2": "{name}: \"Bilge baykuş der ki: bir yudum su iç.\"",
+  "@remindBaykus2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDeve1": "{name} susadı! Çöl yolunda bir yudum su molası?",
+  "@remindDeve1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDeve2": "{name}: \"Yavaş yavaş gidelim, ama su içmeyi unutmayalım.\"",
+  "@remindDeve2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindZurafa1": "{name} susadı! Boynum uzun ama su çok uzakta kalmasın.",
+  "@remindZurafa1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindZurafa2": "{name}: \"Yukarıdan bakınca bir yudum su zamanı görünüyor!\"",
+  "@remindZurafa2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindTilki1": "{name} susadı! Kurnaz tilki bir yudum su istiyor.",
+  "@remindTilki1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindTilki2": "{name}: \"Küçük bir yudum, büyük bir ferahlık!\"",
+  "@remindTilki2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKurt1": "{name} susadı! Auuu, bir yudum su ister misin?",
+  "@remindKurt1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKurt2": "{name}: \"Sürüyle birlikte su molası!\"",
+  "@remindKurt2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindCivciv1": "{name} susadı! Cik cik, bir yudum su ister misin?",
+  "@remindCivciv1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindCivciv2": "{name}: \"Minik gagamla bir yudum su içeyim mi?\"",
+  "@remindCivciv2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindYesilelma1": "{name} susadı! Çıtır çıtır bir su molası?",
+  "@remindYesilelma1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindYesilelma2": "{name}: \"Bir yudum su, bir de gülümseme!\"",
+  "@remindYesilelma2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFutbol1": "{name} susadı! Maç arasında bir yudum su?",
+  "@remindFutbol1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFutbol2": "{name}: \"Devre arası! Bir yudum su iç.\"",
+  "@remindFutbol2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBasketbol1": "{name} susadı! Smaçtan önce bir yudum su?",
+  "@remindBasketbol1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBasketbol2": "{name}: \"Süre durdu, su molası zamanı!\"",
+  "@remindBasketbol2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindVoleybol1": "{name} susadı! Servisten önce bir yudum su?",
+  "@remindVoleybol1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindVoleybol2": "{name}: \"Küçük bir mola, sonra tekrar oynarız!\"",
+  "@remindVoleybol2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindYarisarabasi1": "{name} susadı! Pit stop zamanı: bir yudum su?",
+  "@remindYarisarabasi1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindYarisarabasi2": "{name}: \"Vrum vrum! Yakıt yerine bir yudum su.\"",
+  "@remindYarisarabasi2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBulut1": "{name} susadı! Yağmur yağdırmadan önce bir yudum su?",
+  "@remindBulut1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBulut2": "{name}: \"Hafif bir yudum, pamuk gibi bir mola.\"",
+  "@remindBulut2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFil1": "{name} susadı! Hortumum su istiyor!",
+  "@remindFil1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFil2": "{name}: \"Hortumla bir yudum, ferah bir mola!\"",
+  "@remindFil2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindRakun1": "{name} susadı! Maskeli rakun bir yudum su istiyor.",
+  "@remindRakun1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindRakun2": "{name}: \"Küçük elimle bir yudum su alayım mı?\"",
+  "@remindRakun2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKirpi1": "{name} susadı! Dikenlerim yumuşadı, su ister misin?",
+  "@remindKirpi1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKirpi2": "{name}: \"Küçük bir yudum, kocaman bir mutluluk!\"",
+  "@remindKirpi2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSincap1": "{name} susadı! Fındıktan önce bir yudum su?",
+  "@remindSincap1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSincap2": "{name}: \"Ağaca tırmanmadan küçük bir su molası!\"",
+  "@remindSincap2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAslan1": "{name} susadı! Kükremeden önce bir yudum su?",
+  "@remindAslan1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAslan2": "{name}: \"Cesur aslan serin bir yudum istiyor!\"",
+  "@remindAslan2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindGeyik1": "{name} susadı! Ormanda serin bir yudum su?",
+  "@remindGeyik1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindGeyik2": "{name}: \"Dere kenarında küçük bir mola verelim.\"",
+  "@remindGeyik2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindInek1": "{name} susadı! Möö, bir yudum su ister misin?",
+  "@remindInek1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindInek2": "{name}: \"Çayırda yürüdüm, şimdi su molası!\"",
+  "@remindInek2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKoyun1": "{name} susadı! Mee, bir yudum su ister misin?",
+  "@remindKoyun1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKoyun2": "{name}: \"Pamuk gibi bir mola, bir yudum su!\"",
+  "@remindKoyun2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindMaymun1": "{name} susadı! Ooh ooh, bir yudum su ister misin?",
+  "@remindMaymun1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindMaymun2": "{name}: \"Muzdan önce küçük bir su molası!\"",
+  "@remindMaymun2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBoga1": "{name} susadı! Güçlü kalmak için bir yudum su?",
+  "@remindBoga1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBoga2": "{name}: \"Küçük bir yudum, koca bir enerji!\"",
+  "@remindBoga2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSusamuru1": "{name} susadı! Suda yüzerken bir yudum da içsek?",
+  "@remindSusamuru1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSusamuru2": "{name}: \"Su benim en iyi arkadaşım, sen de iç!\"",
+  "@remindSusamuru2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFok1": "{name} susadı! Buzun üstünde bir yudum su?",
+  "@remindFok1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFok2": "{name}: \"Küçük bir mola, ferah bir yudum!\"",
+  "@remindFok2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBalina1": "{name} susadı! Büyük denizde minik bir yudum?",
+  "@remindBalina1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBalina2": "{name}: \"Fışşş! Bir yudum su zamanı.\"",
+  "@remindBalina2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKarpuz1": "{name} susadı! Serin, sulu bir yudum ister misin?",
+  "@remindKarpuz1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKarpuz2": "{name}: \"Yaz tadında bir su molası!\"",
+  "@remindKarpuz2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindLimon1": "{name} susadı! Ferah bir yudum su ister misin?",
+  "@remindLimon1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindLimon2": "{name}: \"Bir yudum su, bir de gülücük!\"",
+  "@remindLimon2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAvokado1": "{name} susadı! Bir yudum su ister misin?",
+  "@remindAvokado1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindAvokado2": "{name}: \"Kremsi bir mola, serin bir yudum!\"",
+  "@remindAvokado2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDondurma1": "{name} susadı! Erimeden önce bir yudum su?",
+  "@remindDondurma1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDondurma2": "{name}: \"Dondurmadan sonra su da çok güzel!\"",
+  "@remindDondurma2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSonbahar1": "{name} susadı! Yapraklar arasında bir yudum su?",
+  "@remindSonbahar1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSonbahar2": "{name}: \"Sıcak bir gün, serin bir yudum!\"",
+  "@remindSonbahar2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKurbaga1": "{name} susadı! Vıraak, bir yudum su ister misin?",
+  "@remindKurbaga1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindKurbaga2": "{name}: \"Zıplamadan önce küçük bir su molası!\"",
+  "@remindKurbaga2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFallback1": "{name} susadı! Bir yudum su ister misin?",
+  "@remindFallback1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFallback2": "{name} küçük bir su molası istiyor.",
+  "@remindFallback2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindFallback3": "Su vakti! {name} seninle içmek istiyor.",
+  "@remindFallback3": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindRetry1": "Acele yok! {name} hazır olunca bir yudum bekliyor.",
+  "@remindRetry1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindRetry2": "{name} hâlâ biraz susamış. Küçük bir yudum yeter!",
+  "@remindRetry2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindRetry3": "Müsait olunca {name} için bir yudum, olur mu?",
+  "@remindRetry3": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Geri al",
+  "entryDeletedToast": "Kayıt silindi",
+  "glassRemovedToast": "Bir bardak çıkarıldı",
+  "reminderOffCard": "Şu an hatırlatma gelmeyecek",
+  "startupErrorTitle": "HydroSen açılamadı",
+  "startupErrorBody": "Başlatma sırasında bir sorun oluştu. Uygulamayı tamamen kapatıp yeniden aç; sürerse tekrar dene düğmesine bas.",
+  "startupErrorRetry": "Tekrar dene",
+  "privacyTitle": "Gizlilik Politikası",
+  "privacySubtitle": "Çevrimdışı, reklamsız, veri toplamaz",
+  "privacyBody": "HydroSen tamamen cihazınızda çalışır. Hesap, reklam veya takip kodu yoktur; su kayıtlarınız ve ayarlarınız yalnızca telefonunuzda saklanır.\n\nYayın adresi:\nhttps://rectus21.github.io/hydrosen/privacy.html",
+  "privacyCopyUrl": "Bağlantıyı kopyala",
+  "privacyUrlCopied": "Gizlilik politikası bağlantısı kopyalandı."
+}

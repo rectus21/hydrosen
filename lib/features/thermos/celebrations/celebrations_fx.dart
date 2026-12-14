@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -302,7 +303,7 @@ void _kopek(Canvas cv, CelebrationContext c) {
       );
     }
     _boneInMouth(f, 1);
-    f.bubble('HAV HAV!', bubblePos, 1, 1, -1);
+    f.bubble(ActiveL10n.current.sfxWoof, bubblePos, 1, 1, -1);
     return;
   }
   final t = c.t;
@@ -340,7 +341,7 @@ void _kopek(Canvas cv, CelebrationContext c) {
   final bk = _sp(t, 0.30, 0.38);
   if (bk > 0) {
     f.bubble(
-      'HAV HAV!',
+      ActiveL10n.current.sfxWoof,
       bubblePos,
       _back(bk) * (1 + 0.03 * math.sin(t * 40)),
       1,
@@ -576,7 +577,7 @@ void _koyun(Canvas cv, CelebrationContext c) {
         40,
       );
     }
-    f.bubble('Mee!', bubblePos, 1, 1, -1);
+    f.bubble(ActiveL10n.current.sfxBaa, bubblePos, 1, 1, -1);
     _fence(f, 1);
     f.spr('koyun_mini_jump', Offset(_fenceX(f), 345), 58);
     return;
@@ -584,7 +585,7 @@ void _koyun(Canvas cv, CelebrationContext c) {
   final t = c.t;
   _puffBurst(f, t);
   final bk = _sp(t, 0.22, 0.34);
-  if (bk > 0) f.bubble('Mee!', bubblePos, _back(bk), 1, -1);
+  if (bk > 0) f.bubble(ActiveL10n.current.sfxBaa, bubblePos, _back(bk), 1, -1);
   _fence(f, _sp(t, 0.24, 0.38));
   for (var i = 0; i < 3; i++) {
     final s = 0.36 + i * 0.17;

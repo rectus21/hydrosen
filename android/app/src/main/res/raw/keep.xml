@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bildirim simgeleri koddan adla çağrılır; küçültme (shrink) silmesin. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_drop,@drawable/notif_large" />

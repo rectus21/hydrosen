@@ -1,4 +1,5 @@
 import '../features/thermos/thermos_theme.dart';
+import '../l10n/l10n.dart';
 
 /// Tema kataloğunun kategorileri (görünme sırasıyla). Eşlenmeyen temalar
 /// [kThemeOtherCategory] altında toplanır.
@@ -74,6 +75,16 @@ const Map<String, String> kThemeCategoryOf = {
   'bulut': 'Doğa ve mevsim',
   'kamp': 'Doğa ve mevsim',
   'sonbahar': 'Doğa ve mevsim',
+};
+
+/// Kategori kimliğinin (Türkçe anahtar) arayüzdeki adı.
+String themeCategoryLabel(AppLocalizations l, String id) => switch (id) {
+  'Hayvanlar' => l.catAnimals,
+  'Meyve ve tatlılar' => l.catFruitsTreats,
+  'Spor' => l.catSports,
+  'Fantastik ve uzay' => l.catFantasySpace,
+  'Doğa ve mevsim' => l.catNatureSeasons,
+  _ => l.catOther,
 };
 
 String themeCategoryOf(ThermosTheme t) =>

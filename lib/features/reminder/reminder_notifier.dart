@@ -92,26 +92,11 @@ class ReminderDelivery {
   }
 }
 
-/// TODO(mobil): Android/iOS yerel bildirimi.
+/// Yer tutucu kanal: "desteklenmiyor" der.
 ///
-/// Projede şu an `android/` ve `ios/` klasörü yok; bu yüzden bu sınıf yalnızca
-/// bir yer tutucudur ve kanal "desteklenmiyor" der. Platform klasörleri
-/// eklenince şunlar yapılacak:
-///
-/// 1. `pubspec.yaml`: `flutter_local_notifications` ve `timezone`
-///    (+ `flutter_timezone`) paketlerini ekle.
-/// 2. Android: `POST_NOTIFICATIONS` (API 33+) izni; tam zamanlı alarm yerine
-///    tercihen `inexact` zamanlama; bildirim kanalı "Su hatırlatma".
-/// 3. `requestPermission()` içinde platform iznini iste (yine bir dokunuştan).
-/// 4. Zamanlama: `ReminderPlanner.plan` sonucundaki `at` için tek seferlik
-///    `zonedSchedule` kur (tekrarlayan değil, tek tek planla; plan her su
-///    kaydında ve her ayar değişiminde iptal edilip yeniden hesaplanır).
-///    Uygulama kapalıyken "son içmeden itibaren" mantığı yalnızca bildirim
-///    planlandığı andaki bilgiyle çalışır; bu yüzden birkaç hatırlatma ileriye
-///    (günlük üst sınır kadar) kurup her açılışta yeniden hesapla.
-/// 5. Metin: `ReminderMessages.pick`; simge olarak kapak PNG'si.
-/// 6. Cihazda dene: üretici pil kısıtları (Xiaomi, Huawei, Samsung)
-///    bildirimleri geciktirebilir. Web'de denenemez.
+/// Telefon bildirimleri bu arayüzle DEĞİL, zamanlanmış bildirim olarak
+/// `lib/services/reminder_scheduler.dart` içindeki `ReminderScheduler` ile
+/// gönderilir (uygulama kapalıyken de gelmesi için önceden kurulmaları gerekir).
 class LocalNotificationsReminderNotifier implements ReminderNotifier {
   @override
   bool get supported => false;

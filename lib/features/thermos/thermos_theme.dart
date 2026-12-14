@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import '../../l10n/l10n.dart';
+
 import 'art.dart';
 import 'celebration_style.dart';
 import 'themes/pack_doga.dart';
@@ -13,11 +15,17 @@ import 'themes/pack_yeni3.dart';
 
 /// Termos biçimi: tasarım taslaklarındaki "Tombul" ve "İnce".
 enum ThermosShape {
-  chubby('Tombul'),
-  slim('İnce');
+  chubby,
+  slim;
 
-  const ThermosShape(this.label);
-  final String label;
+  /// Arayüzdeki ad ([l] verilmezse Türkçe).
+  String labelOf([AppLocalizations? l]) {
+    final t = l ?? trL10n;
+    return this == chubby ? t.shapeChubby : t.shapeSlim;
+  }
+
+  /// Türkçe ad.
+  String get label => labelOf();
 }
 
 typedef BackgroundArt = void Function(Art a);

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../data/settings_repository.dart';
 import '../data/streak_repository.dart';
+import '../domain/app_language.dart';
+import '../l10n/l10n.dart';
 import '../data/water_repository.dart';
 import '../features/backup/backup_io_base.dart';
+import '../services/reminder_scheduler.dart';
 import '../services/widget_bridge.dart';
 import '../features/home/home_screen.dart';
 import '../features/thermos/thermos_theme.dart';
@@ -18,6 +22,7 @@ class HydroSenApp extends StatefulWidget {
     this.streakRepository,
     this.widgetBridge,
     this.backupIo,
+    this.reminderScheduler,
   });
 
   /// Verilmezse cihazda kalıcı depolama kullanılır; testler sahte bir depo verir.
@@ -32,6 +37,9 @@ class HydroSenApp extends StatefulWidget {
 
   /// Yedek dosya kanalı (testler için); verilmezse platformunki.
   final BackupFileIO? backupIo;
+
+  /// Telefon bildirimi servisi; verilmezse boş (web ve testler).
+  final ReminderScheduler? reminderScheduler;
 
   @override
   State<HydroSenApp> createState() => _HydroSenAppState();
@@ -132,9 +140,26 @@ class _HydroSenAppState extends State<HydroSenApp> {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, home) => MaterialApp(
-        title: 'HydroSen',
+        onGenerateTitle: (context) => context.l10n.appTitle,
         debugShowCheckedModeBanner: false,
         theme: AppLook.of(_settings.theme).themeData,
+        // Dil: seçim sistemse cihaz dilinden (tr -> Türkçe, diğerleri
+        // İngilizce); anında uygulanır.
+        locale: _settings.language.locale,
+        supportedLocales: AppLanguage.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        localeListResolutionCallback: (locales, supported) =>
+            resolveAppLocale(locales),
+        builder: (context, child) {
+          // Bağlamsız boyama kodu (kutlama yazıları) için etkin dil.
+          ActiveL10n.current = context.l10n;
+          return child ?? const SizedBox.shrink();
+        },
         home: home,
       ),
       child: HomeScreen(
@@ -143,6 +168,7 @@ class _HydroSenAppState extends State<HydroSenApp> {
         settings: _settings,
         widgetBridge: widget.widgetBridge,
         backupIo: widget.backupIo,
+        reminderScheduler: widget.reminderScheduler,
       ),
     );
   }

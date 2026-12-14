@@ -312,7 +312,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('Profil: "Ana ekran widget\'ı (yakında)" ve kısa not', (
+    testWidgets('Profil: yakında etiketi olan widget önizlemesi gizli', (
       tester,
     ) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -340,15 +340,9 @@ void main() {
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text("Ana ekran widget'ı (yakında)"),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text("Ana ekran widget'ı (yakında)"), findsOneWidget);
-      expect(find.textContaining('telefon sürümüyle gelecek'), findsOneWidget);
-      expect(find.byKey(const ValueKey('widget-preview-2x2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('widget-preview-4x2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('widget-soon')), findsNothing);
+      expect(find.text("Ana ekran widget'ı (yakında)"), findsNothing);
+      expect(find.textContaining('telefon sürümüyle gelecek'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

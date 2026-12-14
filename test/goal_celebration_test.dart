@@ -296,9 +296,9 @@ void main() {
     for (final shape in ThermosShape.values) {
       test('${shape.label}: vizör yazısı ölçülebilir ve çizilir', () {
         final tp = TextPainter(
-          text: const TextSpan(
+          text: TextSpan(
             text: CelebrationPainter.visorStaticText,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           textDirection: TextDirection.ltr,
         )..layout();

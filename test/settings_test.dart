@@ -194,7 +194,8 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('theme-panda')));
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       expect(thermos(tester).theme, ThermosTheme.panda);
       expect(thermos(tester).shape, ThermosShape.slim);
@@ -226,7 +227,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('500 ml'), findsOneWidget);
 
-        await tester.pageBack();
+        await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         expect(thermos(tester).shape, ThermosShape.slim);
         expect(thermos(tester).theme, ThermosTheme.panda);
@@ -243,6 +245,63 @@ void main() {
         expect(thermos(tester).goalMl, 500);
       },
     );
+
+    testWidgets('gizlilik politikası satırı diyalogu açar', (tester) async {
+      prepare(tester);
+      await tester.pumpWidget(
+        HydroSenApp(
+          repository: InMemoryWaterRepository(),
+          settingsRepository: InMemorySettingsRepository(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ayarlar'));
+      await tester.pumpAndSettle();
+      final tile = find.byKey(const ValueKey('settings-privacy-policy'));
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('privacy-dialog')), findsOneWidget);
+      expect(find.textContaining('rectus21.github.io/hydrosen/privacy.html'), findsOneWidget);
+    });
+
+    testWidgets('tema kartı dokununca küçülür, bırakınca 1.0 olur', (
+      tester,
+    ) async {
+      prepare(tester);
+      await tester.pumpWidget(
+        HydroSenApp(
+          repository: InMemoryWaterRepository(),
+          settingsRepository: InMemorySettingsRepository(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ayarlar'));
+      await tester.pumpAndSettle();
+
+      final card = find.byKey(const ValueKey('theme-panda'));
+      await tester.scrollUntilVisible(
+        card,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final scaleFinder = find
+          .ancestor(of: card, matching: find.byType(AnimatedScale))
+          .first;
+      expect(tester.widget<AnimatedScale>(scaleFinder).scale, 1.0);
+
+      final gesture = await tester.press(card);
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.widget<AnimatedScale>(scaleFinder).scale, lessThan(1.0));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnimatedScale>(scaleFinder).scale, 1.0);
+    });
   });
 }
 

@@ -7,11 +7,12 @@ import 'water_controller.dart';
 import '../thermos/thermos_theme.dart';
 import 'theme_catalog.dart';
 import '../settings/bottle_name_card.dart';
-import '../../domain/widget_snapshot.dart';
 import '../backup/backup_io.dart';
 import '../backup/backup_section.dart';
 import '../backup/backup_service.dart';
-import '../widget/widget_preview.dart';
+import '../../l10n/l10n.dart';
+import '../../domain/app_settings.dart';
+import '../settings/language_tile.dart';
 export '../reminder/reminder_section.dart';
 export 'records_section.dart';
 
@@ -44,7 +45,7 @@ class ProfileSection extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const SceneTitle('Profil'),
+          SceneTitle(context.l10n.profileTitle),
           const SizedBox(height: 12),
           BottleNameCard(settings: settings),
           const SizedBox(height: 12),
@@ -57,27 +58,30 @@ class ProfileSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Kişisel ayarlar',
+                  context.l10n.personalSettings,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
                 ListTile(
                   leading: const Icon(Icons.flag_outlined),
-                  title: const Text('Günlük hedef'),
-                  trailing: Text('${settings.goalMl} ml'),
+                  title: Text(context.l10n.dailyGoal),
+                  trailing: Text(context.l10n.mlValue(settings.goalMl)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.local_drink_outlined),
-                  title: const Text('Bardak boyu'),
-                  trailing: Text('${settings.glassMl} ml'),
+                  title: Text(context.l10n.glassSize),
+                  trailing: Text(context.l10n.mlValue(settings.glassMl)),
                 ),
                 ListTile(
                   key: const ValueKey('profile-containers'),
                   leading: const Icon(Icons.local_cafe_outlined),
-                  title: const Text('Kaplarım'),
+                  title: Text(context.l10n.myContainers),
                   subtitle: Text(
                     settings.containers
-                        .map((c) => '${c.name} ${c.ml}')
+                        .map(
+                          (c) =>
+                              '${AppSettings.containerName(context.l10n, c)} ${c.ml}',
+                        )
                         .join(' · '),
                   ),
                   trailing: const Icon(Icons.chevron_right),
@@ -85,14 +89,15 @@ class ProfileSection extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Tema'),
-                  trailing: Text(settings.theme.name),
+                  title: Text(context.l10n.themeLabel),
+                  trailing: Text(context.l10n.themeName(settings.theme.id, fallback: settings.theme.name)),
                 ),
+                LanguageTile(settings: settings),
                 const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: onOpenSettings,
                   icon: const Icon(Icons.tune),
-                  label: const Text('Ayarları düzenle'),
+                  label: Text(context.l10n.editSettings),
                 ),
               ],
             ),
@@ -104,18 +109,6 @@ class ProfileSection extends StatelessWidget {
           if (backup != null) ...[
             const SizedBox(height: 12),
             BackupSection(service: backup!, io: backupIo),
-          ],
-          if (controller != null) ...[
-            const SizedBox(height: 12),
-            _WidgetSoonPanel(
-              snapshot: WidgetSnapshot(
-                todayMl: controller!.totalMl,
-                goalMl: controller!.goalMl,
-                streakDay: controller!.streak.current,
-                themeId: settings.theme.id,
-                characterName: settings.bottleName,
-              ),
-            ),
           ],
         ],
       ),
@@ -150,7 +143,10 @@ class ThemeSection extends StatelessWidget {
                   key: const ValueKey('quick-shape'),
                   segments: [
                     for (final v in ThermosShape.values)
-                      ButtonSegment(value: v, label: Text(v.label)),
+                      ButtonSegment(
+                        value: v,
+                        label: Text(v.labelOf(context.l10n)),
+                      ),
                   ],
                   selected: {settings.shape},
                   showSelectedIcon: false,
@@ -160,10 +156,8 @@ class ThemeSection extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.palette_outlined),
-                  title: Text(settings.theme.name),
-                  subtitle: const Text(
-                    'Kutlama, yazı tipi ve ayrıntılı görünüm ayarları',
-                  ),
+                  title: Text(context.l10n.themeName(settings.theme.id, fallback: settings.theme.name)),
+                  subtitle: Text(context.l10n.themeMoreSettings),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: onOpenSettings,
                 ),
@@ -174,45 +168,4 @@ class ThemeSection extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Profil'deki "Ana ekran widget'ı (yakında)" bölümü: widget'ın 2x2 ve 4x2
-/// önizlemesi ve kısa not.
-class _WidgetSoonPanel extends StatelessWidget {
-  const _WidgetSoonPanel({required this.snapshot});
-
-  final WidgetSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return FrostedPanel(
-      key: const ValueKey('widget-soon'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text("Ana ekran widget'ı (yakında)", style: text.titleLarge),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Karakterin ve bugünkü suyun telefonun ana ekranında görünecek. '
-            'Widget telefon sürümüyle gelecek.',
-            style: text.bodyMedium,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final s in WidgetPreviewSize.values)
-                WidgetPreview(snapshot: snapshot, size: s),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

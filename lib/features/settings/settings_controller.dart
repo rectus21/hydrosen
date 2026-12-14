@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../../data/settings_repository.dart';
+import '../../domain/app_language.dart';
 import '../../domain/app_settings.dart';
+import '../../l10n/l10n.dart';
 import '../../domain/bottle_name.dart';
 import '../../domain/saved_container.dart';
 import '../thermos/thermos_theme.dart';
@@ -30,6 +32,28 @@ class SettingsController extends ChangeNotifier {
   bool get animatedCelebrations => _settings.animatedCelebrations;
   List<SavedContainer> get containers => _settings.containers;
 
+  /// Favori temalar (eklenme sırasıyla).
+  List<String> get favoriteThemes => _settings.favoriteThemes;
+
+  AppLanguage get language => _settings.language;
+
+  Future<void> setLanguage(AppLanguage language) =>
+      _update(_settings.copyWith(language: language));
+
+  bool isFavorite(ThermosTheme t) => _settings.isFavorite(t);
+
+  /// [t] favorilere eklenir ya da çıkarılır; yeni durumu (true: favori) döner.
+  Future<bool> toggleFavorite(ThermosTheme t) async {
+    final now = !_settings.isFavorite(t);
+    final list = [
+      for (final id in _settings.favoriteThemes)
+        if (id != t.id) id,
+      if (now) t.id,
+    ];
+    await _update(_settings.copyWith(favoriteThemes: list));
+    return now;
+  }
+
   /// Seçili temanın matara/karakter adı (özel ad ya da tema adı).
   String get bottleName => _settings.bottleName(theme);
 
@@ -38,6 +62,13 @@ class SettingsController extends ChangeNotifier {
 
   /// [t] temasının matara/karakter adı.
   String bottleNameOf(ThermosTheme t) => _settings.bottleName(t);
+
+  /// Seçili temanın adı; varsayılan ad [l] dilinde.
+  String bottleNameL(AppLocalizations l) => bottleNameOfL(theme, l);
+
+  /// [t] temasının adı; varsayılan ad [l] dilinde.
+  String bottleNameOfL(ThermosTheme t, AppLocalizations l) =>
+      _settings.bottleName(t, defaultName: l.themeName(t.id, fallback: t.name));
 
   Future<void> load() async {
     try {
@@ -77,12 +108,16 @@ class SettingsController extends ChangeNotifier {
   /// [theme] için matara/karakter adını kaydeder. Ad kırpılır; boş ad ya da
   /// tema adının aynısı varsayılana döner. Uzun/uygunsuz ad kaydedilmez ve
   /// hata sonucu döner.
-  Future<BottleNameResult> setBottleName(ThermosTheme theme, String raw) async {
+  Future<BottleNameResult> setBottleName(
+    ThermosTheme theme,
+    String raw, {
+    String? defaultName,
+  }) async {
     final result = BottleName.validate(raw);
     if (!result.isOk) return result;
     final name = result.name!;
     final next = Map<String, String>.of(_settings.bottleNames);
-    if (name.isEmpty || name == theme.name) {
+    if (name.isEmpty || name == theme.name || name == defaultName) {
       next.remove(theme.id);
     } else {
       next[theme.id] = name;

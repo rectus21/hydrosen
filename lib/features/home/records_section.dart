@@ -2,15 +2,40 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/app_look.dart';
 import '../../app/frosted_panel.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/saved_container.dart';
 import '../../domain/water_entry.dart';
+import '../../l10n/l10n.dart';
 import 'drink_widgets.dart';
 import 'entry_sheet.dart';
 import 'water_controller.dart';
 
 enum _RecordsPeriod { week, month }
+
+/// Haftalık grafikte geçmiş günlerin çubuk rengi: ana renk, panelin hem en
+/// açık hem en koyu yerinde en az [AppLook.graphicContrast] (3:1) kalacak
+/// kadar panele doğru soluklaştırılır. Seçili gün tam ana renkte kalır; iki
+/// durum yine ayırt edilir.
+Color pastBarColor(ColorScheme scheme) {
+  final panel = scheme.surface;
+  final grounds = [
+    AppLook.lightestPanel(panel),
+    Color.lerp(panel, Colors.black, 0.06)!,
+  ];
+  // Biraz pay bırak: 3.2'nin altına inmeden panele en çok yaklaşan ton.
+  Color best = scheme.primary;
+  for (var i = 1; i <= 20; i++) {
+    final c = Color.lerp(scheme.primary, panel, i / 20)!;
+    if (grounds.every((g) => AppLook.contrast(c, g) >= 3.2)) {
+      best = c;
+    } else {
+      break;
+    }
+  }
+  return best;
+}
 
 class RecordsSection extends StatefulWidget {
   const RecordsSection({
@@ -100,21 +125,21 @@ class _RecordsSectionState extends State<RecordsSection> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            const SceneTitle('Su kayıtları'),
+            SceneTitle(context.l10n.recordsTitle),
             const SizedBox(height: 12),
             SegmentedButton<_RecordsPeriod>(
               key: const ValueKey('records-period-selector'),
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: _RecordsPeriod.week,
-                  icon: Icon(Icons.view_week_outlined),
-                  label: Text('Haftalık'),
+                  icon: const Icon(Icons.view_week_outlined),
+                  label: Text(context.l10n.recordsWeekly),
                 ),
                 ButtonSegment(
                   value: _RecordsPeriod.month,
-                  icon: Icon(Icons.calendar_month_outlined),
-                  label: Text('Aylık'),
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(context.l10n.recordsMonthly),
                 ),
               ],
               selected: {_period},
@@ -123,8 +148,8 @@ class _RecordsSectionState extends State<RecordsSection> {
             const SizedBox(height: 12),
             _PeriodHeader(
               label: _period == _RecordsPeriod.week
-                  ? _weekLabel(_weekAnchor)
-                  : _monthLabel(_monthAnchor),
+                  ? _weekLabel(context.l10n, _weekAnchor)
+                  : _monthLabel(context.l10n, _monthAnchor),
               onPrevious: () => _movePeriod(-1),
               onNext: _canMoveForward ? () => _movePeriod(1) : null,
             ),
@@ -200,7 +225,7 @@ class _PeriodHeader extends StatelessWidget {
     child: Row(
       children: [
         IconButton(
-          tooltip: 'Önceki dönem',
+          tooltip: context.l10n.previousPeriod,
           onPressed: onPrevious,
           icon: const Icon(Icons.chevron_left),
         ),
@@ -212,7 +237,7 @@ class _PeriodHeader extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Sonraki dönem',
+          tooltip: context.l10n.nextPeriod,
           onPressed: onNext,
           icon: const Icon(Icons.chevron_right),
         ),
@@ -267,19 +292,19 @@ class _WeeklyChart extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Haftalık ilerleme',
+                        context.l10n.weeklyProgress,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Günlük hedef $goalMl ml',
+                        context.l10n.dailyGoalMl(goalMl),
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
-                _TotalBadge(label: '$weekTotal ml'),
+                _TotalBadge(label: context.l10n.mlValue(weekTotal)),
               ],
             ),
           ),
@@ -316,7 +341,7 @@ class _WeeklyChart extends StatelessWidget {
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
-                    'Ayrıntılar için bir güne dokun',
+                    context.l10n.tapDayHint,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall
@@ -354,14 +379,15 @@ class _DayBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final barColor = selected ? scheme.primary : scheme.primaryContainer;
+    final barColor = selected ? scheme.primary : pastBarColor(scheme);
     return Semantics(
       button: true,
       selected: selected,
       excludeSemantics: true,
       label:
-          '${_weekdayShort[day.weekday - 1]} ${day.day}, $amountMl ml'
-          '${isProtected ? ', korundu' : ''}',
+          '${context.l10n.weekdayShort(day.weekday)} ${day.day}, '
+          '${context.l10n.mlValue(amountMl)}'
+          '${isProtected ? context.l10n.protectedSuffix : ''}',
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
@@ -382,12 +408,15 @@ class _DayBar extends StatelessWidget {
                       )
                     : null,
               ),
-              Text(
-                amountMl == 0 ? '–' : _compactAmount(amountMl),
-                maxLines: 1,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  amountMl == 0 ? '–' : _compactAmount(context.l10n, amountMl),
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(height: 5),
@@ -406,10 +435,7 @@ class _DayBar extends StatelessWidget {
                         color: barColor,
                         borderRadius: BorderRadius.circular(8),
                         border: selected
-                            ? Border.all(
-                                color: scheme.primary.withValues(alpha: 0.35),
-                                width: 2,
-                              )
+                            ? Border.all(color: scheme.onSurface, width: 2)
                             : null,
                       ),
                     ),
@@ -417,16 +443,22 @@ class _DayBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 7),
-              Text(
-                _weekdayShort[day.weekday - 1],
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  context.l10n.weekdayShort(day.weekday),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  ),
                 ),
               ),
-              Text(
-                '${day.day}',
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${day.day}',
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
               ),
             ],
           ),
@@ -474,20 +506,20 @@ class _MonthlyCalendar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Aylık görünüm',
+                  context.l10n.monthlyView,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              _TotalBadge(label: '$monthTotal ml'),
+              _TotalBadge(label: context.l10n.mlValue(monthTotal)),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             children: [
-              for (final label in _weekdayShort)
+              for (var wd = 1; wd <= 7; wd++)
                 Expanded(
                   child: Text(
-                    label,
+                    context.l10n.weekdayShort(wd),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -501,11 +533,15 @@ class _MonthlyCalendar extends StatelessWidget {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
               mainAxisSpacing: 5,
               crossAxisSpacing: 5,
-              childAspectRatio: 0.78,
+              // 12 sp amount label needs a bit more room; big system text
+              // grows the cells instead of overflowing.
+              childAspectRatio:
+                  0.72 /
+                  MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5),
             ),
             itemCount: leadingEmpty + dayCount,
             itemBuilder: (context, index) {
@@ -554,8 +590,8 @@ class _MonthDay extends StatelessWidget {
       selected: selected,
       excludeSemantics: true,
       label:
-          '${day.day} ${_monthNames[day.month - 1]}, $amountMl ml'
-          '${isProtected ? ', korundu' : ''}',
+          '${context.l10n.dayMonth(day)}, ${context.l10n.mlValue(amountMl)}'
+          '${isProtected ? context.l10n.protectedSuffix : ''}',
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -586,10 +622,15 @@ class _MonthDay extends StatelessWidget {
                 ),
               Column(
                 children: [
-                  Text(
-                    '${day.day}',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${day.day}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                      ),
                     ),
                   ),
                   const Spacer(),
@@ -605,11 +646,18 @@ class _MonthDay extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    amountMl == 0 ? '–' : _compactAmount(amountMl),
-                    maxLines: 1,
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(fontSize: 9, color: scheme.onSurfaceVariant),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      amountMl == 0
+                          ? '–'
+                          : _compactAmount(context.l10n, amountMl),
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: AppLook.minTextSize,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -657,12 +705,12 @@ class _DayRecords extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _dateLabel(day),
+                      _dateLabel(context.l10n, day),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$totalMl / $goalMl ml',
+                      context.l10n.amountOfGoal(totalMl, goalMl),
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
@@ -670,7 +718,7 @@ class _DayRecords extends StatelessWidget {
                 ),
               ),
               Text(
-                '%${(progress * 100).round()}',
+                context.l10n.percentValue((progress * 100).round()),
                 style: Theme.of(context).textTheme.titleMedium
                     ?.copyWith(color: scheme.primary),
               ),
@@ -685,7 +733,7 @@ class _DayRecords extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Korundu: kaçırma hakkın kullanıldı, seri devam ediyor.',
+                    context.l10n.dayProtectedNote,
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
@@ -708,7 +756,7 @@ class _DayRecords extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 18),
               child: Center(
                 child: Text(
-                  'Bu gün için su kaydı yok.',
+                  context.l10n.noEntriesForDay,
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
@@ -729,7 +777,7 @@ class _DayRecords extends StatelessWidget {
               key: const ValueKey('records-add'),
               onPressed: onAdd,
               icon: const Icon(Icons.add),
-              label: const Text('Kayıt ekle'),
+              label: Text(context.l10n.addEntryButton),
             ),
           ),
         ],
@@ -763,54 +811,58 @@ class _TotalBadge extends StatelessWidget {
   }
 }
 
-const _weekdayShort = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const _monthNames = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-];
-
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 
 DateTime _startOfWeek(DateTime date) =>
     _dateOnly(date).subtract(Duration(days: date.weekday - 1));
 
-String _weekLabel(DateTime start) {
+String _weekLabel(AppLocalizations l, DateTime start) {
   final end = start.add(const Duration(days: 6));
   if (start.year != end.year) {
-    return '${start.day} ${_monthNames[start.month - 1]} ${start.year} – '
-        '${end.day} ${_monthNames[end.month - 1]} ${end.year}';
+    return l.weekRangeDiffYear(
+      start.day,
+      l.monthName(start.month),
+      start.year,
+      end.day,
+      l.monthName(end.month),
+      end.year,
+    );
   }
   if (start.month == end.month) {
-    return '${start.day}–${end.day} ${_monthNames[start.month - 1]} ${start.year}';
+    return l.weekRangeSameMonth(
+      start.day,
+      end.day,
+      l.monthName(start.month),
+      start.year,
+    );
   }
-  return '${start.day} ${_monthNames[start.month - 1]} – '
-      '${end.day} ${_monthNames[end.month - 1]} ${end.year}';
+  return l.weekRangeDiffMonth(
+    start.day,
+    l.monthName(start.month),
+    end.day,
+    l.monthName(end.month),
+    end.year,
+  );
 }
 
-String _monthLabel(DateTime month) =>
-    '${_monthNames[month.month - 1]} ${month.year}';
+String _monthLabel(AppLocalizations l, DateTime month) =>
+    l.monthYear(l.monthName(month.month), month.year);
 
-String _dateLabel(DateTime date) {
+String _dateLabel(AppLocalizations l, DateTime date) {
   final today = _dateOnly(DateTime.now());
-  if (DateUtils.isSameDay(date, today)) return 'Bugün';
+  if (DateUtils.isSameDay(date, today)) return l.today;
   if (DateUtils.isSameDay(date, today.subtract(const Duration(days: 1)))) {
-    return 'Dün';
+    return l.yesterday;
   }
-  return '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
+  return l.dateFull(date);
 }
 
-String _compactAmount(int amountMl) {
+String _compactAmount(AppLocalizations l, int amountMl) {
   if (amountMl < 1000) return '$amountMl';
   final liters = amountMl / 1000;
-  return '${liters.toStringAsFixed(liters == liters.round() ? 0 : 1)}k';
+  return l.compactThousands(
+    l.decimal(
+      double.parse(liters.toStringAsFixed(liters == liters.round() ? 0 : 1)),
+    ),
+  );
 }

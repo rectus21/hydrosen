@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
@@ -530,8 +531,9 @@ class CelebrationPainter extends CustomPainter {
     }
   }
 
-  static const visorMessage = 'TEBRİKLER! HEDEFE ULAŞTIN!';
-  static const visorStaticText = 'TEBRİKLER!';
+  static String get visorMessage => ActiveL10n.current.celebrationVisorLong;
+  static String get visorStaticText =>
+      ActiveL10n.current.celebrationVisorShort;
 
   void _visorText(Canvas canvas) {
     canvas.save();

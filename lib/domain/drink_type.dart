@@ -1,24 +1,50 @@
+import '../l10n/l10n.dart';
+
 /// İçecek türü ve günlük hedefe sayılma oranı (tahmin).
 ///
 /// Kayıtta ham ml saklanır; toplam, ilerleme ve kutlama [countedMl] ile
 /// hesaplanır: `round(ml × oran)`.
 enum DrinkType {
-  water('su', 'Su', 'su', 100),
-  mineral('maden', 'Maden suyu', 'maden suyu', 100),
-  ayran('ayran', 'Ayran', 'ayran', 90),
-  tea('cay', 'Çay', 'çay', 80),
-  coffee('kahve', 'Kahve', 'kahve', 60);
+  water('su', 100),
+  mineral('maden', 100),
+  ayran('ayran', 90),
+  tea('cay', 80),
+  coffee('kahve', 60);
 
-  const DrinkType(this.id, this.label, this.lowerLabel, this.percent);
+  const DrinkType(this.id, this.percent);
 
   /// Kalıcı kimlik (JSON); sürümler arası sabit kalır.
   final String id;
 
-  /// Arayüzde görünen ad.
-  final String label;
+  /// Arayüzde görünen ad ([l] verilmezse Türkçe).
+  String labelOf([AppLocalizations? l]) {
+    final t = l ?? trL10n;
+    return switch (this) {
+      water => t.drinkWater,
+      mineral => t.drinkMineral,
+      ayran => t.drinkAyran,
+      tea => t.drinkTea,
+      coffee => t.drinkCoffee,
+    };
+  }
 
-  /// Cümle içinde küçük harfle ad ("200 ml çay").
-  final String lowerLabel;
+  /// Cümle içinde küçük harfle ad ("200 ml çay" / "200 ml tea").
+  String lowerLabelOf([AppLocalizations? l]) {
+    final t = l ?? trL10n;
+    return switch (this) {
+      water => t.drinkWaterLower,
+      mineral => t.drinkMineralLower,
+      ayran => t.drinkAyranLower,
+      tea => t.drinkTeaLower,
+      coffee => t.drinkCoffeeLower,
+    };
+  }
+
+  /// Türkçe ad.
+  String get label => labelOf();
+
+  /// Türkçe küçük harfli ad.
+  String get lowerLabel => lowerLabelOf();
 
   /// Hedefe sayılma oranı (yüzde).
   final int percent;

@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Ana ekran widget'ının göstereceği anlık görüntü: bugünün sayılan ml'si,
 /// hedef, yüzde, seri günü, tema ve karakter adı. Saf veri (Flutter'a bağlı
 /// değil); gelecekte `home_widget` ile yerel tarafa JSON olarak yazılır.
@@ -31,8 +33,13 @@ class WidgetSnapshot {
   /// "1200 / 2000 ml".
   String get amountText => '$todayMl / $goalMl ml';
 
-  /// "12. gün" ya da seri yoksa "Yeni seri".
-  String get streakText => streakDay > 0 ? '$streakDay. gün' : 'Yeni seri';
+  /// "12. gün" ya da seri yoksa "Yeni seri" ([l] verilmezse Türkçe).
+  String streakTextOf([AppLocalizations? l]) {
+    final t = l ?? trL10n;
+    return streakDay > 0 ? t.widgetStreakDay(streakDay) : t.widgetStreakNew;
+  }
+
+  String get streakText => streakTextOf();
 
   Map<String, Object> toJson() => {
     'todayMl': todayMl,

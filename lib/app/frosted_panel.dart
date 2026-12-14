@@ -122,7 +122,7 @@ class ClaySurface extends StatelessWidget {
                     Color.lerp(panel, Colors.black, 0.12)!,
                   ]
                 : [
-                    Color.lerp(panel, Colors.white, 0.14)!,
+                    AppLook.lightestPanel(panel),
                     Color.lerp(panel, Colors.black, 0.06)!,
                   ],
           ),

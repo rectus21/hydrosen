@@ -1,3 +1,6 @@
+import '../../app/app_look.dart';
+import '../../l10n/l10n.dart';
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -82,6 +85,7 @@ class ThermosPainter extends CustomPainter {
     this.happy = false,
     this.headLift = 1,
     this.labelStyle,
+    this.decimalSeparator = ',',
     this.sceneLuma,
     this.capPose = CapPose.identity,
     this.lemonade = 0,
@@ -126,6 +130,9 @@ class ThermosPainter extends CustomPainter {
   /// Ölçek yazılarının taban stili (temanın yazı tipi); renk ve boyut
   /// termos temasından gelir.
   final TextStyle? labelStyle;
+
+  /// Ölçek yazısındaki ondalık ayracı ("1,5 L" / "1.5 L").
+  final String decimalSeparator;
 
   /// Sahnenin orta bandının parlaklığı (0..1); ölçek yazısı/çizgi rengi için.
   /// Null ise temanın kendi renkleri kullanılır.
@@ -429,15 +436,52 @@ class ThermosPainter extends CustomPainter {
     }
   }
 
+  /// Cetvel yazısının renkleri: koyu sahnede beyaz yazı + koyu, açık sahnede
+  /// koyu yazı + açık yarı saydam hale. Hale, yazının arkasındaki sıvı ya da
+  /// sahne (örn. karaejderha'nın turuncu lavı) ne olursa olsun yazıyı en az
+  /// [rulerMinContrast] (büyük yazı için 3:1) kontrasta çıkarır.
+  static ({Color text, Color halo}) rulerColors(
+    ThermosTheme theme,
+    double? sceneLuma,
+  ) {
+    final dark = sceneLuma != null && sceneLuma < 0.45;
+    if (dark) {
+      return (
+        text: const Color(0xFFFFFFFF),
+        halo: const Color(0xFF000000).withValues(alpha: rulerHaloAlpha),
+      );
+    }
+    final halo = const Color(0xFFFFFFFF).withValues(alpha: rulerHaloAlpha);
+    // En kötü zeminler: siyahın ve beyazın üstüne binen hale.
+    final text = AppLook.pushContrast(
+      theme.label,
+      [
+        Color.alphaBlend(halo, const Color(0xFF000000)),
+        Color.alphaBlend(halo, const Color(0xFFFFFFFF)),
+      ],
+      const Color(0xFF000000),
+      rulerMinContrast + 0.2,
+    );
+    return (text: text, halo: halo);
+  }
+
+  /// Cetvel yazısı arkasındaki halenin opaklığı.
+  static const rulerHaloAlpha = 0.5;
+
+  /// Cetvel yazısı için en düşük kontrast (büyük/kalın yazı eşiği).
+  static const rulerMinContrast = 3.0;
+
   void _marks(Canvas canvas, _Geometry geo) {
     final dark = sceneLuma != null && sceneLuma! < 0.45;
     final markColor = dark ? const Color(0xF2FFFFFF) : theme.mark;
-    final labelColor = dark ? const Color(0xFFFFFFFF) : theme.label;
+    final colors = rulerColors(theme, sceneLuma);
+    final labelColor = colors.text;
     final shadowColor = dark
         ? const Color(0xCC000000)
         : const Color(0x99FFFFFF);
     final line = Paint()..color = markColor;
     final lineShadow = Paint()..color = shadowColor;
+    final halo = Paint()..color = colors.halo;
     for (var ml = 250; ml <= goalMl; ml += 250) {
       final y = geo.bottom - (ml / goalMl) * (geo.bottom - geo.top);
       final big = ml % 500 == 0;
@@ -454,7 +498,7 @@ class ThermosPainter extends CustomPainter {
       if (big) {
         final tp = TextPainter(
           text: TextSpan(
-            text: '${_liters(ml)} L',
+            text: ActiveL10n.current.literUnit(_liters(ml, decimalSeparator)),
             style: (labelStyle ?? const TextStyle()).copyWith(
               color: labelColor,
               fontSize: 12,
@@ -464,19 +508,28 @@ class ThermosPainter extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout();
-        tp.paint(canvas, Offset(geo.labelX, y - tp.height / 2));
+        final at = Offset(geo.labelX, y - tp.height / 2);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(at.dx - 4, at.dy - 1, tp.width + 8, tp.height + 2),
+            const Radius.circular(7),
+          ),
+          halo,
+        );
+        tp.paint(canvas, at);
       }
     }
   }
 
-  static String _liters(int ml) {
+  static String _liters(int ml, String separator) {
     final l = ml / 1000;
     final s = l == l.roundToDouble() ? l.toStringAsFixed(0) : l.toString();
-    return s.replaceAll('.', ',');
+    return s.replaceAll('.', separator);
   }
 
   @override
   bool shouldRepaint(ThermosPainter old) =>
+      old.decimalSeparator != decimalSeparator ||
       old.level != level ||
       old.time != time ||
       old.slosh != slosh ||

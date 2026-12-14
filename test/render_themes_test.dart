@@ -109,6 +109,80 @@ void main() {
     });
   }, skip: !_enabled);
 
+  testWidgets('favori tema ekrani', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(() async {
+      await _loadFonts();
+      await IllustratedArtwork.load();
+      await FxSprites.load();
+    });
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      final icons = File(
+        r'C:\src\flutter\bin\cache\dart-sdk\bin\resources\devtools\assets\fonts\MaterialIcons-Regular.otf',
+      );
+      if (icons.existsSync()) {
+        final l = FontLoader(
+          'MaterialIcons',
+        )..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
+        await l.load();
+      }
+    });
+    const favDir =
+        r'C:\Users\PC\Documents\Obsidian Vault\HydroSen\02-Design\favori';
+    Directory(favDir).createSync(recursive: true);
+    final shot = GlobalKey();
+    final settings = SettingsController(
+      repository: InMemorySettingsRepository(),
+    );
+    await settings.load();
+    settings.setTheme(ThermosTheme.byId('panda'));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: shot,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            body: ThemeScene(
+              theme: settings.theme,
+              child: SafeArea(
+                child: ThemeSection(settings: settings, onOpenSettings: () {}),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> save(String name) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 400)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.runAsync(() async {
+        final boundary =
+            shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 1);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$favDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+      });
+    }
+
+    await tester.pump(const Duration(milliseconds: 300));
+    await save('1_ipucu_favori_yok');
+    for (final id in ['panda', 'aslan', 'kedi', 'tavsan', 'koala']) {
+      await settings.toggleFavorite(ThermosTheme.byId(id));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await save('2_tumu_kalpli');
+    await tester.tap(find.byKey(const ValueKey('theme-chip-Favoriler')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await save('3_favoriler_suzgeci');
+  }, skip: !_enabled);
+
   testWidgets('kedi kareleri', (tester) async {
     await _run(tester, 'kedi', const [], rest: true);
     await _run(tester, 'kedi', const [
@@ -1174,12 +1248,11 @@ void _faz4Tests() {
     await snap(tester, shot, 'yedek_hata');
   }, skip: !_enabled);
 
-  testWidgets('faz4: widget önizlemeleri (Profil)', (tester) async {
+  testWidgets('faz4: profil rozetleri (Profil)', (tester) async {
     final shot = await setUpApp(tester, 'kedi');
-    await scrollProfileTo(tester, find.byKey(const ValueKey('widget-soon')));
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await scrollProfileTo(tester, find.text('Rozetlerim'));
     await tester.pumpAndSettle();
-    await snap(tester, shot, 'widget_onizleme');
+    await snap(tester, shot, 'profil_rozetler');
   }, skip: !_enabled);
 
   testWidgets('faz4: tema ızgarası', (tester) async {

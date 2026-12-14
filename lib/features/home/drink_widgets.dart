@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../domain/drink_type.dart';
 import '../../domain/saved_container.dart';
 import '../../domain/water_entry.dart';
+import '../../l10n/l10n.dart';
+import '../../domain/app_settings.dart';
 
 /// İçecek türünün Material simgesi (emoji yok).
 IconData drinkIcon(DrinkType drink) => switch (drink) {
@@ -14,9 +16,12 @@ IconData drinkIcon(DrinkType drink) => switch (drink) {
 };
 
 /// Kayıt başlığı: su "200 ml", diğerleri "200 ml çay · 160 ml sayıldı".
-String entryTitle(WaterEntry e) => e.drink == DrinkType.water
-    ? '${e.amountMl} ml'
-    : '${e.amountMl} ml ${e.drink.lowerLabel} · ${e.countedMl} ml sayıldı';
+String entryTitle(WaterEntry e, [AppLocalizations? l]) {
+  final t = l ?? trL10n;
+  return e.drink == DrinkType.water
+      ? t.mlValue(e.amountMl)
+      : t.entryTitleCounted(e.amountMl, e.drink.lowerLabelOf(t), e.countedMl);
+}
 
 /// Miktar yazı alanındaki metni 1..[max] aralığında tam sayıya çevirir.
 int? parseAmount(String text, {int max = SavedContainer.maxMl}) {
@@ -44,7 +49,7 @@ class DrinkChips extends StatelessWidget {
         ChoiceChip(
           key: ValueKey('drink-chip-${d.id}'),
           avatar: Icon(drinkIcon(d), size: 18),
-          label: Text(d.label),
+          label: Text(d.labelOf(context.l10n)),
           showCheckmark: false,
           selected: d == selected,
           onSelected: (_) => onSelected(d),
@@ -73,7 +78,9 @@ class ContainerChips extends StatelessWidget {
         ActionChip(
           key: ValueKey('container-chip-${c.id}'),
           avatar: const Icon(Icons.local_cafe_outlined, size: 18),
-          label: Text('${c.name} ${c.ml}'),
+          label: Text(
+            '${AppSettings.containerName(context.l10n, c)} ${c.ml}',
+          ),
           onPressed: () => onPick(c),
         ),
     ],
@@ -107,7 +114,11 @@ class CountedHint extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Text(
-        '$ml ml ${drink.lowerLabel} · ${drink.countedMl(ml)} ml sayılır',
+        context.l10n.countedHint(
+          ml,
+          drink.lowerLabelOf(context.l10n),
+          drink.countedMl(ml),
+        ),
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
@@ -139,10 +150,10 @@ class EntryTile extends StatelessWidget {
       minVerticalPadding: 0,
       onTap: onEdit,
       leading: Icon(drinkIcon(entry.drink)),
-      title: Text(entryTitle(entry)),
+      title: Text(entryTitle(entry, context.l10n)),
       subtitle: Text(clock),
       trailing: IconButton(
-        tooltip: 'Kaydı sil',
+        tooltip: context.l10n.deleteEntryTooltip,
         icon: const Icon(Icons.delete_outline),
         onPressed: onDelete,
       ),

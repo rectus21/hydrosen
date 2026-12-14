@@ -152,6 +152,22 @@ class AppLook {
   static const bodyContrast = 7.0;
   static const minContrast = 4.5;
 
+  /// Kil panelin üst kenarı yüzey renginden bu oranda beyaza doğru açılır
+  /// ([ClaySurface] gradyanı). Metin kontrastı panelin en açık hâline göre
+  /// hesaplanır.
+  static const panelTopLift = 0.14;
+
+  /// Bilgi metninin en küçük yazı boyutu (sp).
+  static const minTextSize = 12.0;
+
+  /// Anahtar (Switch) çerçevesi/yuvarlağı ile panel arasındaki en düşük
+  /// kontrast (WCAG 1.4.11, 3:1).
+  static const graphicContrast = 3.0;
+
+  /// Kil panelin gerçekte boyanan en açık rengi (gradyanın üstü).
+  static Color lightestPanel(Color panel) =>
+      Color.lerp(panel, Colors.white, panelTopLift)!;
+
   static AppLook _derive(ThermosTheme t) {
     final art = _ArtColors.probe(t);
     final dark = art.sky.computeLuminance() < 0.2;
@@ -279,7 +295,10 @@ class AppLook {
 
   /// Kabartma panel rengi: temanın ana tonu (sahne göğünün tonu) koyulaştırılıp
   /// yumuşatılır (orta-koyu açıklık, ılımlı doygunluk); üstüne krem metin
-  /// konur. Metin kontrastı en az 6.5 olana dek panel koyulaştırılır.
+  /// konur. Kil panelin üstü beyaza doğru açıldığı için kontrast panelin en
+  /// açık hâline ([lightestPanel]) göre ölçülür: ana metin en az
+  /// [bodyContrast], ikincil metin en az [minContrast] olana dek panel
+  /// koyulaştırılır.
   static ColorScheme _panelScheme(ThermosTheme t, Color sky, bool darkScene) {
     final skyHsl = HSLColor.fromColor(sky);
     // Gökte renk yoksa (gri/beyaz) suyun rengine düş.
@@ -292,10 +311,12 @@ class AppLook {
     HSLColor at(double l) => HSLColor.fromAHSL(1, hue, sat, l);
     var panel = at(light).toColor();
     final cream = HSLColor.fromAHSL(1, hue, 0.55, 0.95).toColor();
-    while (light > 0.2 && contrast(cream, panel) < 6.5) {
+    while (light > 0.1 &&
+        contrast(cream, lightestPanel(panel)) < bodyContrast) {
       light -= 0.01;
       panel = at(light).toColor();
     }
+    final panelGrounds = [panel, lightestPanel(panel)];
 
     // Düğme vurgusu: baskın karakter/bant tonunun pastel hali.
     final bandWeak = HSLColor.fromColor(t.band).saturation < 0.18;
@@ -328,7 +349,7 @@ class AppLook {
     );
     final onVariant = _push(
       Color.lerp(cream, panel, 0.2)!,
-      [panel],
+      panelGrounds,
       Colors.white,
       minContrast,
     );
@@ -347,7 +368,7 @@ class AppLook {
       secondaryContainer: container,
       onSecondaryContainer: onContainer,
       surface: panel,
-      onSurface: cream,
+      onSurface: _push(cream, panelGrounds, Colors.white, bodyContrast),
       onSurfaceVariant: onVariant,
       surfaceContainerLowest: Color.lerp(panel, Colors.black, 0.15),
       surfaceContainerLow: panel,
@@ -357,7 +378,7 @@ class AppLook {
       surfaceTint: Colors.transparent,
       outline: _push(
         Color.lerp(primary, panel, 0.3)!,
-        [panel],
+        panelGrounds,
         Colors.white,
         3,
       ),
@@ -408,7 +429,8 @@ class AppLook {
       bodySmall: b(base.bodySmall),
       labelLarge: b(base.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
       labelMedium: b(base.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
-      labelSmall: b(base.labelSmall),
+      // Bilgi metni 12 sp'nin altına inmez (M3 varsayılanı 11).
+      labelSmall: b(base.labelSmall?.copyWith(fontSize: minTextSize)),
     );
     final clayShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(26),
@@ -495,6 +517,7 @@ class AppLook {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(textStyle: text.labelLarge),
       ),
+      switchTheme: _switchTheme(s, isDark),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           textStyle: text.labelLarge,
@@ -520,6 +543,36 @@ class AppLook {
     );
   }
 
+  /// Anahtar: kapalıyken belirgin çerçeve ([ColorScheme.outline], panele göre
+  /// en az 3:1) ve panelden ayrışan iz; açıkken dolu iz + işaret simgesi.
+  static SwitchThemeData _switchTheme(ColorScheme s, bool isDark) {
+    final off = Color.lerp(
+      s.surface,
+      isDark ? Colors.black : Colors.white,
+      0.3,
+    );
+    return SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? s.onPrimary : s.outline,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? s.primary : off,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Colors.transparent
+            : s.outline,
+      ),
+      trackOutlineWidth: const WidgetStatePropertyAll(2),
+      thumbIcon: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Icon(Icons.check_rounded, size: 16, color: s.primary)
+            : null,
+      ),
+    );
+  }
+
   /// Tonu [c]'den, verilen açıklık/doygunlukta pastel renk.
   static Color _pastel(Color c, double lightness, double saturation) =>
       HSLColor.fromColor(c)
@@ -536,6 +589,15 @@ class AppLook {
     }
     return toward;
   }
+
+  /// [fg]'yi [toward] yönüne kaydırarak her [bgs] üzerinde en az [min]
+  /// kontrasta ulaştırır ([_push]'un dışa açık hâli).
+  static Color pushContrast(
+    Color fg,
+    List<Color> bgs,
+    Color toward,
+    double min,
+  ) => _push(fg, bgs, toward, min);
 
   /// WCAG kontrast oranı (1–21). Yarı saydam renkler önce beyaza/arka plana
   /// karıştırılmalıdır.

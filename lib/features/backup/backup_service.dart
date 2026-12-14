@@ -45,13 +45,15 @@ class BackupService {
         goalMl: newSettings?.goalMl,
       );
     } catch (_) {
-      throw const BackupException(
-        'Geri yükleme yapılamadı, verilerin olduğu gibi duruyor.',
-      );
+      throw const BackupException(BackupError.restoreFailed);
     }
     if (newSettings != null) {
       try {
-        await settings.restore(newSettings);
+        await settings.restore(
+          data.languageMissing
+              ? newSettings.copyWith(language: settings.language)
+              : newSettings,
+        );
       } catch (_) {
         try {
           await water.replaceAll(
@@ -62,9 +64,7 @@ class BackupService {
         } catch (_) {
           // Geri alma da yazılamadı; bellek eski veriye döndü.
         }
-        throw const BackupException(
-          'Geri yükleme yapılamadı, verilerin olduğu gibi duruyor.',
-        );
+        throw const BackupException(BackupError.restoreFailed);
       }
     }
     final r = data.reminder;

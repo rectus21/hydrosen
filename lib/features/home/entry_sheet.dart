@@ -5,6 +5,7 @@ import '../../domain/app_settings.dart';
 import '../../domain/drink_type.dart';
 import '../../domain/saved_container.dart';
 import '../../domain/water_entry.dart';
+import '../../l10n/l10n.dart';
 import 'drink_widgets.dart';
 import 'water_controller.dart';
 
@@ -155,7 +156,7 @@ class _EntrySheetState extends State<EntrySheet> {
       initialDate: _date.isAfter(today) ? today : _date,
       firstDate: DateTime(2020),
       lastDate: today,
-      helpText: 'Gün seç',
+      helpText: context.l10n.entryPickDay,
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -164,7 +165,7 @@ class _EntrySheetState extends State<EntrySheet> {
     final picked = await showTimePicker(
       context: context,
       initialTime: _time,
-      helpText: 'Saat seç',
+      helpText: context.l10n.entryPickTime,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
         child: child!,
@@ -177,13 +178,13 @@ class _EntrySheetState extends State<EntrySheet> {
     final ml = parseAmount(_text.text);
     if (ml == null) {
       setState(
-        () => _error = '1–${SavedContainer.maxMl} arasında bir sayı gir',
+        () => _error = context.l10n.amountRangeError(SavedContainer.maxMl),
       );
       return;
     }
     final when = _when;
     if (when.isAfter(widget.now)) {
-      setState(() => _error = 'Gelecek bir saat seçemezsin');
+      setState(() => _error = context.l10n.entryFutureError);
       return;
     }
     Navigator.pop(
@@ -194,11 +195,12 @@ class _EntrySheetState extends State<EntrySheet> {
 
   String _dateLabel() {
     final today = DateUtils.dateOnly(widget.now);
-    if (DateUtils.isSameDay(_date, today)) return 'Bugün';
+    final l = context.l10n;
+    if (DateUtils.isSameDay(_date, today)) return l.today;
     if (DateUtils.isSameDay(_date, today.subtract(const Duration(days: 1)))) {
-      return 'Dün';
+      return l.yesterday;
     }
-    return '${_date.day} ${_months[_date.month - 1]} ${_date.year}';
+    return l.dateFull(_date);
   }
 
   @override
@@ -220,7 +222,7 @@ class _EntrySheetState extends State<EntrySheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _editing ? 'Kaydı düzenle' : 'Kayıt ekle',
+            _editing ? context.l10n.entryEditTitle : context.l10n.entryAddTitle,
             style: text.titleLarge,
           ),
           const SizedBox(height: 14),
@@ -229,15 +231,15 @@ class _EntrySheetState extends State<EntrySheet> {
             controller: _text,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: 'Miktar (ml)',
-              hintText: 'Örn. 200',
+              labelText: context.l10n.entryAmountLabel,
+              hintText: context.l10n.exampleAmount200,
               errorText: _error,
               border: const OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() => _error = null),
             onSubmitted: (_) => _save(),
           ),
-          const FieldLabel('Kaplarım'),
+          FieldLabel(context.l10n.myContainers),
           ContainerChips(
             containers: widget.containers,
             onPick: (c) => setState(() {
@@ -245,13 +247,13 @@ class _EntrySheetState extends State<EntrySheet> {
               _error = null;
             }),
           ),
-          const FieldLabel('İçecek'),
+          FieldLabel(context.l10n.drinkTypeLabel),
           DrinkChips(
             selected: _drink,
             onSelected: (d) => setState(() => _drink = d),
           ),
           CountedHint(amountText: _text.text, drink: _drink),
-          const FieldLabel('Gün ve saat'),
+          FieldLabel(context.l10n.entryDayAndTime),
           Row(
             children: [
               Expanded(
@@ -290,7 +292,7 @@ class _EntrySheetState extends State<EntrySheet> {
                     foregroundColor: scheme.error,
                   ),
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Sil'),
+                  label: Text(context.l10n.delete),
                 ),
                 const SizedBox(width: 12),
               ],
@@ -298,7 +300,7 @@ class _EntrySheetState extends State<EntrySheet> {
                 child: FilledButton(
                   key: const ValueKey('entry-save'),
                   onPressed: _save,
-                  child: const Text('Kaydet'),
+                  child: Text(context.l10n.save),
                 ),
               ),
             ],
@@ -308,18 +310,3 @@ class _EntrySheetState extends State<EntrySheet> {
     );
   }
 }
-
-const _months = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-];

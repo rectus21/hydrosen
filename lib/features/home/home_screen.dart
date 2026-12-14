@@ -9,6 +9,7 @@ import '../../data/water_repository.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/drink_type.dart';
 import '../../domain/saved_container.dart';
+import '../../l10n/l10n.dart';
 import '../badges/badge_popup.dart';
 import '../badges/streak_line.dart';
 import '../../domain/streak.dart';
@@ -29,6 +30,7 @@ import '../reminder/web_notifier.dart';
 import 'reminder_controller.dart';
 import 'resin_button.dart';
 import 'water_controller.dart';
+import '../../services/reminder_scheduler.dart';
 import '../../services/widget_bridge.dart';
 import '../backup/backup_io_base.dart';
 import '../backup/backup_service.dart';
@@ -41,6 +43,7 @@ class HomeScreen extends StatefulWidget {
     this.streakRepository,
     this.widgetBridge,
     this.backupIo,
+    this.reminderScheduler,
   });
 
   final WaterRepository repository;
@@ -51,6 +54,10 @@ class HomeScreen extends StatefulWidget {
   final WidgetBridge? widgetBridge;
   final BackupFileIO? backupIo;
 
+  /// Telefon bildirimi servisi (varsayılan: boş; yalnız uygulamanın kendisi
+  /// Android/iOS'ta gerçeğini verir).
+  final ReminderScheduler? reminderScheduler;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -60,6 +67,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final ReminderController _reminder;
   late final ReminderNotifier _webNotifier = createWebNotifier();
   late final ReminderDelivery _delivery;
+  late final ReminderScheduler _scheduler =
+      widget.reminderScheduler ?? ReminderScheduler.none();
   late final WidgetSnapshotPublisher _widgetPublisher;
   late final BackupService _backup;
   final _scroll = ScrollController();
@@ -82,7 +91,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _reminder = ReminderController(
       onDue: _showReminder,
       contextProvider: _reminderContext,
-    )..load();
+    );
+    _reminder.load().then((_) => _onForeground());
+    if (_scheduler.supported) {
+      // Telefon: değişiklikler arka plana geçerken sisteme yansır.
+      _reminder.addListener(_syncNotifications);
+      _controller.addListener(_syncNotifications);
+      widget.settings.addListener(_syncNotifications);
+    }
     widget.settings.addListener(_syncGoal);
     _widgetPublisher = WidgetSnapshotPublisher(
       water: _controller,
@@ -110,14 +126,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     final theme = widget.settings.theme;
     final kind = _reminder.lastKind;
+    final l = context.l10n;
     _delivery.deliver(
       ReminderMessage(
-        title: 'HydroSen',
+        title: l.notificationTitle,
         body: ReminderMessages.pick(
           themeId: theme.id,
-          name: widget.settings.bottleName,
+          name: widget.settings.bottleNameL(l),
           kind: kind,
           index: _reminder.sentToday - 1,
+          l10n: l,
         ),
         themeId: theme.id,
         kind: kind,
@@ -133,7 +151,62 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Gece yarısı geçmiş olabilir: seriyi yeni güne getir.
-    if (state == AppLifecycleState.resumed) _controller.refresh();
+    if (state == AppLifecycleState.resumed) {
+      _controller.refresh();
+      _onForeground();
+    } else if (state != AppLifecycleState.inactive) {
+      _syncNotifications();
+    }
+  }
+
+  /// Cihaz dili değişince (dil "sistem" ise) bildirim metinleri yenilenir.
+  @override
+  void didChangeLocales(List<Locale>? locales) => _syncNotifications();
+
+  bool get _inForeground {
+    final s = WidgetsBinding.instance.lifecycleState;
+    return s == null || s == AppLifecycleState.resumed;
+  }
+
+  /// Uygulama öne gelince: arka planda sistemin gösterdiği hatırlatmaları say,
+  /// bekleyen sistem bildirimlerini sil (uygulama açıkken banner gösterir).
+  Future<void> _onForeground() async {
+    if (!_scheduler.supported || !mounted) return;
+    _reminder.paused = false;
+    if (await _scheduler.permission() == ReminderPermission.granted) {
+      if (!mounted) return;
+      _reminder.catchUp();
+    }
+    await _scheduler.cancelAll();
+  }
+
+  /// Uygulama arka plandayken: güncel durumdan sistem bildirimlerini yeniden
+  /// kurar (her su kaydında, ayar değişiminde, arka plana geçerken).
+  void _syncNotifications() {
+    if (!_scheduler.supported || !mounted || !_reminder.loaded) return;
+    if (_inForeground) return;
+    _reminder.paused = true;
+    final ctx = _reminderContext();
+    final theme = widget.settings.theme;
+    final l = context.l10n;
+    _scheduler.sync(
+      enabled: _reminder.enabled,
+      title: l.notificationTitle,
+      channelName: l.notificationChannelName,
+      channelDescription: l.notificationChannelDescription,
+      planner: _reminder.planner,
+      now: _reminder.now,
+      lastDrink: ctx.lastDrink,
+      goalReached: ctx.goalReached,
+      state: _reminder.dayState,
+      bodyFor: (kind, index) => ReminderMessages.pick(
+        themeId: theme.id,
+        name: widget.settings.bottleNameL(l),
+        kind: kind,
+        index: index,
+        l10n: l,
+      ),
+    );
   }
 
   void _syncGoal() => _controller.goalMl = widget.settings.goalMl;
@@ -151,6 +224,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     HydroToast.dismiss();
     WidgetsBinding.instance.removeObserver(this);
     widget.settings.removeListener(_syncGoal);
+    if (_scheduler.supported) {
+      _reminder.removeListener(_syncNotifications);
+      _controller.removeListener(_syncNotifications);
+      widget.settings.removeListener(_syncNotifications);
+    }
     _widgetPublisher.dispose();
     _controller.dispose();
     _reminder.dispose();
@@ -172,8 +250,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _controller.add(widget.settings.glassMl * n);
   }
 
-  void _removeGlass() {
-    _controller.removeAmount(widget.settings.glassMl);
+  /// Kaldırılan şeyi geri koyan "Geri al" balonunun süresi.
+  static const _undoDuration = Duration(seconds: 4);
+
+  void _showUndo(String message, Future<void> Function() restore) {
+    HydroToast.show(
+      context,
+      key: const ValueKey('undo-toast'),
+      message: message,
+      icon: Icons.undo_rounded,
+      duration: _undoDuration,
+      actionLabel: context.l10n.undo,
+      onAction: () => restore(),
+    );
+  }
+
+  Future<void> _removeGlass() async {
+    final result = await _controller.removeAmountTracked(
+      widget.settings.glassMl,
+    );
+    if (result.removed == 0 || !mounted) return;
+    _showUndo(
+      context.l10n.glassRemovedToast,
+      () => _controller.restoreEntries(result.originals),
+    );
+  }
+
+  Future<void> _deleteEntry(int id) async {
+    final removed = await _controller.removeTracked(id);
+    if (removed == null || !mounted) return;
+    _showUndo(
+      context.l10n.entryDeletedToast,
+      () => _controller.restoreEntries([removed]),
+    );
   }
 
   /// Uygulama çubuğu başlık/ikon rengi: sahnenin üst bandı koyuysa açık, açıksa
@@ -244,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   builder: (context, _) {
                     final fg = _barForeground(context);
                     return IconButton(
-                      tooltip: 'Ayarlar',
+                      tooltip: context.l10n.tooltipSettings,
                       icon: Icon(
                         Icons.settings_outlined,
                         color: fg.$1,
@@ -273,14 +382,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ? RecordsSection(
                               controller: _controller,
                               containers: widget.settings.containers,
-                              onDelete: (id) {
-                                _controller.remove(id);
-                              },
+                              onDelete: _deleteEntry,
                             )
                           : _selectedTab == 2
                           ? ReminderSection(
                               controller: _reminder,
                               webNotifier: _webNotifier,
+                              scheduler: _scheduler,
                             )
                           : _selectedTab == 3
                           ? ThemeSection(
@@ -310,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                           bottom: 12,
                                         ),
                                         child: Text(
-                                          'Kayıtlar cihaza saklanamadı; uygulamayı kapatırsan kaybolabilir.',
+                                          context.l10n.recordsSaveFailed,
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
                                             color:
@@ -336,6 +444,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       celebrationText:
                                           ReminderMessages.celebration(
                                             widget.settings.customBottleName,
+                                            l10n: context.l10n,
                                           ),
                                     ),
                                     const SizedBox(height: 16),
@@ -413,6 +522,7 @@ class _DailyControlCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final rawPercent = controller.goalMl == 0
         ? 0
         : (controller.totalMl / controller.goalMl * 100).round();
@@ -444,7 +554,7 @@ class _DailyControlCard extends StatelessWidget {
                   children: [
                     AnimatedIntText(
                       value: controller.totalMl,
-                      format: (ml) => '$ml / ${controller.goalMl} ml',
+                      format: (ml) => l.amountOfGoal(ml, controller.goalMl),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: fg,
@@ -454,7 +564,7 @@ class _DailyControlCard extends StatelessWidget {
                     const SizedBox(height: 1),
                     AnimatedIntText(
                       value: rawPercent,
-                      format: (p) => 'Günlük hedefin %$p’i',
+                      format: (p) => l.goalPercentText(p),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: fg,
                         fontWeight: FontWeight.w600,
@@ -491,7 +601,7 @@ class _DailyControlCard extends StatelessWidget {
           QuickGlassButtons(glassMl: glassMl, onAdd: onAdd, onRemove: onRemove),
           const SizedBox(height: 6),
           Semantics(
-            label: 'Özel miktar',
+            label: l.customAmount,
             excludeSemantics: true,
             button: true,
             onTap: onCustom,
@@ -500,17 +610,26 @@ class _DailyControlCard extends StatelessWidget {
               width: 220,
               height: 48,
               onPressed: onCustom,
-              builder: (context, color) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.edit_outlined, size: 18, color: color),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Özel miktar',
-                    style: Theme.of(context).textTheme.labelLarge
-                        ?.copyWith(color: color, fontWeight: FontWeight.w700),
+              builder: (context, color) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.edit_outlined, size: 18, color: color),
+                      const SizedBox(width: 8),
+                      Text(
+                        l.customAmount,
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -526,12 +645,12 @@ class _BottomTabs extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
 
-  static const _labels = [
-    'Günlük',
-    'Kayıtlar',
-    'Hatırlatıcı',
-    'Tema',
-    'Profil',
+  static List<String> _labels(AppLocalizations l) => [
+    l.navDaily,
+    l.navRecords,
+    l.navReminder,
+    l.navTheme,
+    l.navProfile,
   ];
   static const _icons = [
     Icons.today_outlined,
@@ -562,7 +681,7 @@ class _BottomTabs extends StatelessWidget {
           Icon(sel ? _selectedIcons[i] : _icons[i], size: 22, color: fg),
           const SizedBox(height: 2),
           Text(
-            _labels[i],
+            _labels(context.l10n)[i],
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             // Küçük etiket kenar yumuşatmasıyla silikleşmesin: kalın yazı.
@@ -589,7 +708,7 @@ class _BottomTabs extends StatelessWidget {
           radius: 20,
           child: Row(
             children: [
-              for (var i = 0; i < _labels.length; i++)
+              for (var i = 0; i < _icons.length; i++)
                 Expanded(
                   child: Semantics(
                     button: true,
@@ -649,7 +768,7 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
     final v = parseAmount(_text.text, max: CustomAmountDialog.maxMl);
     if (v == null) {
       setState(
-        () => _error = '1–${CustomAmountDialog.maxMl} arasında bir sayı gir',
+        () => _error = context.l10n.amountRangeError(CustomAmountDialog.maxMl),
       );
       return;
     }
@@ -661,7 +780,7 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      title: const Text('Özel miktar (ml)'),
+      title: Text(context.l10n.customAmountTitle),
       content: SizedBox(
         width: 400,
         child: Column(
@@ -673,13 +792,13 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
               autofocus: true,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                hintText: 'Örn. 200',
+                hintText: context.l10n.exampleAmount200,
                 errorText: _error,
               ),
               onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => _submit(),
             ),
-            const FieldLabel('Kaplarım'),
+            FieldLabel(context.l10n.myContainers),
             ContainerChips(
               containers: widget.containers,
               onPick: (c) => setState(() {
@@ -687,7 +806,7 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
                 _error = null;
               }),
             ),
-            const FieldLabel('İçecek'),
+            FieldLabel(context.l10n.drinkTypeLabel),
             DrinkChips(
               selected: _drink,
               onSelected: (d) => setState(() => _drink = d),
@@ -699,9 +818,9 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Vazgeç'),
+          child: Text(context.l10n.cancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Ekle')),
+        FilledButton(onPressed: _submit, child: Text(context.l10n.add)),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/frosted_panel.dart';
 import '../../app/hydro_toast.dart';
 import '../../domain/backup.dart';
+import '../../l10n/l10n.dart';
 import 'backup_io.dart';
 import 'backup_service.dart';
 
@@ -45,12 +46,12 @@ class _BackupSectionState extends State<BackupSection> {
     );
     if (!mounted) return;
     if (ok) {
-      _toast('Yedek dosyası hazır: $name');
+      _toast(context.l10n.backupReady(name));
     } else {
       setState(
         () => _error = _io.canSave
-            ? 'Yedek dosyası oluşturulamadı. Tekrar dene.'
-            : 'Yedek dosyası telefon sürümüyle gelecek.',
+            ? context.l10n.backupFailed
+            : context.l10n.backupExportLater,
       );
     }
   }
@@ -66,7 +67,7 @@ class _BackupSectionState extends State<BackupSection> {
       if (!mounted) return;
       if (text == null) {
         if (!_io.canPick) {
-          setState(() => _error = 'Geri yükleme telefon sürümüyle gelecek.');
+          setState(() => _error = context.l10n.backupRestoreLater);
         }
         return;
       }
@@ -74,19 +75,20 @@ class _BackupSectionState extends State<BackupSection> {
       try {
         data = BackupCodec.decode(text);
       } on BackupException catch (e) {
-        setState(() => _error = e.message);
+        setState(() => _error = e.messageFor(context.l10n));
         return;
       }
       final ok = await showDialog<bool>(
         context: context,
-        builder: (_) => _ConfirmDialog(summary: BackupSummary.of(data).text),
+        builder: (_) =>
+            _ConfirmDialog(summary: BackupSummary.of(data).textFor(context.l10n)),
       );
       if (ok != true || !mounted) return;
       try {
         await widget.service.restore(data);
-        if (mounted) _toast('Yedek geri yüklendi.');
+        if (mounted) _toast(context.l10n.backupRestored);
       } on BackupException catch (e) {
-        if (mounted) setState(() => _error = e.message);
+        if (mounted) setState(() => _error = e.messageFor(context.l10n));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -95,6 +97,9 @@ class _BackupSectionState extends State<BackupSection> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_io.canSave && !_io.canPick) {
+      return const SizedBox.shrink();
+    }
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return FrostedPanel(
@@ -104,12 +109,11 @@ class _BackupSectionState extends State<BackupSection> {
         children: [
           Semantics(
             header: true,
-            child: Text('Yedekle ve geri yükle', style: text.titleLarge),
+            child: Text(context.l10n.backupTitle, style: text.titleLarge),
           ),
           const SizedBox(height: 6),
           Text(
-            'Kayıtların, ayarların ve rozetlerin tek bir dosyada saklanır; '
-            'istediğin zaman geri yükleyebilirsin.',
+            context.l10n.backupBody,
             style: text.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -118,7 +122,7 @@ class _BackupSectionState extends State<BackupSection> {
             style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: _busy ? null : _export,
             icon: const Icon(Icons.file_download_outlined),
-            label: const Text('Yedek dosyası oluştur'),
+            label: Text(context.l10n.backupCreate),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -126,7 +130,7 @@ class _BackupSectionState extends State<BackupSection> {
             style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: _busy ? null : _restore,
             icon: const Icon(Icons.file_upload_outlined),
-            label: const Text('Yedekten geri yükle'),
+            label: Text(context.l10n.backupRestore),
           ),
           if (_error != null)
             Padding(
@@ -154,7 +158,7 @@ class _ConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AlertDialog(
     key: const ValueKey('backup-confirm'),
-    title: const Text('Yedek geri yüklensin mi?'),
+    title: Text(context.l10n.backupConfirmTitle),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,19 +170,19 @@ class _ConfirmDialog extends StatelessWidget {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
-        const Text('Mevcut verilerin yerini alır.'),
+        Text(context.l10n.backupConfirmBody),
       ],
     ),
     actions: [
       TextButton(
         key: const ValueKey('backup-confirm-cancel'),
         onPressed: () => Navigator.pop(context, false),
-        child: const Text('Vazgeç'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         key: const ValueKey('backup-confirm-ok'),
         onPressed: () => Navigator.pop(context, true),
-        child: const Text('Geri yükle'),
+        child: Text(context.l10n.backupConfirmOk),
       ),
     ],
   );

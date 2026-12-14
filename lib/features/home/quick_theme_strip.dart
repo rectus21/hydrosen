@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
 import '../../app/frosted_panel.dart';
+import '../../l10n/l10n.dart';
 import '../settings/settings_controller.dart';
 import '../thermos/thermos_theme.dart';
 
@@ -76,7 +77,10 @@ class _QuickThemeStripState extends State<QuickThemeStrip> {
           key: const ValueKey('quick-shape'),
           segments: [
             for (final v in ThermosShape.values)
-              ButtonSegment(value: v, label: Text(v.label)),
+              ButtonSegment(
+              value: v,
+              label: Text(v.labelOf(context.l10n)),
+            ),
           ],
           selected: {s.shape},
           showSelectedIcon: false,
@@ -118,7 +122,7 @@ class _QuickThemeStripState extends State<QuickThemeStrip> {
                       Expanded(child: _ThemeThumbnail(theme: t)),
                       const SizedBox(height: 3),
                       Text(
-                        t.name,
+                        context.l10n.themeName(t.id, fallback: t.name),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: face.style(

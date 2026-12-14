@@ -1,4 +1,6 @@
 import '../features/thermos/thermos_theme.dart';
+import '../l10n/l10n.dart';
+import 'app_language.dart';
 import 'bottle_name.dart';
 import 'saved_container.dart';
 
@@ -12,6 +14,8 @@ class AppSettings {
     this.animatedCelebrations = true,
     this.containers = defaultContainers,
     this.bottleNames = const {},
+    this.favoriteThemes = const [],
+    this.language = AppLanguage.system,
   });
 
   /// Varsayılan kayıtlı kaplar.
@@ -20,6 +24,21 @@ class AppSettings {
     SavedContainer(id: 2, name: 'Kupa', ml: 300),
     SavedContainer(id: 3, name: 'Matara', ml: 500),
   ];
+
+  /// Varsayılan kapların (kimlik 1-3) yerelleştirilmiş adı; kullanıcı adı
+  /// değiştirdiyse ya da kap varsayılan değilse kendi adı.
+  static String containerName(AppLocalizations l, SavedContainer c) {
+    for (final d in defaultContainers) {
+      if (d.id == c.id && d.name == c.name) {
+        return switch (c.id) {
+          1 => l.containerGlass,
+          2 => l.containerMug,
+          _ => l.containerBottle,
+        };
+      }
+    }
+    return c.name;
+  }
   static const maxContainers = 8;
 
   static const defaultGoalMl = 2000;
@@ -50,12 +69,37 @@ class AppSettings {
   /// adlar saklanır; yoksa tema adı kullanılır.
   final Map<String, String> bottleNames;
 
+  /// Favori tema kimlikleri (kullanıcının eklediği sırayla). Yalnız bilinen
+  /// temalar tutulur; bkz. [sanitizeFavorites].
+  final List<String> favoriteThemes;
+
+  /// Uygulama dili ([AppLanguage.system]: cihaz dili).
+  final AppLanguage language;
+
+  bool isFavorite(ThermosTheme theme) => favoriteThemes.contains(theme.id);
+
+  /// Saklanan favori listesini süzer: bilinmeyen/kaldırılmış tema kimlikleri
+  /// (ör. kurbaga, sonbahar), yinelenenler ve metin olmayanlar atılır; sıra
+  /// korunur.
+  static List<String> sanitizeFavorites(Iterable<Object?> raw) {
+    final known = {for (final t in ThermosTheme.all) t.id};
+    final out = <String>[];
+    for (final id in raw) {
+      if (id is String && known.contains(id) && !out.contains(id)) {
+        out.add(id);
+      }
+    }
+    return out;
+  }
+
   /// [theme] için kullanıcının verdiği ad; verilmediyse null.
   String? customBottleName(ThermosTheme theme) => bottleNames[theme.id];
 
   /// Matara/karakter adı: özel ad, yoksa tema adı.
-  String bottleName(ThermosTheme theme) =>
-      customBottleName(theme) ?? theme.name;
+  ///
+  /// [defaultName]: yerelleştirilmiş tema adı (verilmezse Türkçe ad).
+  String bottleName(ThermosTheme theme, {String? defaultName}) =>
+      customBottleName(theme) ?? defaultName ?? theme.name;
 
   /// Saklanan adları süzer: geçersiz/uygunsuz/boş olanlar atılır.
   static Map<String, String> sanitizeBottleNames(Map<String, Object?> raw) {
@@ -89,6 +133,8 @@ class AppSettings {
     bool? animatedCelebrations,
     List<SavedContainer>? containers,
     Map<String, String>? bottleNames,
+    List<String>? favoriteThemes,
+    AppLanguage? language,
   }) => AppSettings(
     shape: shape ?? this.shape,
     theme: theme ?? this.theme,
@@ -97,5 +143,7 @@ class AppSettings {
     animatedCelebrations: animatedCelebrations ?? this.animatedCelebrations,
     containers: containers ?? this.containers,
     bottleNames: bottleNames ?? this.bottleNames,
+    favoriteThemes: favoriteThemes ?? this.favoriteThemes,
+    language: language ?? this.language,
   );
 }

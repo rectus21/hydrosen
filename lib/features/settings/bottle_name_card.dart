@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/frosted_panel.dart';
 import '../../domain/bottle_name.dart';
+import '../../l10n/l10n.dart';
 import '../reminder/character_avatar.dart';
 import 'settings_controller.dart';
 
@@ -47,16 +48,21 @@ class _BottleNameFormState extends State<_BottleNameForm> {
 
   Future<void> _save() async {
     final theme = widget.settings.theme;
-    final result = await widget.settings.setBottleName(theme, _text.text);
+    final l = context.l10n;
+    final result = await widget.settings.setBottleName(
+      theme,
+      _text.text,
+      defaultName: l.themeName(theme.id, fallback: theme.name),
+    );
     if (!mounted) return;
     setState(() {
-      _error = result.message;
+      _error = result.messageFor(l);
       if (result.isOk) {
-        final name = widget.settings.bottleNameOf(theme);
+        final name = widget.settings.bottleNameOfL(theme, l);
         _text.text = widget.settings.customBottleName ?? '';
         _ok = widget.settings.customBottleName == null
-            ? 'İsim tema adına döndü: $name.'
-            : 'Güzel isim! $name artık seninle.';
+            ? l.nameBackToTheme(name)
+            : l.nameSaved(name);
       } else {
         _ok = null;
       }
@@ -67,6 +73,8 @@ class _BottleNameFormState extends State<_BottleNameForm> {
   @override
   Widget build(BuildContext context) {
     final theme = widget.settings.theme;
+    final l = context.l10n;
+    final themeName = l.themeName(theme.id, fallback: theme.name);
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return FrostedPanel(
@@ -83,15 +91,17 @@ class _BottleNameFormState extends State<_BottleNameForm> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Karakterine bir isim ver',
+                      l.nameYourBuddy,
                       style: text.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${theme.name} temasının adı şimdi: '
-                      '${widget.settings.bottleName}',
+                      l.themeNameNow(
+                        themeName,
+                        widget.settings.bottleNameL(l),
+                      ),
                       style: text.bodySmall,
                     ),
                   ],
@@ -108,12 +118,12 @@ class _BottleNameFormState extends State<_BottleNameForm> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),
             decoration: InputDecoration(
-              labelText: 'Matara adı',
-              hintText: theme.name,
+              labelText: l.bottleNameLabel,
+              hintText: themeName,
               prefixIcon: const Icon(Icons.favorite_border),
               errorText: _error,
               errorMaxLines: 2,
-              helperText: 'Boş bırakırsan ad "${theme.name}" olur.',
+              helperText: l.bottleNameHelper(themeName),
               helperMaxLines: 2,
             ),
           ),
@@ -133,7 +143,7 @@ class _BottleNameFormState extends State<_BottleNameForm> {
               key: const ValueKey('bottle-name-save'),
               onPressed: _save,
               icon: const Icon(Icons.check),
-              label: const Text('Kaydet'),
+              label: Text(l.save),
             ),
           ),
         ],

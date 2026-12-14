@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/streak.dart';
+import '../../l10n/l10n.dart';
 
 /// Ana ekranın tek satırlık seri notu. Sakin ve suçlamasız; yeni panel yok.
-String streakLineText(StreakStatus s) {
-  final hak = s.rights > 0 ? ' · ${s.rights} hak' : '';
-  if (s.todayDone) return '${s.current}. gün devam ediyor$hak';
+String streakLineText(StreakStatus s, [AppLocalizations? l10n]) {
+  final l = l10n ?? trL10n;
+  final hak = s.rights > 0 ? l.streakLineShields(s.rights) : '';
+  if (s.todayDone) return l.streakLineDone(s.current, hak);
   if (s.current > 0) {
-    if (s.yesterdayProtected) return 'Hakkın kullanıldı, seri devam ediyor$hak';
-    return 'Bugün hedefe ulaşırsan ${s.current + 1}. gün olur$hak';
+    if (s.yesterdayProtected) return l.streakLineProtected(hak);
+    return l.streakLineToday(s.current + 1, hak);
   }
-  return 'Yeni bir seri başlıyor! Bugün ilk gün.';
+  return l.streakFresh;
 }
 
 /// [fg] ve [shadows]: sahnenin alt bandının parlaklığına göre ana ekranın
@@ -30,9 +32,9 @@ class StreakLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = status.todayDone || status.current > 0;
-    final text = streakLineText(status);
+    final text = streakLineText(status, context.l10n);
     return Semantics(
-      label: 'Seri: $text',
+      label: context.l10n.streakSemantics(text),
       excludeSemantics: true,
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -55,7 +57,7 @@ class StreakLine extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: fg.withValues(alpha: 0.9),
                 shadows: shadows,
-                fontSize: 11.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),

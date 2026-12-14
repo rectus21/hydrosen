@@ -96,11 +96,14 @@ void main() {
         interval: 60,
       );
       reminder.checkDue();
-      reminder.checkDue();
-      expect(count, 1);
+      expect(count, 0); // açıldığı andan sayılır: 10:00 + 60 dk
       now = DateTime(2026, 11, 16, 11);
       reminder.checkDue();
-      expect(count, 2);
+      reminder.checkDue();
+      expect(count, 1);
+      now = DateTime(2026, 11, 16, 11, 30);
+      reminder.checkDue();
+      expect(count, 2); // yumuşak tekrar
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('reminder_enabled_v1'), isTrue);
       expect(prefs.getInt('reminder_interval_minute_v1'), 60);

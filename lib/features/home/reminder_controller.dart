@@ -35,6 +35,7 @@ class ReminderController extends ChangeNotifier {
   static const _stopAtGoalKey = 'reminder_stop_at_goal_v1';
   static const _dailyCapKey = 'reminder_daily_cap_v1';
   static const _stateKey = 'reminder_day_state_v1';
+  static const _enabledAtKey = 'reminder_enabled_at_v1';
 
   /// Hatırlatma zamanı gelince çağrılır; türü [lastKind] söyler.
   final VoidCallback onDue;
@@ -48,11 +49,21 @@ class ReminderController extends ChangeNotifier {
 
   bool loaded = false;
   bool enabled = false;
+
+  /// Hatırlatıcının açıldığı an (kapalıysa null); sayım buradan başlar.
+  DateTime? enabledAt;
   int startMinute = ReminderPlanner.defaultStartMinute;
   int endMinute = ReminderPlanner.defaultEndMinute;
   int intervalMinute = 60;
   bool stopAtGoal = true;
   int dailyCap = ReminderPlanner.defaultDailyCap;
+
+  /// true iken uygulama arka plandadır ve hatırlatmaları sistem bildirimi
+  /// gösterir (telefon); zamanlayıcı tekrar göstermesin diye [checkDue] durur.
+  bool paused = false;
+
+  /// Bugünün hatırlatma sayaçları (telefon bildirimlerini zamanlamak için).
+  ReminderDayState get dayState => _state.forDay(_now());
 
   /// Denetleyicinin saati (testlerde sahte olabilir).
   DateTime get now => _now();
@@ -74,6 +85,7 @@ class ReminderController extends ChangeNotifier {
     intervalMinutes: intervalMinute,
     dailyCap: dailyCap,
     stopAtGoal: stopAtGoal,
+    enabledAt: enabled ? enabledAt : null,
   );
 
   /// Şu anki duruma göre plan.
@@ -91,6 +103,8 @@ class ReminderController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       enabled = prefs.getBool(_enabledKey) ?? false;
+      final at = prefs.getString(_enabledAtKey);
+      enabledAt = enabled && at != null ? DateTime.tryParse(at) : null;
       startMinute = prefs.getInt(_startKey) ?? startMinute;
       endMinute = prefs.getInt(_endKey) ?? endMinute;
       intervalMinute = prefs.getInt(_intervalKey) ?? intervalMinute;
@@ -112,6 +126,7 @@ class ReminderController extends ChangeNotifier {
     } catch (_) {
       // Kısmen okunmuş/bozuk veri hatırlatıcıyı yanlışlıkla açmasın.
       enabled = false;
+      enabledAt = null;
       startMinute = ReminderPlanner.defaultStartMinute;
       endMinute = ReminderPlanner.defaultEndMinute;
       intervalMinute = 60;
@@ -131,6 +146,7 @@ class ReminderController extends ChangeNotifier {
     intervalMinute: intervalMinute,
     stopAtGoal: stopAtGoal,
     dailyCap: dailyCap,
+    enabledAt: enabled ? enabledAt : null,
   );
 
   /// Yedekten gelen ayarları uygular; geçersizse false (hiçbir şey değişmez).
@@ -141,6 +157,7 @@ class ReminderController extends ChangeNotifier {
     interval: s.intervalMinute,
     stopAtGoalValue: s.stopAtGoal,
     cap: s.dailyCap,
+    enabledAtValue: s.enabledAt,
   );
 
   /// Ayarları değiştirir. Geçersiz değerde (ör. bitiş başlangıçtan önce)
@@ -152,6 +169,7 @@ class ReminderController extends ChangeNotifier {
     int? interval,
     bool? stopAtGoalValue,
     int? cap,
+    DateTime? enabledAtValue,
   }) async {
     final nextStart = start ?? startMinute;
     final nextEnd = end ?? endMinute;
@@ -161,7 +179,14 @@ class ReminderController extends ChangeNotifier {
     if (interval != null && !ReminderPlanner.intervals.contains(interval)) {
       return false;
     }
+    final wasEnabled = enabled;
     enabled = active ?? enabled;
+    if (!enabled) {
+      enabledAt = null;
+    } else if (!wasEnabled) {
+      // Açıldığı an: ilk hatırlatma bu andan sayılır.
+      enabledAt = enabledAtValue ?? _now();
+    }
     startMinute = nextStart;
     endMinute = nextEnd;
     intervalMinute = interval ?? intervalMinute;
@@ -172,6 +197,12 @@ class ReminderController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_enabledKey, enabled);
+      final at = enabledAt;
+      if (at == null) {
+        await prefs.remove(_enabledAtKey);
+      } else {
+        await prefs.setString(_enabledAtKey, at.toIso8601String());
+      }
       await prefs.setInt(_startKey, startMinute);
       await prefs.setInt(_endKey, endMinute);
       await prefs.setInt(_intervalKey, intervalMinute);
@@ -194,7 +225,7 @@ class ReminderController extends ChangeNotifier {
   /// Zamanı gelmiş bir hatırlatma varsa teslim eder (dakikada birkaç kez
   /// çağrılabilir; aynı hatırlatma bir kez gönderilir).
   void checkDue() {
-    if (!enabled) return;
+    if (!enabled || paused) return;
     final n = _now();
     final p = plan;
     if (!p.isDue(n)) {
@@ -206,6 +237,37 @@ class ReminderController extends ChangeNotifier {
     _saveState();
     onDue();
     notifyListeners();
+  }
+
+  /// Uygulama arka plandayken sistemin gösterdiği hatırlatmaları banner
+  /// göstermeden sayar (aynı hatırlatma ikinci kez çıkmasın). Sayılan adedi
+  /// döndürür.
+  int catchUp() {
+    if (!enabled) return 0;
+    final n = _now();
+    var count = 0;
+    // Planlayıcıyı kaçan hatırlatmaların kendi zamanlarından ileri sar: gerçek
+    // saatle sorarsak aradaki yumuşak tekrarlar atlanırdı.
+    var cursor = _state.forDay(n).lastNormalAt ?? n;
+    while (count < ReminderPlanner.maxDailyCap * 3) {
+      final ctx = contextProvider?.call() ?? const ReminderContext();
+      final p = planner.plan(
+        now: cursor,
+        lastDrink: ctx.lastDrink,
+        goalReached: ctx.goalReached,
+        state: _state,
+      );
+      if (!p.isDue(n)) break;
+      _state = _state.afterSent(p.kind, p.at!);
+      lastKind = p.kind;
+      cursor = p.at!;
+      count++;
+    }
+    if (count > 0) {
+      _saveState();
+      notifyListeners();
+    }
+    return count;
   }
 
   Future<void> _saveState() async {

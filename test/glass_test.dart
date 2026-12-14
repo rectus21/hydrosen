@@ -175,7 +175,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('500 ml'), findsOneWidget);
-        await tester.pageBack();
+        await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         expect(
           find.descendant(of: quickAddOne, matching: find.text('500 ml')),

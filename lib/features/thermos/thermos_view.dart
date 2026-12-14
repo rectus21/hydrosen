@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -255,7 +256,7 @@ class _ThermosViewState extends State<ThermosView>
         ? 0
         : (total * 100 / widget.goalMl).round();
     return Semantics(
-      label: 'Termos, $total / ${widget.goalMl} ml, yüzde $percent',
+      label: context.l10n.thermosSemantics(total, widget.goalMl, percent),
       image: true,
       child: _bottle(context),
     );
@@ -336,6 +337,7 @@ class _ThermosViewState extends State<ThermosView>
                     ? 1
                     : WolfArtwork.howlLift(intro: ct, loop: lp),
                 labelStyle: Theme.of(context).textTheme.labelSmall,
+                decimalSeparator: context.l10n.decimalSeparator,
                 sceneLuma: IllustratedArtwork.midLuma[widget.theme.id],
                 capPose: posePainter == null
                     ? CapPose.identity

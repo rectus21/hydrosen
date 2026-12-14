@@ -3,25 +3,9 @@ import 'package:flutter/material.dart';
 import '../../app/frosted_panel.dart';
 import '../../domain/badges.dart';
 import '../../domain/streak.dart';
+import '../../l10n/l10n.dart';
 import '../home/water_controller.dart';
 import 'badge_medallion.dart';
-
-const _monthShort = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara',
-];
-
-String _shortDate(DateTime d) => '${d.day} ${_monthShort[d.month - 1]}';
 
 /// Profil sekmesindeki "Rozetlerim" bölümü: seri özeti, kaçırma hakkı ve
 /// rozet ızgarası (kazanılanlar renkli, kilitliler gri).
@@ -55,7 +39,7 @@ class BadgesPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Rozetlerim', style: text.titleLarge),
+          Text(context.l10n.badgesTitle, style: text.titleLarge),
           const SizedBox(height: 12),
           IntrinsicHeight(
             child: Row(
@@ -67,7 +51,7 @@ class BadgesPanel extends StatelessWidget {
                     icon: Icons.local_fire_department_rounded,
                     iconColor: const Color(0xFFFF8A2B),
                     value: '${status.current}',
-                    label: 'Şu anki seri',
+                    label: context.l10n.statCurrentStreak,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -77,7 +61,7 @@ class BadgesPanel extends StatelessWidget {
                     icon: Icons.emoji_events_rounded,
                     iconColor: const Color(0xFFE0A100),
                     value: '${status.best}',
-                    label: 'En uzun seri',
+                    label: context.l10n.statBestStreak,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -92,15 +76,14 @@ class BadgesPanel extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Her 7 hedef gününde 1 hak kazanırsın, en fazla 2. '
-            'Bir günü kaçırırsan hak kendiliğinden kullanılır.'
-            '${toNext == null ? '' : ' Sonraki hakka $toNext hedef günü var.'}',
+            '${context.l10n.shieldRule}'
+            '${toNext == null ? '' : context.l10n.shieldNext(toNext)}',
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           if (status.current == 0 && !status.todayDone) ...[
             const SizedBox(height: 6),
             Text(
-              'Yeni bir seri başlıyor! Bugün ilk gün.',
+              context.l10n.streakFresh,
               key: const ValueKey('streak-fresh'),
               style: text.bodySmall?.copyWith(
                 color: scheme.primary,
@@ -186,7 +169,7 @@ class _RightsStat extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Kaçırma hakkı: $rights / ${StreakEngine.maxRights}',
+      label: context.l10n.shieldsSemantics(rights, StreakEngine.maxRights),
       excludeSemantics: true,
       child: _StatBox(
         top: Row(
@@ -206,7 +189,7 @@ class _RightsStat extends StatelessWidget {
               ),
           ],
         ),
-        label: 'Kaçırma hakkı',
+        label: context.l10n.statShields,
         labelColor: scheme.onSurfaceVariant,
       ),
     );
@@ -271,13 +254,15 @@ class _BadgeCell extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final locked = earnedAt == null;
+    final l = context.l10n;
+    final title = badge.titleOf(l);
     final sub = locked
-        ? (remaining != null ? '$remaining gün kaldı' : badge.hint)
-        : _shortDate(earnedAt!);
+        ? (remaining != null ? l.badgeDaysLeft(remaining!) : badge.hintOf(l))
+        : l.dayMonth(earnedAt!);
     return Semantics(
       label: locked
-          ? '${badge.title} rozeti kilitli, $sub'
-          : '${badge.title} rozeti kazanıldı, $sub',
+          ? l.badgeLockedSemantics(title, sub)
+          : l.badgeEarnedSemantics(title, sub),
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -290,7 +275,7 @@ class _BadgeCell extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  badge.title,
+                  title,
                   maxLines: 1,
                   style: text.labelLarge?.copyWith(
                     fontWeight: FontWeight.w800,

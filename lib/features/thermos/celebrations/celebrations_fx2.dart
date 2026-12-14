@@ -873,7 +873,7 @@ void _okyanus(Canvas cv, CelebrationContext c) {
     c.drawCapOver(cv);
     final bx = math.min(head.dx + 0.66 * w, 430.0);
     final by = math.max(head.dy - 0.2 * w, 112.0);
-    f.bubble('HAP!', Offset(bx, by), 1.1 * _back(_ok(t, 0.58, 0.68)), bo, -1);
+    f.bubble(ActiveL10n.current.sfxChomp, Offset(bx, by), 1.1 * _back(_ok(t, 0.58, 0.68)), bo, -1);
   }
 }
 

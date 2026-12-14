@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
@@ -518,7 +519,7 @@ void _futbol(Canvas cv, CelebrationContext c) {
   _bubble(
     cv,
     c,
-    'GOL!',
+    ActiveL10n.current.sfxGoal,
     Offset(g.head.dx + g.w * 0.62, g.head.dy - g.w * 0.12),
     _back(_sp(t, 0.32, 0.46)),
     0x1F7A2E,
@@ -605,7 +606,7 @@ void _basket(Canvas cv, CelebrationContext c) {
   _bubble(
     cv,
     c,
-    'Smaç!',
+    ActiveL10n.current.sfxSlam,
     Offset(g.head.dx - g.w * 0.66, g.head.dy - g.w * 0.1),
     _back(_sp(t, 0.44, 0.58)),
     0xC25A12,
@@ -699,7 +700,7 @@ void _voley(Canvas cv, CelebrationContext c) {
   _bubble(
     cv,
     c,
-    'Smaç!',
+    ActiveL10n.current.sfxSlam,
     Offset(g.head.dx - g.w * 0.66, g.head.dy - g.w * 0.1),
     _back(_sp(t, 0.48, 0.6)),
     0x1A78B5,
@@ -823,7 +824,7 @@ void _kara(Canvas cv, CelebrationContext c) {
   _bubble(
     cv,
     c,
-    'GRAAH!',
+    ActiveL10n.current.sfxRoar,
     Offset(g.head.dx + g.w * 0.62, g.head.dy - g.w * 0.2),
     _back(_sp(t, 0.2, 0.34)),
     0xF0B83A,
@@ -1199,7 +1200,7 @@ void _yaris(Canvas cv, CelebrationContext c) {
   _bubble(
     cv,
     c,
-    'VINN!',
+    ActiveL10n.current.sfxVroom,
     Offset(g.head.dx + g.w * 0.42, c.capImagePt(0.5, 0.36).dy - 8),
     _back(_sp(t, 0.2, 0.34)),
     0xD8282A,

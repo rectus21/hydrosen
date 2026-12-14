@@ -2,11 +2,13 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show HapticFeedback, rootBundle;
 
 import '../settings/settings_controller.dart';
 import '../../app/frosted_panel.dart';
+import '../../app/hydro_toast.dart';
 import '../../domain/theme_categories.dart';
+import '../../l10n/l10n.dart';
 import '../thermos/thermos_theme.dart';
 
 export '../../domain/theme_categories.dart';
@@ -120,9 +122,8 @@ class ThemeCap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = theme.name.isEmpty
-        ? '?'
-        : theme.name.substring(0, 1).toUpperCase();
+    final name = context.l10n.themeName(theme.id, fallback: theme.name);
+    final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
     return ExcludeSemantics(
       child: FutureBuilder<_CapImage?>(
         future: _loadCap(theme.id),
@@ -154,8 +155,13 @@ class ThemeCap extends StatelessWidget {
   }
 }
 
-/// Yalnız avatar: yarı saydam beyaz daire içinde kapak. Seçiliyse kalın halka.
-/// Dokununca tema hemen uygulanır; küçük "pop" animasyonu oynar.
+/// Favori kalbinin rengi (beyaz zeminde AA kontrast) ve boş kalp rengi.
+const Color kFavoriteHeart = Color(0xFFD32F2F);
+const Color _kHeartIdle = Color(0xFF455A64);
+
+/// Yalnız avatar: kapak ve seçiliyse mavi halka. Dokununca tema hemen
+/// uygulanır (küçük "pop" animasyonu); uzun basınca ya da sağ üstteki kalbe
+/// dokununca favori değişir (kalbe dokunmak temayı SEÇMEZ).
 ///
 /// Not (2026-11-25): uygulama tamamen ücretsizdir; tüm temalar herkese açık.
 class _ThemeAvatar extends StatefulWidget {
@@ -163,12 +169,16 @@ class _ThemeAvatar extends StatefulWidget {
     super.key,
     required this.theme,
     required this.selected,
+    required this.favorite,
     required this.onTap,
+    required this.onToggleFavorite,
   });
 
   final ThermosTheme theme;
   final bool selected;
+  final bool favorite;
   final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
 
   @override
   State<_ThemeAvatar> createState() => _ThemeAvatarState();
@@ -197,6 +207,14 @@ class _ThemeAvatarState extends State<_ThemeAvatar>
     ),
   ]).animate(_pop);
 
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) {
+      setState(() => _pressed = value);
+    }
+  }
+
   @override
   void dispose() {
     _pop.dispose();
@@ -204,43 +222,114 @@ class _ThemeAvatarState extends State<_ThemeAvatar>
   }
 
   void _tap() {
-    _pop.forward(from: 0);
+    if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _pop.forward(from: 0);
+    }
     widget.onTap();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = widget.theme;
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      label: t.name,
-      excludeSemantics: true,
-      onTap: _tap,
-      child: Tooltip(
-        message: t.name,
-        excludeFromSemantics: true,
-        child: GestureDetector(
-          key: ValueKey('theme-card-${t.id}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: _tap,
-          child: ScaleTransition(
-            scale: _scale,
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: widget.selected
-                      ? Border.all(color: const Color(0xFF1E88E5), width: 5)
-                      : null,
+    final fav = widget.favorite;
+    final l = context.l10n;
+    final name = l.themeName(t.id, fallback: t.name);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Semantics(
+            button: true,
+            selected: widget.selected,
+            label: name,
+            value: fav ? l.favoriteValue : null,
+            excludeSemantics: true,
+            onTap: _tap,
+            onLongPress: widget.onToggleFavorite,
+            child: Tooltip(
+              message: name,
+              excludeFromSemantics: true,
+              // Uzun basış favori içindir; ipucu yalnız fareyle gösterilir.
+              triggerMode: TooltipTriggerMode.manual,
+              child: GestureDetector(
+                key: ValueKey('theme-card-${t.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (_) => _setPressed(true),
+                onTapUp: (_) => _setPressed(false),
+                onTapCancel: () => _setPressed(false),
+                onTap: _tap,
+                onLongPress: widget.onToggleFavorite,
+                child: AnimatedScale(
+                  scale: _pressed ? 0.94 : 1.0,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 100),
+                  curve: Curves.easeOutCubic,
+                  child: ScaleTransition(
+                    scale: _scale,
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: widget.selected
+                              ? Border.all(
+                                  color: const Color(0xFF1E88E5),
+                                  width: 5,
+                                )
+                              : null,
+                        ),
+                        child: ThemeCap(theme: t),
+                      ),
+                    ),
+                  ),
                 ),
-                child: ThemeCap(theme: t),
               ),
             ),
           ),
         ),
-      ),
+        // Kalp: görünen rozet küçük, dokunma alanı 48x48 (görünmez).
+        Positioned(
+          top: 0,
+          right: 0,
+          child: Semantics(
+            button: true,
+            label: fav
+                ? l.removeFromFavorites(name)
+                : l.addToFavorites(name),
+            excludeSemantics: true,
+            onTap: widget.onToggleFavorite,
+            child: GestureDetector(
+              key: ValueKey('theme-fav-${t.id}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onToggleFavorite,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Align(
+                  alignment: const Alignment(0.55, -0.55),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      color: Color(0xF2FFFFFF),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x33000000), blurRadius: 4),
+                      ],
+                    ),
+                    child: Icon(
+                      fav ? Icons.favorite : Icons.favorite_border,
+                      size: 18,
+                      color: fav ? kFavoriteHeart : _kHeartIdle,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -258,11 +347,37 @@ class ThemeCatalog extends StatefulWidget {
 
 class _ThemeCatalogState extends State<ThemeCatalog> {
   static const _all = 'Tümü';
+  static const _fav = 'Favoriler';
   late final Map<String, List<ThermosTheme>> _groups = groupThemesByCategory();
   String _filter = _all;
+  bool _hintDismissed = false;
+  late final Map<String, ThermosTheme> _byId = {
+    for (final t in ThermosTheme.all) t.id: t,
+  };
 
   void _select(ThermosTheme t) {
     if (t != widget.settings.theme) widget.settings.setTheme(t);
+  }
+
+  Future<void> _toggleFavorite(ThermosTheme t) async {
+    HapticFeedback.lightImpact();
+    final settings = widget.settings;
+    final added = !settings.isFavorite(t);
+    final done = settings.toggleFavorite(t);
+    // Son favori çıkarılırsa "Favoriler" süzgeci "Tümü"ne döner.
+    if (!added && _filter == _fav && settings.favoriteThemes.isEmpty) {
+      setState(() => _filter = _all);
+    }
+    HydroToast.show(
+      context,
+      key: const ValueKey('favorite-toast'),
+      message: added
+          ? context.l10n.favoriteAdded
+          : context.l10n.favoriteRemoved,
+      icon: added ? Icons.favorite : Icons.favorite_border,
+      tone: HydroToastTone.success,
+    );
+    await done;
   }
 
   @override
@@ -270,11 +385,20 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
     listenable: widget.settings,
     builder: (context, _) {
       final text = Theme.of(context).textTheme;
+      final l = context.l10n;
       final cats = _groups.keys.toList();
-      final specific = _filter != _all && _groups.containsKey(_filter);
-      final themes = <ThermosTheme>[
-        for (final c in specific ? [_filter] : cats) ..._groups[c]!,
+      final favs = <ThermosTheme>[
+        for (final id in widget.settings.favoriteThemes)
+          if (_byId[id] != null) _byId[id]!,
       ];
+      // Favori kalmadıysa süzgeç "Tümü"ne döner (geri yükleme dahil).
+      if (_filter == _fav && favs.isEmpty) _filter = _all;
+      final specific = _filter != _all && _groups.containsKey(_filter);
+      final themes = _filter == _fav
+          ? favs
+          : <ThermosTheme>[
+              for (final c in specific ? [_filter] : cats) ..._groups[c]!,
+            ];
       final footer = widget.footer;
       return CustomScrollView(
         slivers: [
@@ -282,7 +406,7 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: SceneTitle(
-                'Tema seç',
+                l.themePickTitle,
                 style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
@@ -299,12 +423,30 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
                   vertical: 8,
                 ),
                 children: [
+                  if (favs.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        key: const ValueKey('theme-chip-$_fav'),
+                        avatar: const Icon(
+                          Icons.favorite,
+                          size: 18,
+                          color: kFavoriteHeart,
+                        ),
+                        label: Text(l.filterFavorites),
+                        showCheckmark: false,
+                        selected: _filter == _fav,
+                        onSelected: (_) => setState(() => _filter = _fav),
+                      ),
+                    ),
                   for (final c in [_all, ...cats])
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
                         key: ValueKey('theme-chip-$c'),
-                        label: Text(c),
+                        label: Text(
+                          c == _all ? l.filterAll : themeCategoryLabel(l, c),
+                        ),
                         selected: _filter == c,
                         onSelected: (_) => setState(() => _filter = c),
                       ),
@@ -313,6 +455,71 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
               ),
             ),
           ),
+          if (favs.isEmpty && !_hintDismissed)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Semantics(
+                    button: true,
+                    hint: l.favoriteHintSemantics,
+                    label: l.favoriteHintText,
+                    excludeSemantics: true,
+                    onTap: () => setState(() => _hintDismissed = true),
+                    child: GestureDetector(
+                      key: const ValueKey('favorite-hint'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _hintDismissed = true),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          widthFactor: 1,
+                          alignment: Alignment.center,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xE6FFFFFF),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.favorite_border,
+                                  size: 16,
+                                  color: Color(0xFF37474F),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    l.favoriteHintText,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF263238),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.close,
+                                  size: 14,
+                                  color: Color(0xFF37474F),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             sliver: SliverGrid.builder(
@@ -329,7 +536,9 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
                   key: ValueKey('theme-avatar-${t.id}'),
                   theme: t,
                   selected: t == widget.settings.theme,
+                  favorite: widget.settings.isFavorite(t),
                   onTap: () => _select(t),
+                  onToggleFavorite: () => _toggleFavorite(t),
                 );
               },
             ),

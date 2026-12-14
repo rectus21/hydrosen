@@ -285,18 +285,12 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('Profil (yedek ve widget bölümleri dahil)', (tester) async {
+    testWidgets('Profil (yedek bölümü dahil)', (tester) async {
       final h = await pumpApp(tester);
       await tab(tester, 'Profil');
       await guidelines(tester);
       await tester.scrollUntilVisible(
         find.text('Yedekle ve geri yükle'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await guidelines(tester);
-      await tester.scrollUntilVisible(
-        find.text("Ana ekran widget'ı (yakında)"),
         200,
         scrollable: find.byType(Scrollable).first,
       );

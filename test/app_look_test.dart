@@ -133,7 +133,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('theme-robot')));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
     await tester.pumpAndSettle();
 
     final robot = AppLook.of(ThermosTheme.byId('robot'));

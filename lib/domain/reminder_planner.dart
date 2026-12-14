@@ -11,6 +11,8 @@
 /// - Gece yarısı sayaçlar sıfırlanır (durum bugünün tarihine bağlıdır).
 library;
 
+import '../l10n/l10n.dart';
+
 enum ReminderKind {
   /// Aralığı dolunca gelen normal hatırlatma.
   normal,
@@ -127,6 +129,7 @@ class ReminderPlanner {
     this.dailyCap = defaultDailyCap,
     this.stopAtGoal = true,
     this.retryAfterMinutes = defaultRetryMinutes,
+    this.enabledAt,
   });
 
   static const defaultStartMinute = 8 * 60;
@@ -135,6 +138,11 @@ class ReminderPlanner {
   static const minDailyCap = 3;
   static const maxDailyCap = 12;
   static const defaultRetryMinutes = 30;
+
+  /// Uyku saati (dakika): hatırlatıcı gün içinde açıldıysa ilk hatırlatma
+  /// uyanık saatler bitse bile bu saatten önce bugün gelebilir; bu saatten
+  /// sonra hiçbir şey gönderilmez.
+  static const sleepMinute = 23 * 60;
 
   /// Uyanık saatlerin en az uzunluğu (dakika).
   static const minWindowMinutes = 30;
@@ -149,17 +157,20 @@ class ReminderPlanner {
   final bool stopAtGoal;
   final int retryAfterMinutes;
 
+  /// Hatırlatıcının açıldığı an. Açıldığı gün sayım uyanık saatlerin başından
+  /// değil bu andan başlar: ilk hatırlatma `enabledAt + aralık` olur.
+  final DateTime? enabledAt;
+
   /// Uyanık saatler geçerli mi: 00:00-23:59 içinde, bitiş başlangıçtan sonra
-  /// ve aralık en az [minWindowMinutes]. Geçerliyse null, değilse Türkçe
-  /// kullanıcı mesajı.
-  static String? validateWindow(int start, int end) {
+  /// ve aralık en az [minWindowMinutes]. Geçerliyse null, değilse kullanıcı
+  /// mesajı ([l] verilmezse Türkçe).
+  static String? validateWindow(int start, int end, [AppLocalizations? l]) {
+    final t = l ?? trL10n;
     if (start < 0 || start > 1439 || end < 0 || end > 1439) {
-      return 'Saat 00:00 ile 23:59 arasında olmalı.';
+      return t.windowErrRange;
     }
-    if (end <= start) return 'Bitiş saati başlangıçtan sonra olmalı.';
-    if (end - start < minWindowMinutes) {
-      return 'Uyanık saatler en az 30 dakika olmalı.';
-    }
+    if (end <= start) return t.windowErrEndBeforeStart;
+    if (end - start < minWindowMinutes) return t.windowErrTooShort;
     return null;
   }
 
@@ -184,6 +195,7 @@ class ReminderPlanner {
     final today = DateTime(now.year, now.month, now.day);
     final start = _at(today, startMinute);
     final end = _at(today, endMinute);
+    final sleep = _at(today, sleepMinute);
     final tomorrow = _at(
       DateTime(now.year, now.month, now.day + 1),
       startMinute,
@@ -192,11 +204,22 @@ class ReminderPlanner {
     ReminderPlan quietUntilTomorrow(ReminderQuiet why) =>
         ReminderPlan(at: tomorrow, quiet: why);
 
-    if (!now.isBefore(end)) return quietUntilTomorrow(ReminderQuiet.endOfDay);
+    final day = (state ?? ReminderDayState(day: today)).forDay(now);
+    // Bugün açıldıysa sayım açılış anından başlar.
+    final en = enabledAt != null && _sameDay(enabledAt!, now)
+        ? enabledAt
+        : null;
+    // Gün içinde açıldıysa ilk hatırlatma uyku saatine kadar bugün gelebilir.
+    final openedDuringDay =
+        en != null && !en.isBefore(start) && en.isBefore(sleep);
+    final limit = openedDuringDay && day.sent == 0 && sleep.isAfter(end)
+        ? sleep
+        : end;
+
+    if (!now.isBefore(limit)) return quietUntilTomorrow(ReminderQuiet.endOfDay);
     if (stopAtGoal && goalReached) {
       return quietUntilTomorrow(ReminderQuiet.goalReached);
     }
-    final day = (state ?? ReminderDayState(day: today)).forDay(now);
     if (day.sent >= clampCap(dailyCap)) {
       return quietUntilTomorrow(ReminderQuiet.capReached);
     }
@@ -205,6 +228,7 @@ class ReminderPlanner {
         ? lastDrink
         : null;
     var anchor = start;
+    if (en != null && en.isAfter(anchor)) anchor = en;
     if (drink != null && drink.isAfter(anchor)) anchor = drink;
     final lastNormal = day.lastNormalAt;
     if (lastNormal != null && lastNormal.isAfter(anchor)) anchor = lastNormal;
@@ -222,7 +246,7 @@ class ReminderPlanner {
         return ReminderPlan(at: retryAt, kind: ReminderKind.retry);
       }
     }
-    if (!normal.isBefore(end)) {
+    if (!normal.isBefore(limit)) {
       return quietUntilTomorrow(ReminderQuiet.endOfDay);
     }
     return ReminderPlan(at: normal);

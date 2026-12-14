@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -138,7 +139,7 @@ class BadgeMedallion extends StatelessWidget {
         height: size,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
-        errorBuilder: (_, _, _) => _painted(pal),
+        errorBuilder: (_, _, _) => _painted(context, pal),
       );
       if (locked) {
         art = ColorFiltered(
@@ -153,7 +154,7 @@ class BadgeMedallion extends StatelessWidget {
       }
     } else {
       height = size * aspect;
-      art = _painted(pal);
+      art = _painted(context, pal);
     }
     return SizedBox(
       width: size,
@@ -186,7 +187,7 @@ class BadgeMedallion extends StatelessWidget {
     );
   }
 
-  Widget _painted(_Palette pal) {
+  Widget _painted(BuildContext context, _Palette pal) {
     final r = size * 0.40;
     final inner = r * 1.5;
     return Stack(
@@ -201,13 +202,13 @@ class BadgeMedallion extends StatelessWidget {
           top: size * 0.5 - inner / 2,
           width: inner,
           height: inner,
-          child: Center(child: _center(pal, inner)),
+          child: Center(child: _center(context, pal, inner)),
         ),
       ],
     );
   }
 
-  Widget _center(_Palette pal, double box) {
+  Widget _center(BuildContext context, _Palette pal, double box) {
     final ink = locked ? const Color(0xFF6E7683) : pal.dark;
     final glow = Shadow(
       color: Colors.white.withValues(alpha: locked ? 0.4 : 0.6),
@@ -236,7 +237,7 @@ class BadgeMedallion extends StatelessWidget {
             ),
           ),
           Text(
-            'GÜN',
+            context.l10n.badgeMedallionDays,
             style: TextStyle(
               fontSize: box * 0.2,
               height: 1.0,

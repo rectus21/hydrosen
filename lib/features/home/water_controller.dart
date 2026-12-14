@@ -239,6 +239,14 @@ class WaterController extends ChangeNotifier {
 
   double get progress => goalMl == 0 ? 0 : (totalMl / goalMl).clamp(0.0, 1.0);
 
+  // Şimdiye kadar görülen en büyük kayıt kimliği: silinen bir kaydın kimliği
+  // yeni kayda verilmez; böylece "Geri al" aradaki yeni kaydı ezmez.
+  int _idFloor = 0;
+
+  void _rememberIds() {
+    _idFloor = _entries.fold(_idFloor, (m, e) => math.max(m, e.id));
+  }
+
   // Geri al için bir önceki durumun görüntüsü (yalnız son değişiklik).
   List<WaterEntry>? _undoSnapshot;
 
@@ -254,7 +262,8 @@ class WaterController extends ChangeNotifier {
   }) async {
     if (amountMl <= 0) return;
     _undoSnapshot = _entries;
-    final nextId = _entries.fold(0, (m, e) => math.max(m, e.id)) + 1;
+    _rememberIds();
+    final nextId = _idFloor + 1;
     _entries = [
       ..._entries,
       WaterEntry(
@@ -293,9 +302,41 @@ class WaterController extends ChangeNotifier {
   }
 
   Future<void> remove(int id) async {
-    if (!_entries.any((entry) => entry.id == id)) return;
+    await removeTracked(id);
+  }
+
+  /// [remove] gibi; silinen kaydı (kimlik, miktar, saat, içecek aynen) döner,
+  /// kayıt yoksa null. "Geri al" için [restoreEntries]'e verilir.
+  Future<WaterEntry?> removeTracked(int id) async {
+    final index = _entries.indexWhere((entry) => entry.id == id);
+    if (index < 0) return null;
+    final removed = _entries[index];
+    _rememberIds();
     _undoSnapshot = _entries;
     _entries = _entries.where((e) => e.id != id).toList();
+    _observeGoal();
+    notifyListeners();
+    await _persist();
+    return removed;
+  }
+
+  /// Kayıtları özgün hâlleriyle geri koyar: kimliği hâlâ varsa yerinde eski
+  /// değerine döndürür, yoksa yeniden ekler. Aradan eklenen başka kayıtlara
+  /// dokunmaz.
+  Future<void> restoreEntries(Iterable<WaterEntry> originals) async {
+    final list = originals.toList();
+    if (list.isEmpty) return;
+    _undoSnapshot = _entries;
+    final next = [..._entries];
+    for (final o in list) {
+      final i = next.indexWhere((e) => e.id == o.id);
+      if (i >= 0) {
+        next[i] = o;
+      } else {
+        next.add(o);
+      }
+    }
+    _entries = next;
     _observeGoal();
     notifyListeners();
     await _persist();
@@ -307,14 +348,24 @@ class WaterController extends ChangeNotifier {
   /// aynı kayıt azalır (yerinde küçülür), küçükse silinir ve kalan miktar
   /// bir önceki bugünkü kayıttan düşülür. Bugünün toplamı yetmezse hepsi
   /// silinir. Düşülen miktarı döner (0: çıkarılacak bir şey yoktu).
-  Future<int> removeAmount(int amountMl) async {
-    if (amountMl <= 0) return 0;
+  Future<int> removeAmount(int amountMl) async =>
+      (await removeAmountTracked(amountMl)).removed;
+
+  /// [removeAmount] gibi; ayrıca silinen/küçültülen kayıtların özgün
+  /// hâllerini döner ([restoreEntries] ile geri alınır).
+  Future<({int removed, List<WaterEntry> originals})> removeAmountTracked(
+    int amountMl,
+  ) async {
+    const none = (removed: 0, originals: <WaterEntry>[]);
+    if (amountMl <= 0) return none;
     var left = amountMl;
+    final touched = <WaterEntry>[];
     final next = [..._entries];
     // Miktar hedefe sayılan ml'dir; en yeni bugünkü kayıttan başlanır.
     for (final e in todayEntries) {
       if (left <= 0) break;
       final i = next.indexWhere((x) => x.id == e.id);
+      touched.add(e);
       if (e.countedMl <= left) {
         left -= e.countedMl;
         next.removeAt(i);
@@ -327,13 +378,14 @@ class WaterController extends ChangeNotifier {
       }
     }
     final removed = amountMl - left;
-    if (removed == 0) return 0;
+    if (removed == 0) return none;
+    _rememberIds();
     _undoSnapshot = _entries;
     _entries = next;
     _observeGoal();
     notifyListeners();
     await _persist();
-    return removed;
+    return (removed: removed, originals: touched);
   }
 
   /// Son değişikliği geri alır; geri alınacak bir şey yoksa false.

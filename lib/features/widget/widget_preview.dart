@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -89,10 +90,13 @@ class WidgetPreview extends StatelessWidget {
       ),
     );
     return Semantics(
-      label:
-          'Ana ekran widget önizlemesi, ${size.label}: ${snapshot.characterName}, '
-          '${snapshot.amountText}, yüzde ${snapshot.percent}, '
-          '${snapshot.streakText}',
+      label: context.l10n.widgetPreviewSemantics(
+        size.label,
+        snapshot.characterName,
+        snapshot.amountText,
+        snapshot.percent,
+        snapshot.streakTextOf(context.l10n),
+      ),
       excludeSemantics: true,
       child: Container(
         key: ValueKey('widget-preview-${size.label}'),
@@ -193,7 +197,7 @@ class _PlusOnePill extends StatelessWidget {
       borderRadius: BorderRadius.circular(99),
     ),
     child: Text(
-      '+1 bardak',
+      context.l10n.quickAdd1,
       style: TextStyle(
         color: dark ? WidgetPreview._ink : Colors.white,
         fontWeight: FontWeight.w700,
