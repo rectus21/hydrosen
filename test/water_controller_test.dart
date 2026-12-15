@@ -8,7 +8,7 @@ class _FailingRepository implements WaterRepository {
   Future<List<WaterEntry>> load() async => [];
 
   @override
-  Future<void> save(List<WaterEntry> entries) async =>
+  Future<void> saveDay(DateTime day, List<WaterEntry> entries) async =>
       throw StateError('disk dolu');
 }
 

@@ -85,7 +85,7 @@ void main() {
     test('ekleme hedefi geçince artar, açılışta artmaz, geri alınıp yeniden '
         'geçince yine artar', () async {
       final repo = InMemoryWaterRepository();
-      await repo.save([WaterEntry(id: 1, amountMl: 1800, time: day)]);
+      await repo.saveDay(day, [WaterEntry(id: 1, amountMl: 1800, time: day)]);
       final c = WaterController(repository: repo, goalMl: 2000, now: () => day);
       expect(c.celebrations, 0);
       await c.load();
@@ -105,7 +105,7 @@ void main() {
 
     test('açılışta hedef zaten aşılmışsa kutlama sayılmaz', () async {
       final repo = InMemoryWaterRepository();
-      await repo.save([WaterEntry(id: 1, amountMl: 2400, time: day)]);
+      await repo.saveDay(day, [WaterEntry(id: 1, amountMl: 2400, time: day)]);
       final c = WaterController(repository: repo, goalMl: 2000, now: () => day);
       await c.load();
       await c.add(100);

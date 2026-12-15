@@ -11,6 +11,15 @@ class SettingsController extends ChangeNotifier {
   final SettingsRepository _repository;
 
   AppSettings _settings = const AppSettings();
+  Future<void> _writes = Future.value();
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   bool _loaded = false;
   bool _saveFailed = false;
 
@@ -31,6 +40,7 @@ class SettingsController extends ChangeNotifier {
     } catch (_) {
       _settings = const AppSettings(); // Okunamazsa varsayılanlarla aç.
     }
+    if (_disposed) return;
     _loaded = true;
     notifyListeners();
   }
@@ -50,15 +60,18 @@ class SettingsController extends ChangeNotifier {
   Future<void> setAnimatedCelebrations(bool on) =>
       _update(_settings.copyWith(animatedCelebrations: on));
 
-  Future<void> _update(AppSettings next) async {
+  Future<void> _update(AppSettings next) {
     _settings = next;
+    _writes = _writes.then((_) async {
+      try {
+        await _repository.save(next);
+        _saveFailed = false;
+      } catch (_) {
+        _saveFailed = true;
+      }
+      if (!_disposed) notifyListeners();
+    });
     notifyListeners();
-    try {
-      await _repository.save(next);
-      _saveFailed = false;
-    } catch (_) {
-      _saveFailed = true;
-    }
-    notifyListeners();
+    return _writes;
   }
 }

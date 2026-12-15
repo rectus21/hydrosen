@@ -1,0 +1,85 @@
+name: Mobile builds
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Analyze, Test & Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          problem-matcher: true
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+      - name: Verify unsigned release is blocked
+        run: |
+          if flutter build apk --release > "$RUNNER_TEMP/signing-check.log" 2>&1; then
+            echo "Expected missing release credentials to block the build"
+            exit 1
+          fi
+          grep -F 'Release signing requires android/key.properties' "$RUNNER_TEMP/signing-check.log" || {
+            cat "$RUNNER_TEMP/signing-check.log"
+            exit 1
+          }
+
+      # No store credentials on pull requests. Verify R8 and release packaging
+      # with a disposable CI certificate, never the developer debug key.
+      - name: Create disposable signing key for CI
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          keytool -genkeypair -noprompt -storetype PKCS12 -keyalg RSA -keysize 2048 \
+            -keystore "$RUNNER_TEMP/ci.p12" -alias ci -validity 2 \
+            -storepass "$password" -dname "CN=HydroSen CI only"
+          printf 'storeFile=%s/ci.p12\nkeyAlias=ci\nstorePassword=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP" "$password" "$password" > android/key.properties
+
+      - name: Build CI-only release APK
+        run: flutter build apk --release
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign

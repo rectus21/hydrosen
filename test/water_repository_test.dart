@@ -12,7 +12,7 @@ void main() {
       WaterEntry(id: 1, amountMl: 250, time: DateTime(2026, 11, 10, 8, 30)),
       WaterEntry(id: 2, amountMl: 500, time: DateTime(2026, 11, 10, 12, 5)),
     ];
-    await repo.save(entries);
+    await repo.saveDay(entries.first.time, entries);
 
     final loaded = await SharedPrefsWaterRepository().load();
     expect(loaded.length, 2);

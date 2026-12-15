@@ -4,20 +4,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/water_entry.dart';
 
-/// Su kayıtlarının saklandığı yer. Arayüz bu sınıfı bilir, depolama
-/// teknolojisini bilmez; ileride sqflite'a geçmek yalnızca yeni bir uygulama yazmayı gerektirir.
+DateTime waterDay(DateTime time) => DateTime(time.year, time.month, time.day);
+
 abstract class WaterRepository {
   Future<List<WaterEntry>> load();
-  Future<void> save(List<WaterEntry> entries);
+  Future<void> saveDay(DateTime day, List<WaterEntry> entries);
 }
 
 class SharedPrefsWaterRepository implements WaterRepository {
   static const key = 'water_entries_v1';
 
+  static const _prefix = 'water_entries_v2_';
+  static String _keyFor(DateTime day) =>
+      '$_prefix${waterDay(day).toIso8601String()}';
+
   @override
   Future<List<WaterEntry>> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(key);
+    // A saved day replaces that slice of v1, even if the last glass was deleted.
+    final days = prefs.getKeys().where((k) => k.startsWith(_prefix)).toSet();
+    return [
+      for (final entry in _decode(prefs.getString(key)))
+        if (!days.contains(_keyFor(entry.time))) entry,
+      for (final day in days) ..._decode(prefs.getString(day)),
+    ];
+  }
+
+  List<WaterEntry> _decode(String? raw) {
     if (raw == null) return [];
     final Object? decoded;
     try {
@@ -40,10 +53,10 @@ class SharedPrefsWaterRepository implements WaterRepository {
   }
 
   @override
-  Future<void> save(List<WaterEntry> entries) async {
+  Future<void> saveDay(DateTime day, List<WaterEntry> entries) async {
     final prefs = await SharedPreferences.getInstance();
     final ok = await prefs.setString(
-      key,
+      _keyFor(day),
       jsonEncode([for (final e in entries) e.toJson()]),
     );
     if (!ok) throw StateError('Kayıtlar saklanamadı');
@@ -61,5 +74,11 @@ class InMemoryWaterRepository implements WaterRepository {
   Future<List<WaterEntry>> load() async => [..._entries];
 
   @override
-  Future<void> save(List<WaterEntry> entries) async => _entries = [...entries];
+  Future<void> saveDay(DateTime day, List<WaterEntry> entries) async {
+    _entries = [
+      for (final entry in _entries)
+        if (waterDay(entry.time) != waterDay(day)) entry,
+      ...entries,
+    ];
+  }
 }

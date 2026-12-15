@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
@@ -28,7 +30,22 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  Timer? _midnight;
+
+  void _scheduleDayChange() {
+    _midnight?.cancel();
+    _controller.refreshDay();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _midnight = Timer(next.difference(now), _scheduleDayChange);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _scheduleDayChange();
+  }
+
   late final WaterController _controller;
   final _scroll = ScrollController();
   final _thermosKey = GlobalKey();
@@ -40,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen> {
       repository: widget.repository,
       goalMl: widget.settings.goalMl,
     )..load();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleDayChange();
     widget.settings.addListener(_syncGoal);
   }
 
@@ -55,6 +74,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _midnight?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     widget.settings.removeListener(_syncGoal);
     _controller.dispose();
     _scroll.dispose();
@@ -66,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (context) => const CustomAmountDialog(),
     );
-    if (value == null) return;
+    if (!mounted || value == null) return;
     _controller.add(value);
     _notify('$value ml eklendi');
   }
