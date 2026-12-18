@@ -40,26 +40,26 @@ void main() {
 }
 
 class Preview extends StatefulWidget {
-  const Preview({super.key});
+  const Preview({super.key, this.query});
+  final Map<String, String>? query;
   @override
   State<Preview> createState() => _PreviewState();
 }
 
 class _PreviewState extends State<Preview> {
   double angle = 0;
-  double hour =
-      Uri.base.queryParameters['panda'] == '2' ||
-          Uri.base.queryParameters['night'] == '1'
-      ? 23
-      : 13;
-  ThermosTheme character = ThermosTheme.byId(
-    Uri.base.queryParameters['theme'] ?? 'panda',
+  late final query = widget.query ?? Uri.base.queryParameters;
+  late double hour = query['panda'] == '2' || query['night'] == '1' ? 23 : 13;
+  late final settings = _PreviewSettings(
+    ThermosTheme.byId(query['theme'] ?? 'panda'),
+    () {
+      if (mounted) setState(() {});
+    },
   );
   bool? motion;
   late final badges = BadgeArt.load();
-  final bool goalDemo =
-      Uri.base.queryParameters.containsKey('theme') ||
-      const {'1', '2'}.contains(Uri.base.queryParameters['panda']);
+  late final bool goalDemo =
+      query.containsKey('theme') || const {'1', '2'}.contains(query['panda']);
   final themes = [...ThermosTheme.all]
     ..sort((a, b) => a.name.compareTo(b.name));
   late Widget app = sampleApp();
@@ -91,9 +91,7 @@ class _PreviewState extends State<Preview> {
     samples: samples,
     child: HydroSenApp(
       key: UniqueKey(),
-      settingsRepository: InMemorySettingsRepository(
-        AppSettings(theme: character, language: AppLanguage.tr),
-      ),
+      settingsRepository: settings,
       streakRepository: goalDemo ? _demoStreak() : null,
       repository: InMemoryWaterRepository([
         WaterEntry(
@@ -243,7 +241,7 @@ class _PreviewState extends State<Preview> {
           ],
           if (goalDemo) ...[
             DropdownButtonFormField<ThermosTheme>(
-              initialValue: character,
+              initialValue: settings.current.theme,
               isExpanded: true,
               menuMaxHeight: 320,
               dropdownColor: const Color(0xff173846),
@@ -258,7 +256,7 @@ class _PreviewState extends State<Preview> {
               ],
               onChanged: (value) {
                 if (value == null) return;
-                character = value;
+                settings.current = settings.current.copyWith(theme: value);
                 reset();
               },
             ),
@@ -379,4 +377,24 @@ class _PreviewState extends State<Preview> {
     motion = value;
     angle = 0;
   });
+}
+
+// The phone's Theme tab and the preview controls share one selection.
+// Recreating the demo water log must not reload the character from the URL.
+class _PreviewSettings implements SettingsRepository {
+  _PreviewSettings(ThermosTheme theme, this.onThemeChanged)
+    : current = AppSettings(theme: theme, language: AppLanguage.tr);
+
+  AppSettings current;
+  final VoidCallback onThemeChanged;
+
+  @override
+  Future<AppSettings> load() async => current;
+
+  @override
+  Future<void> save(AppSettings settings) async {
+    final changed = current.theme != settings.theme;
+    current = settings;
+    if (changed) onThemeChanged();
+  }
 }
