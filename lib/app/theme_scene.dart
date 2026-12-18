@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'scene_light.dart';
+import 'live_sky.dart';
 
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -72,6 +73,7 @@ class _ThemeSceneState extends State<ThemeScene>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _active = state == AppLifecycleState.resumed;
     setState(_schedule);
+    _syncAmbient();
   }
 
   final _sceneKey = GlobalKey();
@@ -82,29 +84,8 @@ class _ThemeSceneState extends State<ThemeScene>
 
   void _syncAmbient() {
     final active =
-        const {
-          'klasik',
-          'kurt',
-          'boga',
-          'bulut',
-          'kaplan',
-          'panda',
-          'baykus',
-          'tilki',
-          'civciv',
-          'deve',
-          'zurafa',
-          'tavsan',
-          'penguen',
-          'ejderha',
-          'sincap',
-          'aslan',
-          'ayi',
-          'kirpi',
-          'astronot',
-          'kardanadam',
-          'kopek',
-        }.contains(widget.theme.id) &&
+        _active &&
+        (LiveSky.supports(widget.theme.id) || widget.theme.id == 'ejderha') &&
         !MediaQuery.disableAnimationsOf(context) &&
         TickerMode.valuesOf(context).enabled;
     if (active && !_ambient.isAnimating) {
@@ -421,6 +402,7 @@ class _ScenePainter extends CustomPainter {
         ambient.value,
         lake: theme.id == 'klasik',
       );
+      LiveSky.paint(canvas, size, theme.id, hour, ambient.value);
       return;
     }
     canvas.save();
@@ -431,6 +413,7 @@ class _ScenePainter extends CustomPainter {
     canvas.drawPicture(_picture(theme));
     canvas.restore();
     paintSceneLight(canvas, size, hour, ambient.value, lake: false);
+    LiveSky.paint(canvas, size, theme.id, hour, ambient.value);
   }
 
   void _dayAtmosphere(Canvas canvas, double phase, bool cloud) {
@@ -534,25 +517,6 @@ class _ScenePainter extends CustomPainter {
           ]),
       );
       canvas.restore();
-    }
-
-    // One short shooting star per twelve-second scene cycle.
-    final shooting = ((phase - 0.52) / 0.09);
-    if (shooting > 0 && shooting < 1) {
-      final point = Offset(435 + shooting * 65, 42 + shooting * 40);
-      final tail = point - const Offset(23, 14);
-      canvas.drawLine(
-        tail,
-        point,
-        Paint()
-          ..shader = ui.Gradient.linear(tail, point, [
-            const Color(0x00EDE7FF),
-            const Color(0xFFEDE7FF)
-                .withValues(alpha: math.sin(shooting * math.pi) * 0.7),
-          ])
-          ..strokeWidth = 1.6
-          ..strokeCap = StrokeCap.round,
-      );
     }
   }
 

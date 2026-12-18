@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hydrosen/app/app.dart';
+import 'package:hydrosen/app/scene_light.dart';
 import 'package:hydrosen/app/font_setup.dart';
 import 'package:hydrosen/data/settings_repository.dart';
 import 'package:hydrosen/data/water_repository.dart';
@@ -43,6 +44,7 @@ class Preview extends StatefulWidget {
 
 class _PreviewState extends State<Preview> {
   double angle = 0;
+  double hour = 13;
   bool? motion;
   late final badges = BadgeArt.load();
   late Widget app = sampleApp();
@@ -114,7 +116,7 @@ class _PreviewState extends State<Preview> {
                   viewPadding: safe,
                   disableAnimations: !enabled,
                 ),
-                child: app,
+                child: SceneLight(hour: hour, child: app),
               ),
               Positioned(
                 top: 11,
@@ -203,11 +205,25 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             const Text(
-              'Panda’ya dokun, termosu sürükle veya İç düğmesiyle su ekle.',
+              'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
               style: TextStyle(color: white, height: 1.5, fontSize: 16),
             ),
             const SizedBox(height: 24),
           ],
+          Center(
+            child: SegmentedButton<double>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 13, label: Text('Gündüz')),
+                ButtonSegment(value: 19, label: Text('Akşam')),
+                ButtonSegment(value: 23, label: Text('Gece')),
+              ],
+              selected: {hour},
+              onSelectionChanged: (values) =>
+                  setState(() => hour = values.first),
+            ),
+          ),
+          if (wide) const SizedBox(height: 16),
           Row(
             children: [
               Text(
