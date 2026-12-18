@@ -1,4 +1,5 @@
 import '../../l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -6,6 +7,9 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'package:sensors_plus/sensors_plus.dart' show AccelerometerEvent;
+
+import 'device_tilt.dart';
 import 'celebration_painter.dart';
 import 'celebrations/celebration_registry.dart';
 import 'illustrated_artwork.dart';
@@ -15,7 +19,7 @@ import 'thermos_theme.dart';
 import 'wolf_artwork.dart';
 
 /// Animasyonlu termos: su seviyesi yumuşakça yükselir, yüzey hafifçe dalgalanır.
-/// Sensör kullanılmaz; su olaylarla çalkalanır ([SloshModel]):
+/// Telefonun eğimi dengeyi belirler, su olaylarla çalkalanır ([SloshModel]):
 /// - su eklenince (miktar büyüdükçe daha güçlü), silinince (daha hafif),
 /// - termosa dokununca sallanır; yatay sürükleyince su o yöne eğilir,
 ///   bırakınca sönümlenerek durulur,
@@ -30,6 +34,7 @@ class ThermosView extends StatefulWidget {
     required this.progress,
     required this.goalMl,
     this.totalMl,
+    this.motion = phoneMotion,
     this.celebrations = 0,
     this.shape = ThermosShape.chubby,
     this.theme = ThermosTheme.classic,
@@ -47,6 +52,7 @@ class ThermosView extends StatefulWidget {
   final bool animatedCelebrations;
 
   final double progress;
+  final Stream<AccelerometerEvent>? Function() motion;
   final int goalMl;
 
   /// Bugünün toplamı (ml). Değişimi çalkalanmanın gücünü belirler; verilmezse
@@ -70,7 +76,7 @@ class ThermosView extends StatefulWidget {
 }
 
 class _ThermosViewState extends State<ThermosView>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// "Animasyonları azalt" açıkken çalkalanma gücünün çarpanı.
   static const _reducedGain = 0.35;
 
@@ -80,6 +86,55 @@ class _ThermosViewState extends State<ThermosView>
   final _slosh = SloshModel();
   Duration _last = Duration.zero;
   double _time = 0;
+  double? _pourStart;
+  double _pourStrength = 0;
+  StreamSubscription<AccelerometerEvent>? _motion;
+  bool _visible = false;
+  bool _landscape = false;
+  bool _active = true;
+  double _filteredTilt = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    _active = state == null || state == AppLifecycleState.resumed;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _active = state == AppLifecycleState.resumed;
+    _syncMotion();
+  }
+
+  void _stopMotion() {
+    _motion?.cancel();
+    _motion = null;
+    _filteredTilt = 0;
+    _slosh.setGravity(0);
+  }
+
+  void _syncMotion() {
+    if (!_visible || !_active || _reduceMotion || widget.progress <= 0) {
+      _stopMotion();
+      return;
+    }
+    _motion ??= widget.motion()?.listen(
+      (sample) {
+        final target = surfaceTilt(
+          sample.x,
+          sample.y,
+          landscape: _landscape,
+        ).clamp(-SloshModel.maxTilt, SloshModel.maxTilt);
+        _filteredTilt += (target - _filteredTilt) * .35;
+        _slosh.setGravity(_filteredTilt.abs() < .006 ? 0 : _filteredTilt);
+      },
+      onError: (Object _) => _stopMotion(),
+      cancelOnError: true,
+    );
+  }
+
   late double _shown = widget.progress;
   bool _reduceMotion = false;
 
@@ -91,8 +146,12 @@ class _ThermosViewState extends State<ThermosView>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.of(context).disableAnimations;
+    _visible = TickerMode.valuesOf(context).enabled;
+    _landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    _syncMotion();
     _syncBlink();
     if (_reduceMotion) {
+      _pourStart = null;
       _shown = widget.progress;
       // Sürekli titreşim yok: ticker yalnız su hareket ederken çalışır.
       if (_slosh.isAtRest) _ticker.stop();
@@ -172,6 +231,8 @@ class _ThermosViewState extends State<ThermosView>
   @override
   void didUpdateWidget(ThermosView old) {
     super.didUpdateWidget(old);
+    if (old.motion != widget.motion) _stopMotion();
+    _syncMotion();
     _syncBlink();
     if (_reduceMotion) _shown = widget.progress;
     final now = widget.totalMl, before = old.totalMl;
@@ -181,8 +242,13 @@ class _ThermosViewState extends State<ThermosView>
     if (deltaMl > 0) {
       // Eklenen miktar büyüdükçe daha güçlü (250 ml ≈ 1, 1 L ≈ 2).
       final s = math.sqrt(deltaMl / 250).clamp(0.5, 2.2);
+      if (!_reduceMotion) {
+        _pourStart = _time;
+        _pourStrength = s;
+      }
       _push(tilt: 0.55 * s, wave: -45 * s);
     } else if (deltaMl < 0) {
+      _pourStart = null;
       _push(tilt: 0.35, wave: 22);
     }
     if (widget.celebrations > old.celebrations) {
@@ -231,6 +297,10 @@ class _ThermosViewState extends State<ThermosView>
         _shown = widget.progress; // sürekli yüzey titreşimi yok
       } else {
         _time += dt;
+        if (_pourStart != null &&
+            _time - _pourStart! >= ThermosPainter.pourDuration) {
+          _pourStart = null;
+        }
         _shown += (widget.progress - _shown) * math.min(1, dt * 3);
       }
       _slosh.step(dt); // durgunken hiçbir şey yapmaz
@@ -240,6 +310,8 @@ class _ThermosViewState extends State<ThermosView>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopMotion();
     _blinkTimer?.cancel();
     final held = _blinkId;
     _blinkId = null;
@@ -329,6 +401,8 @@ class _ThermosViewState extends State<ThermosView>
                 level: _shown,
                 goalMl: widget.goalMl,
                 time: _time,
+                pourAge: _pourStart == null ? null : _time - _pourStart!,
+                pourStrength: _pourStrength,
                 slosh: _slosh.agitation * 4,
                 tilt: _slosh.tilt,
                 wave: _slosh.wave,

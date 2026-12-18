@@ -14,6 +14,8 @@ import 'thermos_theme.dart';
 import 'wolf_artwork.dart';
 import 'illustrated_artwork.dart';
 
+part 'bottle_finish.dart';
+
 /// Taslaklardaki koordinat sistemi: 680x520 tuvalin arka plan kartı.
 const designRect = Rect.fromLTWH(120, 8, 440, 504);
 
@@ -27,13 +29,11 @@ class _Geometry {
     required this.neck,
     required this.base,
     required this.shadowRx,
-    required this.shineLeft,
-    required this.shadeRight,
     required this.halfWidth,
   });
 
   final String body;
-  final double top, bottom, markRight, labelX, shadowRx, shineLeft, shadeRight;
+  final double top, bottom, markRight, labelX, shadowRx;
 
   /// Gövdenin yarı genişliği (merkez x = 340); dalga biçimi buna göre ölçeklenir.
   final double halfWidth;
@@ -48,8 +48,6 @@ class _Geometry {
     neck: Rect.fromLTRB(306, 182, 374, 204),
     base: Rect.fromLTRB(274, 452, 406, 478),
     shadowRx: 72,
-    shineLeft: 284,
-    shadeRight: 394,
     halfWidth: 66,
   );
 
@@ -62,8 +60,6 @@ class _Geometry {
     neck: Rect.fromLTRB(290, 160, 390, 182),
     base: Rect.fromLTRB(290, 458, 390, 482),
     shadowRx: 66,
-    shineLeft: 298,
-    shadeRight: 382,
     halfWidth: 50,
   );
 }
@@ -81,6 +77,8 @@ class ThermosPainter extends CustomPainter {
     required this.time,
     required this.slosh,
     this.tilt = 0,
+    this.pourAge,
+    this.pourStrength = 1,
     this.wave = 0,
     this.happy = false,
     this.headLift = 1,
@@ -111,6 +109,11 @@ class ThermosPainter extends CustomPainter {
 
   /// Saniye cinsinden dalga zamanı.
   final double time;
+
+  /// Yalnız su eklenince çalışan kısa kabarcık ve sıçrama efekti.
+  static const pourDuration = 1.8;
+  final double? pourAge;
+  final double pourStrength;
 
   /// Yüzeydeki küçük dalgacıkların ek şiddeti (0 = sakin); çalkalanırken artar.
   final double slosh;
@@ -176,111 +179,20 @@ class ThermosPainter extends CustomPainter {
     final body = _p(geo.body);
     final fill = Paint()..style = PaintingStyle.fill;
 
-    // Gölge ve cam.
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: const Offset(340, 490),
-        width: geo.shadowRx * 2,
-        height: 22,
-      ),
-      fill..color = const Color(0x26000000),
-    );
-    canvas.drawPath(body, fill..color = theme.glass.withValues(alpha: 0.35));
-
-    // Su (gövdeye kırpılmış).
+    _contact(canvas, geo);
+    canvas.drawPath(body, fill..color = theme.glass.withValues(alpha: .22));
     canvas.save();
     canvas.clipPath(body);
-    if (level > 0) {
-      final lvl = geo.bottom - level.clamp(0.0, 1.0) * (geo.bottom - geo.top);
-      final amp = 2 + slosh * 0.8;
-      // Eğim ve duran dalga merkez etrafında simetrik olduğundan su hacmi
-      // korunur; gövdeye kırpıldığı için su hiçbir zaman camdan taşmaz.
-      final slope = math.tan(tilt.clamp(-0.5, 0.5));
-      final k = math.pi / geo.halfWidth;
-      double waveY(double x) {
-        final u = (x - 340).clamp(-geo.halfWidth, geo.halfWidth);
-        return lvl -
-            slope * u +
-            wave * math.cos(k * u) +
-            math.sin(x / 18 + time * 2.5) * amp +
-            (idleWave ? _idleWaveY(x, time) : 0);
-      }
-
-      final water = Path()..moveTo(220, waveY(220));
-      final surfTop = <Offset>[];
-      final deep = Path()..moveTo(220, 500);
-      for (double x = 220; x <= 460; x += 6) {
-        final y = waveY(x);
-        water.lineTo(x, y);
-        surfTop.add(Offset(x, y));
-        deep.lineTo(x, math.max(y, geo.bottom - 40));
-      }
-      water
-        ..lineTo(460, 500)
-        ..lineTo(220, 500)
-        ..close();
-      deep
-        ..lineTo(460, 500)
-        ..close();
-      final surf = Path()
-        ..addPolygon([
-          ...surfTop,
-          for (final o in surfTop.reversed)
-            Offset(o.dx, o.dy + 7 + math.sin(o.dx / 11 + time * 3.3) * 1.5),
-        ], true);
-      canvas.drawPath(water, fill..color = theme.water);
-      canvas.drawPath(
-        deep,
-        fill..color = theme.deepWater.withValues(alpha: 0.35),
-      );
-      canvas.drawPath(
-        surf,
-        fill..color = theme.waterSurface.withValues(alpha: 0.55),
-      );
-      if (lemonade > 0) {
-        // Limonata: alttan yukarı yükselen sarı su.
-        final top = 520 - (520 - (lvl - 16)) * lemonade.clamp(0.0, 1.0);
-        canvas.save();
-        canvas.clipPath(water);
-        canvas.drawRect(
-          Rect.fromLTRB(200, top, 480, 520),
-          fill..color = const Color(0xF2F3D13A),
-        );
-        canvas.drawRect(
-          Rect.fromLTRB(200, top, 480, top + 22),
-          fill..color = const Color(0x99FFF3A0),
-        );
-        canvas.restore();
-      }
-    }
-    // Cam parlaması ve gölgesi.
-    final h = geo.bottom - geo.top;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(geo.shineLeft, geo.top - 20, 10, h),
-        const Radius.circular(5),
-      ),
-      fill..color = const Color(0x8CFFFFFF),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(geo.shineLeft + 16, geo.top, 4, h * 0.8),
-        const Radius.circular(2),
-      ),
-      fill..color = const Color(0x59FFFFFF),
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(geo.shadeRight - 14, geo.top - 30, 22, h + 60),
-      fill..color = const Color(0x1A000000),
-    );
+    if (level > 0) _water(canvas, geo);
+    _glass(canvas, geo, body);
     canvas.restore();
 
     canvas.drawPath(
       body,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..color = theme.edge,
+        ..strokeWidth = 1.65
+        ..color = theme.edge.withValues(alpha: .84),
     );
 
     _bands(canvas, geo);
@@ -408,14 +320,42 @@ class ThermosPainter extends CustomPainter {
       canvas.drawRect(Rect.fromLTWH(x, n.top + 3, 4, n.height - 6), light);
     }
     final b = geo.base;
-    canvas.drawPath(
-      svgPath(
-        'M${b.left} ${b.top} H${b.right} V${b.bottom - 24} Q${b.right} ${b.bottom} ${b.right - 26} ${b.bottom} '
-        'H${b.left + 26} Q${b.left} ${b.bottom} ${b.left} ${b.bottom - 24} Z',
-      ),
-      band,
+    final base = _p(
+      'M${b.left} ${b.top} H${b.right} V${b.bottom - 24} Q${b.right} ${b.bottom} ${b.right - 26} ${b.bottom} '
+      'H${b.left + 26} Q${b.left} ${b.bottom} ${b.left} ${b.bottom - 24} Z',
     );
-    canvas.drawRect(Rect.fromLTWH(b.left, b.top, b.width, 5), light);
+    final dark = Color.lerp(theme.band, const Color(0xFF00152C), .53)!;
+    final metal = Paint()
+      ..shader = ui.Gradient.linear(
+        b.centerLeft,
+        b.centerRight,
+        [
+          dark,
+          theme.band,
+          Color.lerp(theme.band, theme.bandLight, .64)!,
+          theme.band,
+          dark,
+          theme.band,
+          dark,
+        ],
+        [0, .08, .19, .40, .81, .946, 1],
+      );
+    canvas.drawPath(base, metal);
+    canvas.drawRect(Rect.fromLTWH(b.left, b.top, b.width, 4), light);
+    canvas.drawRect(
+      Rect.fromLTWH(b.left, b.top, b.width, 1.3),
+      Paint()..color = const Color(0xAFFFFFFF),
+    );
+    canvas.drawPath(
+      base,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          b.topCenter,
+          b.bottomCenter,
+          const [Color(0x0AFFFFFF), Color(0x00FFFFFF), Color(0x55001220)],
+          [0, .55, 1],
+        ),
+    );
     if (shape == ThermosShape.slim) {
       canvas.drawPath(
         _p('M300 92 Q300 40 340 40 Q380 40 380 92'),
@@ -532,6 +472,8 @@ class ThermosPainter extends CustomPainter {
       old.decimalSeparator != decimalSeparator ||
       old.level != level ||
       old.time != time ||
+      old.pourAge != pourAge ||
+      old.pourStrength != pourStrength ||
       old.slosh != slosh ||
       old.tilt != tilt ||
       old.wave != wave ||

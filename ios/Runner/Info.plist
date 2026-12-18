@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSMotionUsageDescription</key>
+	<string>HydroSen uses device tilt to animate water in the bottle. Hareket verisi yalnızca termostaki suyu hareket ettirmek için cihazda kullanılır.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-/// Termostaki suyun çalkalanması: sensörsüz, olaylarla sürülen iki sönümlü yay.
+/// Termostaki suyun çalkalanması: yerçekimi ve dokunmayla sürülen iki sönümlü yay.
 ///
 /// - [tilt]: yüzeyin eğim açısı (radyan). Pozitif: sağ taraf yüksek.
 /// - [wave]: ortası inip kalkan duran dalganın genliği (tasarım birimi).
@@ -39,6 +39,13 @@ class SloshModel {
   double waveVelocity = 0;
 
   double? _anchor;
+  double _gravity = 0;
+
+  /// Sürükleme sırasında da yeni dengeyi takip et. Parmağı kaldırınca
+  /// su sıfıra değil, telefonun o anki eğimine döner.
+  void setGravity(double angle) {
+    _gravity = angle.isFinite ? _clamp(angle, maxTilt) : 0;
+  }
 
   /// Sürükleme sürüyor mu?
   bool get isHeld => _anchor != null;
@@ -46,14 +53,14 @@ class SloshModel {
   /// Su durgun mu (tutulmuyor ve tüm hareket eşiklerin altında)?
   bool get isAtRest =>
       !isHeld &&
-      tilt.abs() < _restTilt &&
+      (tilt - _gravity).abs() < _restTilt &&
       tiltVelocity.abs() < _restTiltVelocity &&
       wave.abs() < _restWave &&
       waveVelocity.abs() < _restWaveVelocity;
 
   /// Yüzeydeki küçük dalgacıkları büyütmek için 0..1 arası çalkantı ölçüsü.
   double get agitation =>
-      math.min(1.0, tilt.abs() / maxTilt + wave.abs() / maxWave);
+      math.min(1.0, (tilt - _gravity).abs() / maxTilt + wave.abs() / maxWave);
 
   /// Ani bir itki: hızlara eklenir (sınırlı).
   void impulse({double tiltVelocity = 0, double waveVelocity = 0}) {
@@ -82,7 +89,7 @@ class SloshModel {
 
   /// Her şeyi durgun hâle getirir.
   void reset() {
-    tilt = tiltVelocity = wave = waveVelocity = 0;
+    _gravity = tilt = tiltVelocity = wave = waveVelocity = 0;
     _anchor = null;
   }
 
@@ -93,8 +100,8 @@ class SloshModel {
     while (left > 0) {
       final h = math.min(left, 1 / 240);
       left -= h;
-      final anchor = _anchor ?? 0;
-      final zt = isHeld ? holdDamping : tiltDamping;
+      final anchor = _anchor ?? _gravity;
+      final zt = isHeld ? holdDamping : (_gravity != 0 ? 0.48 : tiltDamping);
       tiltVelocity +=
           (-tiltOmega * tiltOmega * (tilt - anchor) -
               2 * zt * tiltOmega * tiltVelocity) *
@@ -115,7 +122,10 @@ class SloshModel {
         if (wave * waveVelocity > 0) waveVelocity = -waveVelocity * 0.3;
       }
     }
-    if (isAtRest) reset();
+    if (isAtRest) {
+      tilt = _gravity;
+      tiltVelocity = wave = waveVelocity = 0;
+    }
   }
 
   static double _clamp(double v, double limit) => v.clamp(-limit, limit);
