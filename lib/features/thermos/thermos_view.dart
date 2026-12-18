@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'package:sensors_plus/sensors_plus.dart' show AccelerometerEvent;
 
+import 'character_reaction.dart';
 import 'device_tilt.dart';
 import 'celebration_painter.dart';
 import 'celebrations/celebration_registry.dart';
@@ -87,6 +88,25 @@ class _ThermosViewState extends State<ThermosView>
   final _slosh = SloshModel();
   Duration _last = Duration.zero;
   double _time = 0;
+  double? _tapStart;
+  double? _sipStart;
+  double _tapSide = 1;
+
+  CharacterReaction _reaction() {
+    double? phase(double? start, double duration) {
+      if (start == null) return null;
+      final t = (_time - start) / duration;
+      return t >= 1 ? null : t;
+    }
+
+    return CharacterReaction(
+      tap: phase(_tapStart, .84),
+      sip: phase(_sipStart, 1.1),
+      lean: _slosh.tilt,
+      side: _tapSide,
+    );
+  }
+
   double? _pourStart;
   double _pourStrength = 0;
   StreamSubscription<AccelerometerEvent>? _motion;
@@ -152,6 +172,7 @@ class _ThermosViewState extends State<ThermosView>
     _syncMotion();
     _syncBlink();
     if (_reduceMotion) {
+      _tapStart = _sipStart = null;
       _pourStart = null;
       _shown = widget.progress;
       // Sürekli titreşim yok: ticker yalnız su hareket ederken çalışır.
@@ -240,10 +261,17 @@ class _ThermosViewState extends State<ThermosView>
     final deltaMl = now != null && before != null
         ? now - before
         : ((widget.progress - old.progress) * widget.goalMl).round();
+    if (widget.theme != old.theme || widget.happy || deltaMl < 0) {
+      _tapStart = _sipStart = null;
+    }
     if (deltaMl > 0) {
       // Eklenen miktar büyüdükçe daha güçlü (250 ml ≈ 1, 1 L ≈ 2).
       final s = math.sqrt(deltaMl / 250).clamp(0.5, 2.2);
       if (!_reduceMotion) {
+        if (!widget.happy) {
+          _sipStart = _time;
+          _tapStart = null;
+        }
         _pourStart = _time;
         _pourStrength = s;
       }
@@ -265,7 +293,14 @@ class _ThermosViewState extends State<ThermosView>
     _wake();
   }
 
-  void _onTap() => _push(tilt: 0.8, wave: 30);
+  void _onTap() {
+    if (!_reduceMotion) {
+      _tapStart = _time;
+      _tapSide = -_tapSide;
+      _sipStart = null;
+    }
+    _push(tilt: 0.8, wave: 30);
+  }
 
   void _onDragStart(DragStartDetails _) {
     _dragDx = 0;
@@ -390,8 +425,12 @@ class _ThermosViewState extends State<ThermosView>
                 if (lp != null) sway = 0.07 * math.sin(lp * 2 * math.pi);
               }
             }
+            final reaction = _reduceMotion || ct != null
+                ? CharacterReaction.still
+                : _reaction();
             return CustomPaint(
               painter: ThermosPainter(
+                reaction: reaction,
                 lemonade: lemonade,
                 umbrellaOn: umbrella,
                 umbrellaSway: sway,
@@ -417,7 +456,7 @@ class _ThermosViewState extends State<ThermosView>
                     ? 0.15
                     : IllustratedArtwork.midLuma[widget.theme.id],
                 capPose: posePainter == null
-                    ? CapPose.identity
+                    ? reaction.pose(widget.theme.id)
                     : resolveCapPose(posePainter),
               ),
             );

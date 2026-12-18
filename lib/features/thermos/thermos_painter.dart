@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 
 import 'art.dart';
 import 'condensation.dart';
+import 'character_reaction.dart';
 import 'celebrations/celebration_context.dart';
 import 'celebrations/fx_sprites.dart';
 import 'svg_path.dart';
@@ -78,6 +79,7 @@ class ThermosPainter extends CustomPainter {
     required this.time,
     required this.slosh,
     this.tilt = 0,
+    this.reaction = CharacterReaction.still,
     this.pourAge,
     this.pourStrength = 1,
     this.wave = 0,
@@ -113,6 +115,7 @@ class ThermosPainter extends CustomPainter {
 
   /// Yalnız su eklenince çalışan kısa kabarcık ve sıçrama efekti.
   static const pourDuration = 1.8;
+  final CharacterReaction reaction;
   final double? pourAge;
   final double pourStrength;
 
@@ -239,7 +242,9 @@ class ThermosPainter extends CustomPainter {
       canvas.save();
       canvas.clipRect(head);
       canvas.saveLayer(head, Paint());
-      final lift = happy ? headLift.clamp(0.0, 1.0) : 0.0;
+      final lift = happy
+          ? headLift.clamp(0.0, 1.0)
+          : math.sin(math.pi * (reaction.sip ?? 0));
       final head0 =
           (blink ? BlinkArtwork.imageFor(theme.id) : null) ?? artwork.normal;
       draw(head0, 1 - lift);
@@ -254,19 +259,20 @@ class ThermosPainter extends CustomPainter {
         canvas.scale(chubbyCapScale);
         canvas.translate(-340, -208);
       }
-      final image = happy
+      final smile = happy || reaction.smiling;
+      final image = smile
           ? illustrated.happy
           : (blink ? BlinkArtwork.imageFor(theme.id) : null) ??
                 illustrated.normal;
       final rect = IllustratedArtwork.capDestinationRect(
         shape,
         id: theme.id,
-        happy: happy,
+        happy: smile,
         image: image,
       );
       canvas.drawImageRect(
         image,
-        IllustratedArtwork.capSourceRect(theme.id, image, happy: happy),
+        IllustratedArtwork.capSourceRect(theme.id, image, happy: smile),
         rect,
         Paint()..filterQuality = FilterQuality.medium,
       );
@@ -285,6 +291,7 @@ class ThermosPainter extends CustomPainter {
       cap(Art(canvas), happy);
     }
     if (posed) canvas.restore();
+    reaction.paint(canvas, shape == ThermosShape.chubby ? 208 : 178);
     canvas.restore();
   }
 
@@ -473,6 +480,7 @@ class ThermosPainter extends CustomPainter {
       old.decimalSeparator != decimalSeparator ||
       old.level != level ||
       old.time != time ||
+      old.reaction != reaction ||
       old.pourAge != pourAge ||
       old.pourStrength != pourStrength ||
       old.slosh != slosh ||
