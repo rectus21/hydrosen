@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'celebration_painter.dart';
 import 'scene_geometry.dart';
 import 'celebrations/panda_moment.dart';
+import 'celebrations/scene_motifs.dart';
 import 'thermos_theme.dart';
 
 /// Termosun üstüne yerleşen kutlama katmanı. [trigger] her değiştiğinde bir kez
@@ -307,8 +308,12 @@ class _Banner extends StatelessWidget {
         ),
       );
     }
-    const bg = Color(0xEBFFFFFF);
-    final ink = _contrast(theme.label, Colors.white) >= 4.5
+    final night = SceneLight.isNight(context);
+    final accent = sceneAccent(theme, night);
+    final bg = night ? const Color(0xf50d253b) : const Color(0xf7ffffff);
+    final ink = night
+        ? Colors.white
+        : _contrast(theme.label, Colors.white) >= 4.5
         ? theme.label
         : const Color(0xFF0B1F3A);
     return Semantics(
@@ -318,7 +323,7 @@ class _Banner extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: theme.edge, width: 2),
+          border: Border.all(color: night ? accent : theme.edge, width: 2),
           boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8)],
         ),
         child: Text(

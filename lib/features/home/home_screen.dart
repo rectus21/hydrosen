@@ -1,3 +1,4 @@
+import '../thermos/celebrations/scene_motifs.dart';
 import '../thermos/celebrations/panda_moment.dart';
 import '../../app/scene_light.dart';
 
@@ -315,12 +316,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: ValueListenableBuilder<double?>(
                 valueListenable: _intro,
                 builder: (context, t, _) {
-                  if (t == null || _selectedTab != 0 ||
-                      widget.settings.theme.id != 'panda') {
+                  if (t == null || _selectedTab != 0) {
                     return const SizedBox.shrink();
                   }
                   final still = MediaQuery.disableAnimationsOf(context) &&
                       !widget.settings.animatedCelebrations;
+                  final theme = widget.settings.theme;
+                  if (theme.id != 'panda') {
+                    return sceneLightWash(theme, still ? .5 : t, SceneLight.isNight(context));
+                  }
                   return PandaMoment.light(
                     still ? .5 : t,
                     night: SceneLight.isNight(context),
@@ -572,13 +576,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           // Kutlama her sekmenin ve alt çubuğun üstünde, dokunuşu engellemeden.
           Positioned.fill(
-            child: ListenableBuilder(
-              listenable: widget.settings,
-              builder: (context, _) => BadgePopupHost(
-                controller: _controller,
-                intro: widget.settings.theme.id == 'panda' ? _intro : null,
-              ),
-            ),
+            child: BadgePopupHost(controller: _controller, intro: _intro),
           ),
         ],
       ),

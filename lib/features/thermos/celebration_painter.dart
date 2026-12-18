@@ -1,3 +1,4 @@
+import 'celebrations/scene_motifs.dart';
 import '../../l10n/l10n.dart';
 import 'dart:math' as math;
 
@@ -182,6 +183,7 @@ class CelebrationPainter extends CustomPainter {
         RRect.fromRectAndRadius(designRect, const Radius.circular(24)),
       );
     }
+    if (!looping) SceneMotifs(canvas, theme, t, night).draw();
     final signature =
         (looping ? signatureLoops[theme.id] : null) ??
         signatureCelebrations[theme.id];

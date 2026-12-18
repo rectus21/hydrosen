@@ -6,6 +6,9 @@ import 'package:hydrosen/app/app.dart';
 import 'package:hydrosen/app/scene_light.dart';
 import 'package:hydrosen/app/font_setup.dart';
 import 'package:hydrosen/data/settings_repository.dart';
+import 'package:hydrosen/data/streak_repository.dart';
+import 'package:hydrosen/domain/streak.dart';
+import 'package:hydrosen/domain/badges.dart';
 import 'package:hydrosen/data/water_repository.dart';
 import 'package:hydrosen/domain/app_language.dart';
 import 'package:hydrosen/domain/app_settings.dart';
@@ -44,10 +47,21 @@ class Preview extends StatefulWidget {
 
 class _PreviewState extends State<Preview> {
   double angle = 0;
-  double hour = Uri.base.queryParameters['panda'] == '2' ? 23 : 13;
+  double hour =
+      Uri.base.queryParameters['panda'] == '2' ||
+          Uri.base.queryParameters['night'] == '1'
+      ? 23
+      : 13;
+  ThermosTheme character = ThermosTheme.byId(
+    Uri.base.queryParameters['theme'] ?? 'panda',
+  );
   bool? motion;
   late final badges = BadgeArt.load();
-  final bool pandaDemo = const {'1','2'}.contains(Uri.base.queryParameters['panda']);
+  final bool goalDemo =
+      Uri.base.queryParameters.containsKey('theme') ||
+      const {'1', '2'}.contains(Uri.base.queryParameters['panda']);
+  final themes = [...ThermosTheme.all]
+    ..sort((a, b) => a.name.compareTo(b.name));
   late Widget app = sampleApp();
 
   Stream<AccelerometerEvent> samples() =>
@@ -61,18 +75,32 @@ class _PreviewState extends State<Preview> {
         );
       });
 
+  InMemoryStreakRepository _demoStreak() {
+    final today = dayOf(DateTime.now());
+    return InMemoryStreakRepository(
+      StreakData(
+        start: today,
+        through: prevDay(today),
+        badges: {Badges.firstEntryId: today},
+        celebrated: const {Badges.firstEntryId},
+      ),
+    );
+  }
+
   Widget sampleApp() => MotionSource(
     samples: samples,
     child: HydroSenApp(
       key: UniqueKey(),
       settingsRepository: InMemorySettingsRepository(
-        AppSettings(
-          theme: ThermosTheme.byId('panda'),
-          language: AppLanguage.tr,
-        ),
+        AppSettings(theme: character, language: AppLanguage.tr),
       ),
+      streakRepository: goalDemo ? _demoStreak() : null,
       repository: InMemoryWaterRepository([
-        WaterEntry(id: 1, amountMl: pandaDemo ? 1800 : 800, time: DateTime.now()),
+        WaterEntry(
+          id: 1,
+          amountMl: goalDemo ? 1800 : 800,
+          time: DateTime.now(),
+        ),
       ]),
       prepareTheme: (id) async {
         await Future.wait([
@@ -206,10 +234,35 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              pandaDemo ? 'Gündüz Bambu Molası, gece Ateşböcekleri. Saati seçip “İç” düğmesine dokun.' : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
+              goalDemo
+                  ? 'Karakteri ve saati seç, sonra “İç” düğmesine dokun. Her seçimde 1800 ml ile başlarsın.'
+                  : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
               style: TextStyle(color: white, height: 1.5, fontSize: 16),
             ),
             const SizedBox(height: 24),
+          ],
+          if (goalDemo) ...[
+            DropdownButtonFormField<ThermosTheme>(
+              initialValue: character,
+              isExpanded: true,
+              menuMaxHeight: 320,
+              dropdownColor: const Color(0xff173846),
+              decoration: const InputDecoration(
+                labelText: 'Karakter',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: [
+                for (final theme in themes)
+                  DropdownMenuItem(value: theme, child: Text(theme.name)),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                character = value;
+                reset();
+              },
+            ),
+            const SizedBox(height: 12),
           ],
           Center(
             child: SegmentedButton<double>(
@@ -220,8 +273,10 @@ class _PreviewState extends State<Preview> {
                 ButtonSegment(value: 23, label: Text('Gece')),
               ],
               selected: {hour},
-              onSelectionChanged: (values) =>
-                  setState(() => hour = values.first),
+              onSelectionChanged: (values) => setState(() {
+                hour = values.first;
+                if (goalDemo) app = sampleApp();
+              }),
             ),
           ),
           if (wide) const SizedBox(height: 16),
@@ -266,7 +321,11 @@ class _PreviewState extends State<Preview> {
             OutlinedButton.icon(
               onPressed: reset,
               icon: const Icon(Icons.restart_alt),
-              label: Text(pandaDemo ? '1800 ml ile yeniden başla' : '800 ml ile yeniden başla'),
+              label: Text(
+                goalDemo
+                    ? '1800 ml ile yeniden başla'
+                    : '800 ml ile yeniden başla',
+              ),
             ),
             const SizedBox(height: 12),
             const Text(
