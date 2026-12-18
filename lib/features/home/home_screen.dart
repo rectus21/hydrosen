@@ -17,6 +17,7 @@ import '../../domain/streak.dart';
 import '../settings/settings_controller.dart';
 import '../settings/settings_screen.dart';
 import '../thermos/celebration_overlay.dart';
+import '../thermos/device_tilt.dart';
 import '../thermos/illustrated_artwork.dart';
 import '../thermos/thermos_painter.dart' show designRect;
 import '../thermos/thermos_theme.dart';
@@ -1087,6 +1088,11 @@ class _ThermosSectionState extends State<_ThermosSection> {
       children: [
         ThermosView(
           key: widget.thermosKey,
+          motion:
+              context
+                  .dependOnInheritedWidgetOfExactType<MotionSource>()
+                  ?.samples ??
+              phoneMotion,
           progress: controller.progress,
           goalMl: controller.goalMl,
           totalMl: controller.totalMl,

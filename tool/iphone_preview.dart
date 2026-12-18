@@ -1,0 +1,306 @@
+// flutter run -d chrome -t tool/iphone_preview.dart
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:hydrosen/app/app.dart';
+import 'package:hydrosen/app/font_setup.dart';
+import 'package:hydrosen/data/settings_repository.dart';
+import 'package:hydrosen/data/water_repository.dart';
+import 'package:hydrosen/domain/app_language.dart';
+import 'package:hydrosen/domain/app_settings.dart';
+import 'package:hydrosen/domain/water_entry.dart';
+import 'package:hydrosen/features/badges/badge_medallion.dart';
+import 'package:hydrosen/features/thermos/celebrations/fx_sprites.dart';
+import 'package:hydrosen/features/thermos/device_tilt.dart';
+import 'package:hydrosen/features/thermos/illustrated_artwork.dart';
+import 'package:hydrosen/features/thermos/thermos_theme.dart';
+import 'package:hydrosen/features/thermos/wolf_artwork.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  setUpBundledFonts();
+  runApp(
+    MaterialApp(
+      title: 'HydroSen • iPhone önizlemesi',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark().copyWith(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.cyan,
+          brightness: Brightness.dark,
+        ),
+      ),
+      home: const Preview(),
+    ),
+  );
+}
+
+class Preview extends StatefulWidget {
+  const Preview({super.key});
+  @override
+  State<Preview> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<Preview> {
+  double angle = 0;
+  bool? motion;
+  late final badges = BadgeArt.load();
+  late Widget app = sampleApp();
+
+  Stream<AccelerometerEvent> samples() =>
+      Stream.periodic(const Duration(milliseconds: 50), (_) {
+        final a = angle * math.pi / 180;
+        return AccelerometerEvent(
+          -9.81 * math.sin(a),
+          9.81 * math.cos(a),
+          0,
+          DateTime.now(),
+        );
+      });
+
+  Widget sampleApp() => MotionSource(
+    samples: samples,
+    child: HydroSenApp(
+      key: UniqueKey(),
+      settingsRepository: InMemorySettingsRepository(
+        AppSettings(
+          theme: ThermosTheme.byId('panda'),
+          language: AppLanguage.tr,
+        ),
+      ),
+      repository: InMemoryWaterRepository([
+        WaterEntry(id: 1, amountMl: 800, time: DateTime.now()),
+      ]),
+      prepareTheme: (id) async {
+        await Future.wait([
+          badges,
+          if (id == 'kurt')
+            WolfArtwork.load()
+          else
+            IllustratedArtwork.loadTheme(id),
+          FxSprites.loadTheme(id),
+        ]);
+      },
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final enabled = motion ?? !media.disableAnimations;
+    final wide = media.size.width >= 760;
+    const safe = EdgeInsets.only(top: 59, bottom: 34);
+    const white = Color(0xFFE5F7FF);
+    final phone = FittedBox(
+      fit: BoxFit.contain,
+      child: Container(
+        width: 417,
+        height: 876,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.black,
+          border: Border.all(color: const Color(0xff91aab9), width: 2),
+          borderRadius: BorderRadius.circular(63),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(53),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              MediaQuery(
+                data: media.copyWith(
+                  size: const Size(393, 852),
+                  padding: safe,
+                  viewPadding: safe,
+                  disableAnimations: !enabled,
+                ),
+                child: app,
+              ),
+              Positioned(
+                top: 11,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      const SizedBox(
+                        width: 72,
+                        child: Center(
+                          child: Text(
+                            '9:41',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              shadows: [Shadow(blurRadius: 6)],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 122,
+                        height: 37,
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                      const SizedBox(
+                        width: 72,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Icon(Icons.signal_cellular_alt, size: 19),
+                            Icon(Icons.wifi, size: 18),
+                            RotatedBox(
+                              quarterTurns: 1,
+                              child: Icon(Icons.battery_full, size: 21),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 9,
+                left: 130,
+                right: 130,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final panel = SizedBox(
+      width: wide ? 286 : 380,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (wide) ...[
+            const Text(
+              'HydroSen',
+              style: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.bold,
+                color: white,
+              ),
+            ),
+            const Text(
+              'iPhone 15  ·  393 × 852  ·  Web',
+              style: TextStyle(color: Color(0xff89d9ef)),
+            ),
+            const SizedBox(height: 28),
+            const Text(
+              'Panda’ya dokun, termosu sürükle veya İç düğmesiyle su ekle.',
+              style: TextStyle(color: white, height: 1.5, fontSize: 16),
+            ),
+            const SizedBox(height: 24),
+          ],
+          Row(
+            children: [
+              Text(
+                'Eğim  ${angle.round()}°',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: white,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => setState(() => angle = 0),
+                child: const Text('Düz tut'),
+              ),
+              if (!wide)
+                IconButton(
+                  tooltip: 'Başa dön',
+                  onPressed: reset,
+                  icon: const Icon(Icons.restart_alt),
+                ),
+              if (!wide) Switch(value: enabled, onChanged: toggle),
+            ],
+          ),
+          Slider(
+            min: -16,
+            max: 16,
+            divisions: 32,
+            value: angle,
+            onChanged: enabled ? (v) => setState(() => angle = v) : null,
+          ),
+          if (wide) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Hareketler'),
+              value: enabled,
+              onChanged: toggle,
+            ),
+            const Divider(height: 36),
+            OutlinedButton.icon(
+              onPressed: reset,
+              icon: const Icon(Icons.restart_alt),
+              label: const Text('800 ml ile yeniden başla'),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Deneme kayıtları sayfa yenilenince silinir.',
+              style: TextStyle(color: Color(0xff9ebbc9), fontSize: 13),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(-.35, -.3),
+            radius: 1,
+            colors: [Color(0xff1d4353), Color(0xff081521)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(wide ? 24 : 6),
+              child: wide
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(child: phone),
+                        const SizedBox(width: 52),
+                        SingleChildScrollView(child: panel),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        Expanded(child: phone),
+                        panel,
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void reset() => setState(() {
+    angle = 0;
+    app = sampleApp();
+  });
+  void toggle(bool value) => setState(() {
+    motion = value;
+    angle = 0;
+  });
+}

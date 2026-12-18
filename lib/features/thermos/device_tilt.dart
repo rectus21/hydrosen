@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/widgets.dart' show InheritedWidget;
 import 'package:sensors_plus/sensors_plus.dart';
 
 /// Yerçekimi ekran düzlemine izdüşürülür. Ekran yataya yaklaştığında
@@ -20,4 +21,13 @@ Stream<AccelerometerEvent>? phoneMotion() {
   return accelerometerEventStream(
     samplingPeriod: const Duration(milliseconds: 50),
   );
+}
+
+/// Önizleme veya testte gerçek sensörün yerine örnek veri sağlayabilir.
+class MotionSource extends InheritedWidget {
+  const MotionSource({super.key, required this.samples, required super.child});
+  final Stream<AccelerometerEvent>? Function() samples;
+  @override
+  bool updateShouldNotify(MotionSource oldWidget) =>
+      samples != oldWidget.samples;
 }
