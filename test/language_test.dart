@@ -131,10 +131,11 @@ void main() {
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('language-tile')),
+        find.byKey(const ValueKey('language-tile')).hitTestable(),
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('language-tile')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('language-en')));

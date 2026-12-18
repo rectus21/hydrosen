@@ -320,12 +320,17 @@ void main() {
       prepare(tester);
       await pumpApp(tester);
 
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Özel miktar'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('container-chip-2')));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('custom-amount-input')))
+            .controller!
+            .text,
         '300',
       );
       await tester.tap(find.byKey(const ValueKey('drink-chip-cay')));

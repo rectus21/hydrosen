@@ -4,6 +4,7 @@ import 'package:hydrosen/app/app.dart';
 import 'package:hydrosen/data/settings_repository.dart';
 import 'package:hydrosen/data/water_repository.dart';
 import 'package:hydrosen/domain/app_settings.dart';
+import 'package:hydrosen/domain/water_entry.dart';
 import 'package:hydrosen/features/home/resin_button.dart';
 import 'package:hydrosen/features/thermos/celebration_overlay.dart';
 import 'package:hydrosen/features/thermos/celebration_painter.dart';
@@ -31,6 +32,37 @@ int totalMlOf(WidgetTester tester) =>
 
 void main() {
   quickGlassTests();
+  testWidgets('telefonda büyük panda ve kutlama panele taşmaz', (tester) async {
+    prepare(tester);
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+    await tester.pumpWidget(
+      HydroSenApp(
+        repository: InMemoryWaterRepository([
+          WaterEntry(id: 1, amountMl: 1800, time: DateTime.now()),
+        ]),
+        settingsRepository: InMemorySettingsRepository(
+          AppSettings(theme: ThermosTheme.byId('panda')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final panel = tester.getRect(
+      find.byKey(const ValueKey('daily-control-card')),
+    );
+    final canvas = tester.getRect(find.byType(ThermosView));
+    // Ressamın 504 birimlik tuvalinde taban 470. birimde biter.
+    expect(canvas.top + canvas.height * 470 / 504, lessThan(panel.top));
+    await tester.tap(quickAddOne);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
+    final banner = tester.getRect(find.text(CelebrationOverlay.message));
+    expect(banner.bottom, lessThan(panel.top));
+    expect(banner.left, greaterThanOrEqualTo(0));
+    expect(banner.right, lessThanOrEqualTo(393));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('ana ekran: ekleme ve silme toplamı günceller', (tester) async {
     prepare(tester);
     await tester.pumpWidget(
@@ -68,32 +100,48 @@ void main() {
     await tester.pumpAndSettle();
 
     // Geçersiz giriş: pencere açık kalır, uyarı görünür.
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Özel miktar'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'abc');
+    await tester.enterText(
+      find.byKey(const ValueKey('custom-amount-input')),
+      'abc',
+    );
     await tester.tap(find.text('Ekle'));
     await tester.pumpAndSettle();
     expect(find.text('1–5000 arasında bir sayı gir'), findsOneWidget);
 
     // Geçerli giriş: pencere kapanır, toplam güncellenir.
-    await tester.enterText(find.byType(TextField), '200');
+    await tester.enterText(
+      find.byKey(const ValueKey('custom-amount-input')),
+      '200',
+    );
     await tester.tap(find.text('Ekle'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(totalMlOf(tester), 200);
 
     // Vazgeç: hiçbir şey eklenmez.
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Özel miktar'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '300');
+    await tester.enterText(
+      find.byKey(const ValueKey('custom-amount-input')),
+      '300',
+    );
     await tester.tap(find.text('Vazgeç'));
     await tester.pumpAndSettle();
-    expect(totalMlOf(tester), 200);
+    expect(find.byKey(const ValueKey('profile-custom-amount')), findsOneWidget);
 
     // Klavyeden Enter ile gönderme.
     await tester.tap(find.text('Özel miktar'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '100');
+    await tester.enterText(
+      find.byKey(const ValueKey('custom-amount-input')),
+      '100',
+    );
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(totalMlOf(tester), 300);
@@ -256,9 +304,14 @@ void main() {
       expect(message, findsNothing);
 
       // Özel miktarla tam hedefe.
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Özel miktar'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '1800');
+      await tester.enterText(
+        find.byKey(const ValueKey('custom-amount-input')),
+        '1800',
+      );
       await tester.tap(find.text('Ekle'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
@@ -341,9 +394,7 @@ void quickGlassTests() {
     );
   });
 
-  testWidgets('hızlı düğmeler: bilgi çubuğu çıkmaz', (
-    tester,
-  ) async {
+  testWidgets('hızlı düğmeler: bilgi çubuğu çıkmaz', (tester) async {
     await boot(tester);
     await tester.tap(add2);
     await tester.pump();

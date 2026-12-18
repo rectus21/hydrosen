@@ -21,6 +21,7 @@ class ProfileSection extends StatelessWidget {
     super.key,
     required this.settings,
     required this.onOpenSettings,
+    required this.onCustom,
     this.controller,
     this.backup,
     this.backupIo,
@@ -37,6 +38,7 @@ class ProfileSection extends StatelessWidget {
   /// Seri ve rozetler için; verilmezse "Rozetlerim" bölümü gösterilmez.
   final WaterController? controller;
   final VoidCallback onOpenSettings;
+  final VoidCallback onCustom;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -46,6 +48,14 @@ class ProfileSection extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           SceneTitle(context.l10n.profileTitle),
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            key: const ValueKey('profile-custom-amount'),
+            onPressed: onCustom,
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            label: Text(context.l10n.customAmount),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+          ),
           const SizedBox(height: 12),
           BottleNameCard(settings: settings),
           const SizedBox(height: 12),

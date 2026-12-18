@@ -66,7 +66,7 @@ void main() {
     expect(thermosSize.width, closeTo(328, 0.1));
     expect(thermosSize.height, closeTo(328 * 504 / 440, 0.1));
 
-    expect(find.text('Özel miktar'), findsOneWidget);
+    expect(find.text('Özel miktar'), findsNothing);
 
     final controls = tester.getRect(
       find.byKey(const ValueKey('daily-control-card')),

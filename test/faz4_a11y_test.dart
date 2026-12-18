@@ -129,7 +129,7 @@ void main() {
       expect(find.bySemanticsLabel('+1 bardak, 200 ml'), findsOneWidget);
       expect(find.bySemanticsLabel('+2 bardak, 400 ml'), findsOneWidget);
       expect(find.bySemanticsLabel('−1 bardak, 200 ml'), findsOneWidget);
-      expect(find.bySemanticsLabel('Özel miktar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Özel miktar'), findsNothing);
       expect(find.bySemanticsLabel(RegExp(r'^Seri: ')), findsOneWidget);
       h.dispose();
     });
@@ -247,8 +247,10 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('Günlük: Özel miktar penceresi', (tester) async {
+    testWidgets('Profil: Özel miktar penceresi', (tester) async {
       final h = await pumpApp(tester);
+      await tab(tester, 'Profil');
+      expect(find.bySemanticsLabel('Özel miktar'), findsOneWidget);
       await tester.tap(find.text('Özel miktar'));
       await tester.pumpAndSettle();
       expect(find.text('Özel miktar (ml)'), findsOneWidget);

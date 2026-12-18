@@ -410,7 +410,7 @@ void _faz1Tests() {
     await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
     await tester.pumpAndSettle();
     await snap(tester, shot, 'liste_cay');
-    await tester.tap(find.text('Günlük'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Özel miktar'));
     await tester.pumpAndSettle();

@@ -244,8 +244,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (context) =>
           CustomAmountDialog(containers: widget.settings.containers),
     );
-    if (value == null) return;
-    _controller.add(value.amountMl, drink: value.drink);
+    if (!mounted || value == null) return;
+    // Önce günlük ekranı kurulsun. Böylece termos artışı ve hedefe
+    // geçişi görür; kutlama profil sekmesinde kaybolmaz.
+    setState(() => _selectedTab = 0);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) await _controller.add(value.amountMl, drink: value.drink);
   }
 
   void _addGlasses(int n) {
@@ -335,37 +339,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 listenable: widget.settings,
                 builder: (context, _) {
                   final fg = _barForeground(context);
+                  final iconOnly = _selectedTab == 0 &&
+                      MediaQuery.sizeOf(context).width < 600;
                   return DecoratedBox(
                     decoration: _glass(fg, 24),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(11, 6, 15, 6),
+                      padding: iconOnly
+                          ? const EdgeInsets.all(8)
+                          : const EdgeInsets.fromLTRB(11, 6, 15, 6),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
                             Icons.water_drop_rounded,
+                            semanticLabel: iconOnly ? 'HydroSen' : null,
                             size: 21,
                             color: fg == Colors.white
                                 ? Theme.of(context).colorScheme.primary
                                 : const Color(0xFF0678AD),
                           ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'HydroSen',
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(
-                                      fontSize: 20,
-                                      height: 1.22,
-                                      letterSpacing: -0.65,
-                                      fontWeight: FontWeight.w900,
-                                      color: fg,
-                                    ),
+                          if (!iconOnly) ...[
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'HydroSen',
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(
+                                        fontSize: 20,
+                                        height: 1.22,
+                                        letterSpacing: -0.65,
+                                        fontWeight: FontWeight.w900,
+                                        color: fg,
+                                      ),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
@@ -400,6 +411,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
             ),
             body: Stack(
+              clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
                   child: SafeArea(
@@ -431,6 +443,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             )
                           : _selectedTab == 4
                           ? ProfileSection(
+                              onCustom: _addCustom,
                               settings: widget.settings,
                               controller: _controller,
                               onOpenSettings: _openSettings,
@@ -444,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                                 child: LayoutBuilder(
                                   builder: (context, viewport) => ListView(
+                                    clipBehavior: Clip.none,
                                     controller: _scroll,
                                     padding: const EdgeInsets.all(16),
                                     children: [
@@ -517,7 +531,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             onRemove: _controller.totalMl > 0
                                 ? _removeGlass
                                 : null,
-                            onCustom: _addCustom,
                           ),
                         ),
                       ),
@@ -566,7 +579,6 @@ class _DailyControlCard extends StatelessWidget {
     required this.streak,
     required this.onAdd,
     required this.onRemove,
-    required this.onCustom,
   });
 
   final StreakStatus streak;
@@ -576,7 +588,6 @@ class _DailyControlCard extends StatelessWidget {
   final int glassMl;
   final void Function(int glasses) onAdd;
   final VoidCallback? onRemove;
-  final VoidCallback onCustom;
 
   @override
   Widget build(BuildContext context) {
@@ -719,56 +730,6 @@ class _DailyControlCard extends StatelessWidget {
             onRemove: onRemove,
           ),
           const SizedBox(height: 10),
-          Divider(
-            height: 1,
-            thickness: 1,
-            indent: 6,
-            endIndent: 6,
-            color: fg.withValues(alpha: .12),
-          ),
-          Semantics(
-            label: l.customAmount,
-            excludeSemantics: true,
-            button: true,
-            onTap: onCustom,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: onCustom,
-                child: SizedBox(
-                  height: 48,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.tune_rounded, size: 19, color: accent),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            l.customAmount,
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(
-                                  color: accent,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: accent,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -953,6 +914,7 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
+              key: const ValueKey('custom-amount-input'),
               controller: _text,
               autofocus: true,
               keyboardType: TextInputType.number,
@@ -1052,10 +1014,16 @@ class _ThermosSectionState extends State<_ThermosSection> {
           baseHeight * 1.16,
         );
         final fit = baseHeight == 0 ? 1.0 : height / baseHeight;
-        // Kulaklar ve boynuzlar damla kapağından yukarı taşar.
+        // Alt satırdan kazanılan alanı kullan. Uzun kulaklar ve ince
+        // gövdenin daha yüksek kapağı için üstte hareket payı bırak.
         final compactCap = widget.theme == ThermosTheme.classic;
-        final capScale = compactCap ? .89 : .84;
-        final drop = compactCap ? -.11 : -.07;
+        final capScale = switch (widget.theme.id) {
+          'klasik' => .96,
+          'panda' when shape == ThermosShape.chubby => 1.028,
+          'tavsan' || 'geyik' || 'fil' || 'kardanadam' => .81,
+          _ => shape == ThermosShape.slim ? .82 : .86,
+        };
+        final drop = capScale > 1 ? -.103 : compactCap ? -.06 : -.04;
         return SizedBox(
           height: height,
           child: OverflowBox(

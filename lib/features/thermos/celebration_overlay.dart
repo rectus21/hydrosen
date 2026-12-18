@@ -216,7 +216,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                 ),
               ),
               Align(
-                alignment: const Alignment(0, 0.82),
+                alignment: const Alignment(0, 0.65),
                 child: Opacity(
                   opacity: reduceMotion ? 1 : _bannerOpacity(t),
                   child: Transform.scale(

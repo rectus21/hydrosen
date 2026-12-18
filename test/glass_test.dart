@@ -176,7 +176,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('500 ml'), findsOneWidget);
         await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         expect(
           find.descendant(of: quickAddOne, matching: find.text('500 ml')),
@@ -250,9 +250,14 @@ void main() {
       expect(totalMlOf(tester), 1800);
 
       // Özel 200 ml: 7. bardak 2/3 dolu, "6,6 / 7" gösterilir.
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Özel miktar'));
       await _flush(tester);
-      await tester.enterText(find.byType(TextField), '200');
+      await tester.enterText(
+        find.byKey(const ValueKey('custom-amount-input')),
+        '200',
+      );
       await tester.tap(find.text('Ekle'));
       await _flush(tester);
       expect(totalMlOf(tester), 2000);
@@ -288,7 +293,7 @@ void main() {
       await openApp(tester, settings: settings);
       expect(quickAddOne, findsOneWidget);
       expect(quickRemoveOne, findsOneWidget);
-      expect(find.text('Özel miktar'), findsOneWidget);
+      expect(find.text('Özel miktar'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
