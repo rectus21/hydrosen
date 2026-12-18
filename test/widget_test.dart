@@ -57,14 +57,14 @@ void main() {
     expect(canvas.top + canvas.height * 470 / 504, lessThan(panel.top));
     await tester.tap(quickAddOne);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pump(const Duration(milliseconds: 1850));
     final banner = tester.getRect(find.text(CelebrationOverlay.message));
     expect(banner.bottom, lessThan(panel.top));
     expect(banner.left, greaterThanOrEqualTo(0));
     expect(banner.right, lessThanOrEqualTo(393));
     final badge = find.byKey(const ValueKey('new-badge-popup'));
     expect(badge, findsNothing);
-    await tester.pump(const Duration(milliseconds: 2100));
+    await tester.pump(const Duration(milliseconds: 1900));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text(CelebrationOverlay.message), findsNothing);
     expect(badge, findsOneWidget);

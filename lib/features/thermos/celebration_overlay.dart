@@ -1,9 +1,11 @@
 import '../../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'celebration_painter.dart';
 import 'scene_geometry.dart';
+import 'celebrations/panda_moment.dart';
 import 'thermos_theme.dart';
 
 /// Termosun üstüne yerleşen kutlama katmanı. [trigger] her değiştiğinde bir kez
@@ -43,9 +45,13 @@ class CelebrationOverlay extends StatefulWidget {
   /// Verilmezse temaya göre (Okyanus 4 sn, diğerleri 2,6 sn).
   final Duration? duration;
 
-  static Duration durationFor(ThermosTheme theme) => Duration(
-    milliseconds: theme.id == 'okyanus' || theme.id == 'limon' ? 4000 : 2600,
-  );
+  static Duration durationFor(ThermosTheme theme) => theme.id == 'panda'
+      ? PandaMoment.duration
+      : Duration(
+          milliseconds: theme.id == 'okyanus' || theme.id == 'limon'
+              ? 4000
+              : 2600,
+        );
 
   /// Verilirse kutlama süresince t (0..1), bitince null yazılır; ThermosView'ın
   /// celebrationT'si ile paylaşılarak kapak hareketi senkronlanır.
@@ -199,6 +205,9 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
             );
           }
           final t = _c.value;
+          final reveal = widget.theme.id == 'panda'
+              ? ((t - .27) / .73).clamp(0.0, 1.0)
+              : t;
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -218,12 +227,17 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
               Align(
                 alignment: const Alignment(0, 0.65),
                 child: Opacity(
-                  opacity: reduceMotion ? 1 : _bannerOpacity(t),
+                  opacity: reduceMotion ? 1 : _bannerOpacity(reveal),
                   child: Transform.scale(
-                    scale: reduceMotion ? 1 : _bannerScale(t),
+                    scale: reduceMotion
+                        ? 1
+                        : widget.theme.id == 'panda'
+                        ? _bannerScale(reveal).clamp(.7, 1.035)
+                        : _bannerScale(reveal),
                     child: _Banner(
                       theme: widget.theme,
-                      text: widget.bannerText ?? context.l10n.celebrationDefault,
+                      text:
+                          widget.bannerText ?? context.l10n.celebrationDefault,
                     ),
                   ),
                 ),
@@ -260,27 +274,76 @@ class _Banner extends StatelessWidget {
       return Semantics(
         liveRegion: true,
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 280),
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+          constraints: const BoxConstraints(maxWidth: 270),
+          padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xff185647), Color(0xff052c32)],
+              colors: [
+                Color(0xffd98510),
+                Color(0xfffff7bd),
+                Color(0xffffb71b),
+                Color(0xfffffbe0),
+                Color(0xffdc8712),
+              ],
             ),
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: const Color(0xffffe29b), width: 1.5),
+            borderRadius: BorderRadius.circular(26),
             boxShadow: const [
-              BoxShadow(color: Color(0x66042122), blurRadius: 14, offset: Offset(0, 5)),
+              BoxShadow(color: Color(0x99ffcd54), blurRadius: 20),
+              BoxShadow(
+                color: Color(0x77042122),
+                blurRadius: 10,
+                offset: Offset(0, 6),
+              ),
             ],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.auto_awesome_rounded, color: Color(0xffffdf84), size: 20),
-              const SizedBox(width: 8),
-              Flexible(child: Text(text, textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: const Color(0xfffff6d9), fontWeight: FontWeight.w800))),
-            ],
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xff12645c), Color(0xff042638)],
+              ),
+              borderRadius: BorderRadius.circular(23),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ExcludeSemantics(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.star_rounded,
+                          color: Color(0xffffd155),
+                          size: 19,
+                        ),
+                        Icon(
+                          Icons.star_rounded,
+                          color: Color(0xffffed91),
+                          size: 29,
+                        ),
+                        Icon(
+                          Icons.star_rounded,
+                          color: Color(0xffffd155),
+                          size: 19,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: const Color(0xfffff8dd),
+                      fontWeight: FontWeight.w900,
+                      height: 1.12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       );

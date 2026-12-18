@@ -11,6 +11,7 @@ import 'celebration_context.dart';
 import 'celebrations_g2_kit.dart';
 import 'celebrations_g2_loops.dart';
 import 'panda_moment.dart';
+import 'panda_finale.dart';
 
 // TEMA IMZA KUTLAMASI NASIL EKLENIR (grup 2)
 //
@@ -558,6 +559,7 @@ CapPose _pandaPose(CelebrationContext c) {
 void _panda(Canvas canvas, CelebrationContext c) {
   final g = G2(canvas, c);
   final u = g.u;
+  pandaFinale(canvas, c, g);
   // Two fans of bamboo leaves travel outwards as the bottle lands.
   for (var i = 0; i < 42; i++) {
     final side = i.isEven ? 1 : -1;
