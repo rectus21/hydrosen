@@ -11,7 +11,9 @@ class CharacterReaction {
   final double? tap, sip;
   final double lean, side;
 
-  bool get smiling => sip != null && sip! > .10 && sip! < .89;
+  bool get smiling =>
+      (tap != null && tap! >= .22 && tap! < .84) ||
+      (sip != null && sip! >= .14 && sip! < .89);
 
   CapPose pose(String id) {
     if (id == 'kurt') return CapPose.identity;
@@ -32,8 +34,8 @@ class CharacterReaction {
     var scale = 1.0;
     if (tap case final t?) {
       final swing = math.sin(math.pi * t) * math.sin(math.pi * 2 * t);
-      angle += side * .20 * gain * swing;
-      scale += .05 * math.sin(math.pi * t);
+      angle += side * .26 * gain * swing;
+      scale += .095 * math.sin(math.pi * t);
     }
     if (sip case final t?) {
       final nod =
@@ -55,9 +57,9 @@ class CharacterReaction {
       if (u <= 0 || u >= 1) continue;
       final wave = math.sin(math.pi * u);
       final dir = (i.isEven ? 1 : -1) * side;
-      final x = 340 + dir * (73 + u * 28 + math.sin(6 * u + i) * 5);
+      final x = 340 + dir * (80 + u * 32 + math.sin(6 * u + i) * 5);
       final y = pivot - 32 - (i ~/ 2) * 27 - 48 * u;
-      final r = (i < 2 ? 10.0 : 6.5) * wave;
+      final r = (i < 2 ? 14.0 : 9.0) * wave;
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(dir * (hearts ? 0.24 : u * 1.4));

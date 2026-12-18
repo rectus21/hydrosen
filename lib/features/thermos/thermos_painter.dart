@@ -242,7 +242,9 @@ class ThermosPainter extends CustomPainter {
       canvas.save();
       canvas.clipRect(head);
       canvas.saveLayer(head, Paint());
-      final lift = happy
+      final lift = blink
+          ? 0.0
+          : happy
           ? headLift.clamp(0.0, 1.0)
           : math.sin(math.pi * (reaction.sip ?? 0));
       final head0 =
@@ -259,7 +261,7 @@ class ThermosPainter extends CustomPainter {
         canvas.scale(chubbyCapScale);
         canvas.translate(-340, -208);
       }
-      final smile = happy || reaction.smiling;
+      final smile = !blink && (happy || reaction.smiling);
       final image = smile
           ? illustrated.happy
           : (blink ? BlinkArtwork.imageFor(theme.id) : null) ??
@@ -285,10 +287,10 @@ class ThermosPainter extends CustomPainter {
       canvas.translate(340, 208);
       canvas.scale(chubbyCapScale);
       canvas.translate(-340, -208);
-      cap(Art(canvas), happy);
+      cap(Art(canvas), happy || reaction.smiling);
       canvas.restore();
     } else {
-      cap(Art(canvas), happy);
+      cap(Art(canvas), happy || reaction.smiling);
     }
     if (posed) canvas.restore();
     reaction.paint(canvas, shape == ThermosShape.chubby ? 208 : 178);

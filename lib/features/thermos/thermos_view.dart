@@ -100,8 +100,8 @@ class _ThermosViewState extends State<ThermosView>
     }
 
     return CharacterReaction(
-      tap: phase(_tapStart, .84),
-      sip: phase(_sipStart, 1.1),
+      tap: phase(_tapStart, 1.25),
+      sip: phase(_sipStart, 1.4),
       lean: _slosh.tilt,
       side: _tapSide,
     );
@@ -170,7 +170,7 @@ class _ThermosViewState extends State<ThermosView>
     _visible = TickerMode.valuesOf(context).enabled;
     _landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     _syncMotion();
-    _syncBlink();
+    _syncBlinkArt();
     if (_reduceMotion) {
       _tapStart = _sipStart = null;
       _pourStart = null;
@@ -182,16 +182,23 @@ class _ThermosViewState extends State<ThermosView>
     }
   }
 
-  // --- Göz kırpması (kapalı gözlü kapağı olan temalar): 3-6 sn'de bir
-  // ~160 ms, ara sıra çift kırpma. Kapak yalnız etkin tema için yüklenir. ---
-  static const _blinkHold = Duration(milliseconds: 160);
-  static const _blinkGap = Duration(milliseconds: 110);
+  // Kırpmayı da çizilen karelerle ilerlet. Yavaş cihazlarda iki kare
+  // arasında başlayıp biten bir zamanlayıcı hiç görünmeyebilir.
   final _rng = math.Random();
-  Timer? _blinkTimer;
-  bool _blinking = false;
+  double _nextBlink = 0;
+  bool _doubleBlink = false;
 
-  bool get _canBlink =>
-      !_reduceMotion && BlinkArtwork.imageFor(widget.theme.id) != null;
+  bool _blinkFrame(CharacterReaction reaction, bool intro) {
+    if (_reduceMotion ||
+        intro ||
+        BlinkArtwork.imageFor(widget.theme.id) == null) {
+      return false;
+    }
+    if (reaction.tap case final t?) return t < .22;
+    if (reaction.sip case final t?) return t < .14;
+    final age = _time - _nextBlink;
+    return age >= 0 && (age < .24 || (_doubleBlink && age >= .40 && age < .60));
+  }
 
   /// Göz kırpma kapağını tutan tema (yüklü ya da yükleniyor); yoksa null.
   String? _blinkId;
@@ -205,43 +212,10 @@ class _ThermosViewState extends State<ThermosView>
     _blinkId = want;
     if (old != null) BlinkArtwork.release(old);
     if (want != null) {
-      BlinkArtwork.acquire(want).then((_) {
-        if (mounted && _blinkId == want) _syncBlink();
-      });
+      unawaited(BlinkArtwork.acquire(want));
+      _nextBlink = _time + .65 + _rng.nextDouble() * .45;
+      _doubleBlink = true;
     }
-  }
-
-  void _syncBlink() {
-    _syncBlinkArt();
-    if (_canBlink) {
-      if (_blinkTimer == null && !_blinking) _scheduleBlink();
-    } else {
-      _blinkTimer?.cancel();
-      _blinkTimer = null;
-      _blinking = false;
-    }
-  }
-
-  void _scheduleBlink() {
-    _blinkTimer?.cancel();
-    _blinkTimer = Timer(
-      Duration(milliseconds: 3000 + _rng.nextInt(3001)),
-      () => _blinkOnce(double: _rng.nextInt(5) == 0),
-    );
-  }
-
-  void _blinkOnce({required bool double}) {
-    if (!mounted || !_canBlink) return;
-    setState(() => _blinking = true);
-    _blinkTimer = Timer(_blinkHold, () {
-      if (!mounted) return;
-      setState(() => _blinking = false);
-      if (double) {
-        _blinkTimer = Timer(_blinkGap, () => _blinkOnce(double: false));
-      } else {
-        _scheduleBlink();
-      }
-    });
   }
 
   void _wake() {
@@ -255,13 +229,13 @@ class _ThermosViewState extends State<ThermosView>
     super.didUpdateWidget(old);
     if (old.motion != widget.motion) _stopMotion();
     _syncMotion();
-    _syncBlink();
+    _syncBlinkArt();
     if (_reduceMotion) _shown = widget.progress;
     final now = widget.totalMl, before = old.totalMl;
     final deltaMl = now != null && before != null
         ? now - before
         : ((widget.progress - old.progress) * widget.goalMl).round();
-    if (widget.theme != old.theme || widget.happy || deltaMl < 0) {
+    if (widget.theme != old.theme || widget.happy != old.happy || deltaMl < 0) {
       _tapStart = _sipStart = null;
     }
     if (deltaMl > 0) {
@@ -326,13 +300,18 @@ class _ThermosViewState extends State<ThermosView>
   void _onDragCancel() => _slosh.release();
 
   void _tick(Duration elapsed) {
-    final dt = math.min(0.05, (elapsed - _last).inMicroseconds / 1e6);
+    final frameTime = (elapsed - _last).inMicroseconds / 1e6;
+    final dt = math.min(0.05, frameTime);
     _last = elapsed;
     setState(() {
       if (_reduceMotion) {
         _shown = widget.progress; // sürekli yüzey titreşimi yok
       } else {
-        _time += dt;
+        _time += math.min(.10, frameTime);
+        if (_time >= _nextBlink + .60) {
+          _nextBlink = _time + 1.8 + _rng.nextDouble() * 1.7;
+          _doubleBlink = _rng.nextInt(5) == 0;
+        }
         if (_pourStart != null &&
             _time - _pourStart! >= ThermosPainter.pourDuration) {
           _pourStart = null;
@@ -348,7 +327,6 @@ class _ThermosViewState extends State<ThermosView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopMotion();
-    _blinkTimer?.cancel();
     final held = _blinkId;
     _blinkId = null;
     if (held != null) BlinkArtwork.release(held);
@@ -435,7 +413,7 @@ class _ThermosViewState extends State<ThermosView>
                 umbrellaOn: umbrella,
                 umbrellaSway: sway,
                 idleWave: !_reduceMotion,
-                blink: _blinking && !widget.happy && ct == null && lp == null,
+                blink: _blinkFrame(reaction, ct != null),
                 shape: widget.shape,
                 theme: widget.theme,
                 level: _shown,

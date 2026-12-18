@@ -313,7 +313,7 @@ extension _BottleFinish on ThermosPainter {
   }
 
   void _condensation(Canvas canvas, _Geometry g) {
-    final shadow = Paint()..color = theme.deepWater.withValues(alpha: .24);
+    final shadow = Paint()..color = theme.deepWater.withValues(alpha: .39);
     final glint = Paint()..color = const Color(0xE8FFFFFF);
     final lens = Paint()
       ..shader = ui.Gradient.linear(
@@ -327,7 +327,7 @@ extension _BottleFinish on ThermosPainter {
         [0, .55, 1],
       );
     final shine = Offset(-.32 + tilt * .5 + .09 * math.sin(time * .84), -.45);
-    final trace = Paint()..color = const Color(0x40EDFAFF);
+    final trace = Paint()..color = const Color(0x70EDFAFF);
     for (final drop in GlassDrop.all) {
       final frame = drop.at(time);
       final r = frame.size;
@@ -368,7 +368,7 @@ extension _BottleFinish on ThermosPainter {
       );
       canvas.drawCircle(const Offset(.11, .22), 1.02, shadow);
       canvas.drawCircle(Offset.zero, 1, lens);
-      canvas.drawCircle(shine, .25, glint);
+      canvas.drawCircle(shine, .32, glint);
       canvas.restore();
     }
   }

@@ -11,7 +11,7 @@ void main() {
       expect(
         GlassDrop.all.any((drop) {
           final a = drop.at(time), b = drop.at(time + 1);
-          return a.size > 2 && b.size > 2 && b.distance - a.distance > 6;
+          return a.size > 4 && b.size > 4 && b.distance - a.distance > 30;
         }),
         isTrue,
         reason: 't=$time',

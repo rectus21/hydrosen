@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrosen/features/thermos/illustrated_artwork.dart';
 import 'package:hydrosen/features/thermos/character_reaction.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
 import 'package:hydrosen/features/thermos/thermos_view.dart';
@@ -19,12 +20,44 @@ void main() {
           theme: ThermosTheme.byId('panda'),
           progress: ml / 2000,
           totalMl: ml,
+          happy: ml >= 2000,
           goalMl: 2000,
           celebrationT: intro,
         ),
       ),
     ),
   );
+  testWidgets('Panda beklerken, dokununca ve hedeften sonra göz kırpar', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await IllustratedArtwork.loadTheme('panda');
+      expect(await BlinkArtwork.acquire('panda'), isNotNull);
+    });
+    addTearDown(() => BlinkArtwork.release('panda'));
+    await tester.pumpWidget(bottle());
+    var closed = 0;
+    for (var i = 0; i < 90; i++) {
+      await frames(tester, 1);
+      if (painterOf(tester).blink) closed++;
+    }
+    expect(closed, greaterThan(12));
+    for (final ml in [400, 2000]) {
+      await tester.pumpWidget(bottle(ml: ml));
+      await tester.tap(find.byType(ThermosView));
+      await tester.pump(const Duration(milliseconds: 320));
+      expect(painterOf(tester).blink, isTrue);
+      await frames(tester, 15);
+      expect(painterOf(tester).blink, isFalse);
+      expect(painterOf(tester).reaction.smiling, isTrue);
+    }
+    await tester.pumpWidget(bottle(reduce: true));
+    await tester.tap(find.byType(ThermosView));
+    await frames(tester, 5);
+    expect(painterOf(tester).blink, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Dokunma ve yudum ayrı tepkilerdir, hedef durumunu değiştirmez', (
     tester,
   ) async {

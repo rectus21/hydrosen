@@ -16,11 +16,13 @@ class GlassDrop {
 
   static const all = [
     GlassDrop(-.42, .10, 1.9, 10, 13, .25),
-    GlassDrop(-.36, .12, 3.9, 86, 10, .58),
+    GlassDrop(-.36, .12, 5.5, 143, 4.8, .58),
     GlassDrop(-.27, .115, 1, 4, 9, .76),
     GlassDrop(-.52, .28, 1.3, 6, 15, .43),
     GlassDrop(-.47, .31, 3.1, 52, 12, .34),
-    GlassDrop(-.05, .15, 3.5, 94, 10, .24),
+    GlassDrop(-.05, .15, 5, 156, 4.8, .08),
+    GlassDrop(.24, .21, 4.9, 132, 4.8, .33),
+    GlassDrop(-.62, .22, 5.2, 140, 4.8, .83),
     GlassDrop(-.78, .43, 2.5, 38, 11, .69),
     GlassDrop(-.64, .53, 1.4, 6, 13, .12),
     GlassDrop(-.31, .55, 4, 85, 10, .91),
@@ -48,9 +50,11 @@ class GlassDrop {
 
   ({double distance, double size, double trail}) at(double seconds) {
     final t = (seconds / period + phase) % 1;
-    final size = radius * _smooth(t / .46) * _smooth((1 - t) / .14);
+    final runner = travel >= 120;
+    final size =
+        radius * _smooth(t / (runner ? .24 : .46)) * _smooth((1 - t) / .14);
     // Yüzey gerilimi hareketi kısa süre yavaşlatır, ardından damla hızlanır.
-    final slide = (t - .44) / .52;
+    final slide = runner ? (t - .21) / .75 : (t - .44) / .52;
     final progress =
         .39 * _smooth(slide / .46) + .61 * _smooth((slide - .42) / .58);
     final distance = travel * progress;
