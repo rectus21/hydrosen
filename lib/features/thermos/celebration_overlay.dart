@@ -230,7 +230,9 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                 ),
               ),
               Align(
-                alignment: const Alignment(0, 0.65),
+                alignment: widget.theme.id == 'yesilelma'
+                    ? const Alignment(0, .39)
+                    : const Alignment(0, .65),
                 child: Opacity(
                   opacity: reduceMotion ? 1 : _bannerOpacity(reveal),
                   child: Transform.scale(

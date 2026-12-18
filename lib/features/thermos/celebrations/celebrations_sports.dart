@@ -1,4 +1,5 @@
 import '../../../l10n/l10n.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
@@ -89,7 +90,7 @@ Paint _line(CelebrationContext c, int hex, double w, [double op = 1]) =>
 
 // --- Ortak çizimler ----------------------------------------------------------
 
-enum _Ball { soccer, basket, volley, apple }
+enum _Ball { soccer, basket, volley }
 
 void _ball(
   Canvas cv,
@@ -108,7 +109,6 @@ void _ball(
     _Ball.soccer => 0xFFFFFF,
     _Ball.basket => 0xF28A2E,
     _Ball.volley => 0xFFFFFF,
-    _Ball.apple => 0x8CCB4E,
   };
   cv.drawCircle(Offset.zero, r, _fill(c, base, op));
   cv.save();
@@ -179,28 +179,9 @@ void _ball(
           ..quadraticBezierTo(0, -r * 0.35, r, r * 0.6),
         yellow,
       );
-    case _Ball.apple:
-      cv.drawCircle(
-        Offset(-r * 0.35, -r * 0.4),
-        r * 0.28,
-        _fill(c, 0xE6F8C4, 0.8 * op),
-      );
   }
   cv.restore();
-  final edge = kind == _Ball.apple ? 0x4E9A2E : 0x2C2C2A;
-  cv.drawCircle(Offset.zero, r, _line(c, edge, r * 0.13, op));
-  if (kind == _Ball.apple) {
-    cv.drawLine(
-      Offset(0, -r * 0.9),
-      Offset(r * 0.18, -r * 1.45),
-      _line(c, 0x6B4A2B, r * 0.18, op),
-    );
-    final leaf = Path()
-      ..moveTo(r * 0.12, -r * 1.2)
-      ..quadraticBezierTo(r * 0.7, -r * 1.85, r * 1.25, -r * 1.35)
-      ..quadraticBezierTo(r * 0.7, -r * 0.85, r * 0.12, -r * 1.2);
-    cv.drawPath(leaf, _fill(c, 0x4E9A2E, op));
-  }
+  cv.drawCircle(Offset.zero, r, _line(c, 0x2C2C2A, r * 0.13, op));
   cv.restore();
 }
 
@@ -327,13 +308,133 @@ CapPose _loopBounce(CelebrationContext c, double n, double h, double sway) {
 
 // ============================================================ YEŞİL ELMA ===
 
-const _elmaDrop = <List<double>>[
-  // x0, gecikme(sn), yön
-  [205, 0.15, -1],
-  [250, 0.45, 1],
-  [440, 0.3, -1],
-  [485, 0.6, 1],
+const _elmaDrop = [
+  (x: 177.0, delay: .08, radius: 31.0, tilt: -.22),
+  (x: 244.0, delay: .65, radius: 26.0, tilt: .18),
+  (x: 436.0, delay: .34, radius: 27.0, tilt: -.12),
+  (x: 503.0, delay: .94, radius: 32.0, tilt: .27),
 ];
+
+final _skin = Path()
+  ..moveTo(0, -.69)
+  ..cubicTo(-.48, -1.05, -1.04, -.77, -1, -.06)
+  ..cubicTo(-.96, .52, -.56, 1.17, -.14, .96)
+  ..quadraticBezierTo(0, .9, .16, .96)
+  ..cubicTo(.6, 1.15, 1, .49, 1, -.11)
+  ..cubicTo(1, -.74, .53, -1.03, 0, -.69);
+final _sprout = Path()
+  ..moveTo(.04, -.91)
+  ..quadraticBezierTo(.23, -1.58, .99, -1.34)
+  ..quadraticBezierTo(.7, -.72, .04, -.91);
+final _stem = Path()
+  ..moveTo(0, -.61)
+  ..quadraticBezierTo(-.11, -1, .06, -1.34);
+final _shine = Path()
+  ..moveTo(-.74, -.19)
+  ..quadraticBezierTo(-.72, -.48, -.47, -.55);
+final _skinLight = const RadialGradient(
+  center: Alignment(-.38, -.48),
+  radius: .78,
+  colors: [
+    Color(0xfff8ff94),
+    Color(0xffc7e51a),
+    Color(0xff86b609),
+    Color(0xff477812),
+    Color(0xff9fd531),
+  ],
+  stops: [0, .36, .68, .91, 1],
+).createShader(const Rect.fromLTRB(-1, -1, 1, 1));
+
+void _orchard(Canvas cv, CelebrationContext c, {double? loop}) {
+  const floor = 485.0;
+  for (final d in _elmaDrop) {
+    final settled = loop != null || c.reduceMotion;
+    final t = settled ? 2.0 : c.elapsed - d.delay;
+    if (t <= 0) continue;
+    final r = d.radius;
+    final side = d.x < 340 ? -1.0 : 1.0;
+    final fall = .73 + (32 - r) * .012;
+    final u = _sp(t, 0, fall);
+    final hit = t - fall;
+    // Two progressively shorter ballistic arcs after contact.
+    double arc(double start, double length, double height) {
+      final v = _sp(hit, start, start + length);
+      return 4 * height * v * (1 - v);
+    }
+
+    final lift =
+        (floor - r - _leafY0) * (1 - u * u) +
+        arc(0, .39, 65) +
+        arc(.39, .18, 14);
+    final squash =
+        .14 * _hump(_sp(hit, -.04, .07)) + .065 * _hump(_sp(hit, .36, .45));
+    final drift = (d.x - 340).abs() > 130 ? side : -side;
+    final x = d.x - drift * (14 * (1 - u) + 10 * (1 - _eo(hit / .57)));
+    final angle =
+        d.tilt +
+        side *
+            (-.83 * (1 - u) +
+                .32 *
+                    math.sin(12 * hit) *
+                    math.exp(-5 * math.max(0, hit)) *
+                    _sp(hit, 0, .06)) +
+        (loop == null || c.reduceMotion
+            ? 0
+            : .055 * math.sin(loop * _tau) * side);
+    final op = _sp(t, 0, .14);
+    final near = 1 - _sp(lift, 0, 105);
+    cv.drawOval(
+      Rect.fromCenter(
+        center: Offset(x, floor),
+        width: r * (1.1 + .65 * near),
+        height: r * .24,
+      ),
+      _fill(c, 0x24350a, .32 * near * op),
+    );
+    if (hit > 0 && hit < .32) {
+      final k = hit / .32;
+      for (final dir in [-1, 1]) {
+        c.star(
+          cv,
+          Offset(x + dir * r * (.72 + .6 * k), floor - r * (.4 + 1.25 * k)),
+          8 * _hump(k),
+          0xfff9a3,
+        );
+      }
+    }
+    cv.save();
+    cv.translate(x, floor - r * (1 - squash) - lift);
+    cv.scale(r * (1 + squash), r * (1 - squash));
+    cv.rotate(angle);
+    cv.drawPath(_skin, _fill(c, 0xffffff, op)..shader = _skinLight);
+    cv.drawPath(
+      _skin,
+      _line(c, c.painter.night ? 0xe8fc83 : 0x5a8511, .044, op),
+    );
+    cv.drawOval(
+      const Rect.fromLTRB(-.27, -.73, .27, -.54),
+      _fill(c, 0x577213, .58 * op),
+    );
+    cv.drawPath(_stem, _line(c, 0x71380f, .14, op));
+    cv.drawPath(_sprout, _fill(c, 0x478515, op));
+    cv.drawLine(
+      const Offset(.09, -.93),
+      const Offset(.81, -1.28),
+      _line(c, 0xbbe647, .045, op),
+    );
+    cv.drawPath(_shine, _line(c, 0xffffff, .115, .83 * op));
+    for (final dot in const [
+      Offset(.57, .04),
+      Offset(.66, .19),
+      Offset(.42, .29),
+      Offset(-.56, .37),
+      Offset(-.4, .47),
+    ]) {
+      cv.drawCircle(dot, .032, _fill(c, 0xffffbc, .86 * op));
+    }
+    cv.restore();
+  }
+}
 
 CapPose _elmaPose(CelebrationContext c) {
   final t = c.t;
@@ -377,12 +478,15 @@ void _elma(Canvas cv, CelebrationContext c) {
   final g = _G(c);
   final el = c.reduceMotion ? 2.4 : c.elapsed;
   if (!c.reduceMotion) {
-    for (var i = 0; i < 26; i++) {
+    for (var i = 0; i < 14; i++) {
       final tau = el - 0.05 - c.rand(i, 1) * 1.0;
       if (tau < 0) continue;
       final y = _leafY0 + 170 * tau;
       if (y > g.ground + 20) continue;
-      final x = 185 + c.rand(i, 2) * 310 + 16 * math.sin(tau * 3 + i);
+      final x =
+          340 +
+          (i.isEven ? -1 : 1) * (100 + c.rand(i, 2) * 65) +
+          12 * math.sin(tau * 3 + i);
       final fade = math.min(
         ((y - _leafY0) / 24).clamp(0.0, 1.0),
         ((g.ground + 20 - y) / 40).clamp(0.0, 1.0),
@@ -398,42 +502,7 @@ void _elma(Canvas cv, CelebrationContext c) {
       );
     }
   }
-  _appleDrop(cv, c, g, el);
-}
-
-void _appleDrop(Canvas cv, CelebrationContext c, _G g, double el) {
-  final r = g.r * 0.8;
-  final gy = 470 - r;
-  for (var i = 0; i < _elmaDrop.length; i++) {
-    final d = _elmaDrop[i];
-    final tau = el - d[1];
-    if (tau < 0) continue;
-    const fall = 0.6;
-    double y;
-    if (tau < fall) {
-      final u = tau / fall;
-      y = _lerp(_leafY0, gy, u * u);
-    } else if (tau < 1.0) {
-      final v = (tau - fall) / 0.4;
-      y = gy - 55 * 4 * v * (1 - v);
-    } else if (tau < 1.3) {
-      final v = (tau - 1.0) / 0.3;
-      y = gy - 18 * 4 * v * (1 - v);
-    } else {
-      y = gy;
-    }
-    final roll = _eo((tau - fall) / 1.3) * 18 * d[2];
-    final op = (tau / 0.12).clamp(0.0, 1.0);
-    _ball(
-      cv,
-      c,
-      _Ball.apple,
-      Offset(d[0] + roll, y),
-      r,
-      rot: roll / r + (tau < fall ? tau * 4 * d[2] : 0),
-      op: op,
-    );
-  }
+  _orchard(cv, c);
 }
 
 void _elmaLoop(Canvas cv, CelebrationContext c) {
@@ -442,7 +511,10 @@ void _elmaLoop(Canvas cv, CelebrationContext c) {
   for (var i = 0; i < 10; i++) {
     final k = _fract(l + i / 10);
     final y = _leafY0 + k * (g.ground - _leafY0);
-    final x = 190 + (i * 97 % 300) + 16 * math.sin(k * _tau * 2 + i);
+    final x =
+        340 +
+        (i.isEven ? -1 : 1) * (102 + i * 37 % 60) +
+        12 * math.sin(k * _tau * 2 + i);
     _leaf(
       cv,
       c,
@@ -453,19 +525,7 @@ void _elmaLoop(Canvas cv, CelebrationContext c) {
       _hump(k) * 0.95,
     );
   }
-  final r = g.r * 0.8;
-  final wob = math.sin(l * _tau) * 0.06;
-  for (var i = 0; i < _elmaDrop.length; i++) {
-    final d = _elmaDrop[i];
-    _ball(
-      cv,
-      c,
-      _Ball.apple,
-      Offset(d[0] + 18 * d[2], 470 - r),
-      r,
-      rot: wob * d[2] * (i.isEven ? 1 : -1),
-    );
-  }
+  _orchard(cv, c, loop: l);
 }
 
 // ================================================================= FUTBOL ===
