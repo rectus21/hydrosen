@@ -165,6 +165,60 @@ extension _BottleFinish on ThermosPainter {
     }
   }
 
+  // Etiket yükselen yüzeyi izler, boyna ulaşmadan durur.
+  void _amount(Canvas canvas, _Geometry g, double age) {
+    final t = (age / ThermosPainter.pourDuration).clamp(0.0, 1.0);
+    final enter = math.min(1.0, t / .14);
+    final exit = ((t - .72) / .28).clamp(0.0, 1.0);
+    final alpha = enter * (1 - exit);
+    if (alpha <= 0) return;
+    final surface = g.bottom - level * (g.bottom - g.top);
+    final y =
+        math.max(g.top + 32, surface - 38) +
+        16 * math.pow(1 - enter, 3) -
+        18 * exit;
+    final text = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: '+${ActiveL10n.current.mlValue(addedMl)}',
+        style: (labelStyle ?? const TextStyle()).copyWith(
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0,
+          height: 1.15,
+          color: const Color(0xFFFFFFFF).withValues(alpha: alpha),
+        ),
+      ),
+    )..layout();
+    canvas.save();
+    canvas.translate(340, y.toDouble());
+    canvas.scale(math.min(1.0, (g.halfWidth * 2 - 8) / (text.width + 22)));
+    final rect = Rect.fromCenter(
+      center: Offset.zero,
+      width: text.width + 22,
+      height: 32,
+    );
+    final pill = RRect.fromRectAndRadius(rect, const Radius.circular(16));
+    canvas.drawRRect(
+      pill,
+      Paint()
+        ..shader = ui.Gradient.linear(rect.topCenter, rect.bottomCenter, [
+          const Color(0xFF12556C).withValues(alpha: .94 * alpha),
+          const Color(0xFF082E47).withValues(alpha: .97 * alpha),
+        ]),
+    );
+    canvas.drawRRect(
+      pill,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = const Color(0xFFB4F5FF).withValues(alpha: .9 * alpha),
+    );
+    text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
+    text.dispose();
+    canvas.restore();
+  }
+
   void _bubbles(
     Canvas canvas,
     _Geometry g,

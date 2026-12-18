@@ -58,6 +58,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+    'Etiket son artışı gösterir, geri alınınca veya süre dolunca kaybolur',
+    (tester) async {
+      await tester.pumpWidget(bottle());
+      expect(painterOf(tester).addedMl, 0);
+      for (final pair in [(600, 200), (950, 350), (600, 0), (800, 200)]) {
+        await tester.pumpWidget(bottle(ml: pair.$1));
+        await frames(tester, 15);
+        expect(painterOf(tester).addedMl, pair.$2);
+      }
+      await frames(tester, 90);
+      expect(painterOf(tester).addedMl, 0);
+      await tester.pumpWidget(bottle(ml: 1000, reduce: true));
+      expect(painterOf(tester).addedMl, 0);
+      final intro = ValueNotifier<double?>(.35);
+      addTearDown(intro.dispose);
+      await tester.pumpWidget(bottle(ml: 2000, intro: intro));
+      expect(painterOf(tester).addedMl, 0);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('Dokunma ve yudum ayrı tepkilerdir, hedef durumunu değiştirmez', (
     tester,
   ) async {

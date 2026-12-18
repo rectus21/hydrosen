@@ -81,6 +81,7 @@ class ThermosPainter extends CustomPainter {
     this.tilt = 0,
     this.reaction = CharacterReaction.still,
     this.pourAge,
+    this.addedMl = 0,
     this.pourStrength = 1,
     this.wave = 0,
     this.happy = false,
@@ -116,6 +117,7 @@ class ThermosPainter extends CustomPainter {
   /// Yalnız su eklenince çalışan kısa kabarcık ve sıçrama efekti.
   static const pourDuration = 1.8;
   final CharacterReaction reaction;
+  final int addedMl;
   final double? pourAge;
   final double pourStrength;
 
@@ -201,6 +203,7 @@ class ThermosPainter extends CustomPainter {
 
     _bands(canvas, geo);
     _marks(canvas, geo);
+    if (addedMl > 0 && pourAge != null) _amount(canvas, geo, pourAge!);
     final cap = shape == ThermosShape.chubby ? theme.capChubby : theme.capSlim;
     final posed = !capPose.isIdentity;
     if (posed) {
@@ -483,6 +486,7 @@ class ThermosPainter extends CustomPainter {
       old.level != level ||
       old.time != time ||
       old.reaction != reaction ||
+      old.addedMl != addedMl ||
       old.pourAge != pourAge ||
       old.pourStrength != pourStrength ||
       old.slosh != slosh ||

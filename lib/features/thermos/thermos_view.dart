@@ -107,6 +107,7 @@ class _ThermosViewState extends State<ThermosView>
     );
   }
 
+  int _addedMl = 0;
   double? _pourStart;
   double _pourStrength = 0;
   StreamSubscription<AccelerometerEvent>? _motion;
@@ -246,6 +247,7 @@ class _ThermosViewState extends State<ThermosView>
           _sipStart = _time;
           _tapStart = null;
         }
+        _addedMl = now != null && before != null ? deltaMl : 0;
         _pourStart = _time;
         _pourStrength = s;
       }
@@ -420,6 +422,7 @@ class _ThermosViewState extends State<ThermosView>
                 goalMl: widget.goalMl,
                 time: _time,
                 pourAge: _pourStart == null ? null : _time - _pourStart!,
+                addedMl: _pourStart == null || ct != null ? 0 : _addedMl,
                 pourStrength: _pourStrength,
                 slosh: _slosh.agitation * 4,
                 tilt: _slosh.tilt,
