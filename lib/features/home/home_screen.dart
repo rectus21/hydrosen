@@ -3,6 +3,8 @@ import '../thermos/celebrations/panda_moment.dart';
 import '../../app/scene_light.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import '../../services/pour_sound.dart';
 
 import '../../app/app_look.dart';
 import '../../app/hydro_toast.dart';
@@ -67,6 +69,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  final _pourSound = PourSound();
   late final WaterController _controller;
   late final ReminderController _reminder;
   late final ReminderNotifier _webNotifier = createWebNotifier();
@@ -135,7 +138,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _delivery.deliver(
       ReminderMessage(
         title: l.notificationTitle,
-        body: ReminderMessages.pick(
+        body: ReminderMessages.atTime(
+          at: _reminder.now,
           themeId: theme.id,
           name: widget.settings.bottleNameL(l),
           kind: kind,
@@ -204,11 +208,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       lastDrink: ctx.lastDrink,
       goalReached: ctx.goalReached,
       state: _reminder.dayState,
-      bodyFor: (kind, index) => ReminderMessages.pick(
+      bodyFor: (item) => ReminderMessages.atTime(
+        at: item.at,
         themeId: theme.id,
         name: widget.settings.bottleNameL(l),
-        kind: kind,
-        index: index,
+        kind: item.kind,
+        index: item.index,
         l10n: l,
       ),
     );
@@ -234,6 +239,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _controller.removeListener(_syncNotifications);
       widget.settings.removeListener(_syncNotifications);
     }
+    _pourSound.dispose();
     _intro.dispose();
     _widgetPublisher.dispose();
     _controller.dispose();
@@ -253,11 +259,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // geçişi görür; kutlama profil sekmesinde kaybolmaz.
     setState(() => _selectedTab = 0);
     await WidgetsBinding.instance.endOfFrame;
-    if (mounted) await _controller.add(value.amountMl, drink: value.drink);
+    if (!mounted) return;
+    HapticFeedback.lightImpact();
+    _pourSound.play(
+      value.drink.countedMl(value.amountMl),
+      enabled: widget.settings.waterSound,
+    );
+    await _controller.add(value.amountMl, drink: value.drink);
   }
 
   void _addGlasses(int n) {
-    _controller.add(widget.settings.glassMl * n);
+    final amount = widget.settings.glassMl * n;
+    _pourSound.play(amount, enabled: widget.settings.waterSound);
+    _controller.add(amount);
   }
 
   /// Kaldırılan şeyi geri koyan "Geri al" balonunun süresi.
@@ -319,11 +333,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   if (t == null || _selectedTab != 0) {
                     return const SizedBox.shrink();
                   }
-                  final still = MediaQuery.disableAnimationsOf(context) &&
+                  final still =
+                      MediaQuery.disableAnimationsOf(context) &&
                       !widget.settings.animatedCelebrations;
                   final theme = widget.settings.theme;
                   if (theme.id != 'panda') {
-                    return sceneLightWash(theme, still ? .5 : t, SceneLight.isNight(context));
+                    return sceneLightWash(
+                      theme,
+                      still ? .5 : t,
+                      SceneLight.isNight(context),
+                    );
                   }
                   return PandaMoment.light(
                     still ? .5 : t,
@@ -365,7 +384,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 listenable: widget.settings,
                 builder: (context, _) {
                   final fg = _barForeground(context);
-                  final iconOnly = _selectedTab == 0 &&
+                  final iconOnly =
+                      _selectedTab == 0 &&
                       MediaQuery.sizeOf(context).width < 600;
                   return DecoratedBox(
                     decoration: _glass(fg, 24),
@@ -458,6 +478,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             )
                           : _selectedTab == 2
                           ? ReminderSection(
+                              theme: widget.settings.theme,
+                              name: widget.settings.bottleNameL(context.l10n),
                               controller: _reminder,
                               webNotifier: _webNotifier,
                               scheduler: _scheduler,
@@ -470,6 +492,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           : _selectedTab == 4
                           ? ProfileSection(
                               onCustom: _addCustom,
+                              onThemes: () => setState(() => _selectedTab = 3),
                               settings: widget.settings,
                               controller: _controller,
                               onOpenSettings: _openSettings,
@@ -1057,7 +1080,11 @@ class _ThermosSectionState extends State<_ThermosSection> {
           'tavsan' || 'geyik' || 'fil' || 'kardanadam' => .81,
           _ => shape == ThermosShape.slim ? .82 : .86,
         };
-        final drop = capScale > 1 ? -.103 : compactCap ? -.06 : -.04;
+        final drop = capScale > 1
+            ? -.103
+            : compactCap
+            ? -.06
+            : -.04;
         return SizedBox(
           height: height,
           child: OverflowBox(

@@ -258,6 +258,8 @@
   "entryPickTime": "Saat seç",
   "entryFutureError": "Gelecek bir saat seçemezsin",
   "recordsTitle": "Su kayıtları",
+  "periodAverage": "Günlük ortalama",
+  "periodGoals": "Hedefe ulaşılan gün",
   "recordsWeekly": "Haftalık",
   "recordsMonthly": "Aylık",
   "previousPeriod": "Önceki dönem",
@@ -281,6 +283,91 @@
   "@compactThousands": {
     "placeholders": {
       "value": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderPreview": "Bildirim önizlemesi",
+  "reminderTry": "Örneği göster",
+  "sipMorning": "Sabah",
+  "sipDay": "Gündüz",
+  "sipEvening": "Akşam",
+  "sipEarly": "Günaydın! {line}",
+  "@sipEarly": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "sipLate": "İyi akşamlar! {line}",
+  "@sipLate": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "pandaEarly": "{name} bambuların arasında uyandı. Güne bir yudum suyla başlayalım mı?",
+  "@pandaEarly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pandaLate": "{name} ateş böceklerini izliyor. Beraber bir su molası verelim mi?",
+  "@pandaLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catEarly": "{name} gerindi, patilerini uzattı. Miyav, bir yudum su?",
+  "@catEarly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catLate": "{name} minderine kıvrıldı. Mırrr, bir yudum suya ne dersin?",
+  "@catLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wolfEarly": "{name} ormanda sabah izinde. Pınarda bir su molası?",
+  "@wolfEarly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wolfLate": "{name} ay ışığında sürüyü topladı. Su molasına katılır mısın?",
+  "@wolfLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appleEarly": "{name} sabah çiyiyle parlıyor. Bir yudum suyla tazelenelim mi?",
+  "@appleEarly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appleLate": "{name} dalında hafifçe sallanıyor. Birlikte bir yudum su içelim mi?",
+  "@appleLate": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -447,6 +534,7 @@
   "settingsTitle": "Ayarlar",
   "settingsSaveFailed": "Ayarlar cihaza saklanamadı; uygulamayı kapatırsan kaybolabilir.",
   "bottleShape": "Termos biçimi",
+  "waterSound": "Su ekleme sesi",
   "animatedCelebrations": "Hareketli kutlamalar",
   "animatedCelebrationsSub": "Hedefe ulaşınca karakter hareket eder",
   "containersSub": "Özel miktar penceresinde tek dokunuşla seçersin.",
@@ -543,6 +631,13 @@
   "backupErrTooBig": "Bu dosya çok büyük. Hiçbir şey değişmedi.",
   "backupErrNewer": "Bu yedek HydroSen'in daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip tekrar dene. Hiçbir şey değişmedi.",
   "backupErrRestoreFailed": "Geri yükleme yapılamadı, verilerin olduğu gibi duruyor.",
+  "streakRewards": "Seri ödülleri",
+  "frameCollection": "Karakter çerçeveleri",
+  "frameRule": "En son kazandığın çerçeve profiline otomatik takılır. Seri bozulsa da sende kalır.",
+  "nextBadge": "Sıradaki rozet",
+  "allBadgesEarned": "Tüm rozetleri kazandın!",
+  "frameUnlocked": "Kazanıldı",
+  "framePreview": "Önizleme",
   "badgesTitle": "Rozetlerim",
   "statCurrentStreak": "Şu anki seri",
   "statBestStreak": "En uzun seri",

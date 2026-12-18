@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/frosted_panel.dart';
 import '../badges/badges_section.dart';
+import '../badges/streak_rewards.dart';
 import '../settings/settings_controller.dart';
 import 'water_controller.dart';
 import '../thermos/thermos_theme.dart';
@@ -16,12 +17,125 @@ import '../settings/language_tile.dart';
 export '../reminder/reminder_section.dart';
 export 'records_section.dart';
 
+class _HydrationSummary extends StatelessWidget {
+  const _HydrationSummary({
+    required this.settings,
+    required this.controller,
+    required this.onTap,
+  });
+  final SettingsController settings;
+  final WaterController? controller;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final progress = controller?.progress ?? 0;
+    Widget metric(String label, int amount, Widget icon) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          icon,
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              l.mlValue(amount),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return FrostedPanel(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        key: const ValueKey('profile-hydration'),
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              if (controller != null)
+                metric(
+                  l.today,
+                  controller!.totalMl,
+                  ExcludeSemantics(
+                    child: SizedBox.square(
+                      dimension: 26,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 620),
+                            curve: Curves.easeOutCubic,
+                            tween: Tween(begin: 0, end: progress),
+                            builder: (_, v, child) => CircularProgressIndicator(
+                              value: v,
+                              strokeWidth: 3,
+                              strokeCap: StrokeCap.round,
+                              backgroundColor: scheme.primary.withValues(
+                                alpha: .18,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.water_drop_rounded,
+                            size: 15,
+                            color: scheme.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              metric(
+                l.dailyGoal,
+                settings.goalMl,
+                Icon(Icons.flag_rounded, color: scheme.primary, size: 26),
+              ),
+              metric(
+                l.glassSize,
+                settings.glassMl,
+                Icon(
+                  Icons.local_drink_rounded,
+                  color: scheme.primary,
+                  size: 26,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: scheme.onSurfaceVariant,
+                size: 19,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ProfileSection extends StatelessWidget {
   const ProfileSection({
     super.key,
     required this.settings,
     required this.onOpenSettings,
     required this.onCustom,
+    this.onThemes,
     this.controller,
     this.backup,
     this.backupIo,
@@ -39,6 +153,7 @@ class ProfileSection extends StatelessWidget {
   final WaterController? controller;
   final VoidCallback onOpenSettings;
   final VoidCallback onCustom;
+  final VoidCallback? onThemes;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -47,14 +162,41 @@ class ProfileSection extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SceneTitle(context.l10n.profileTitle),
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            spacing: 8,
+            overflowSpacing: 8,
+            children: [
+              SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(120),
+                child: SceneTitle(context.l10n.profileTitle),
+              ),
+              FilledButton.tonalIcon(
+                key: const ValueKey('profile-custom-amount'),
+                onPressed: onCustom,
+                icon: const Icon(Icons.add_circle_outline_rounded),
+                label: Text(context.l10n.customAmount),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
-          FilledButton.tonalIcon(
-            key: const ValueKey('profile-custom-amount'),
-            onPressed: onCustom,
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            label: Text(context.l10n.customAmount),
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+          if (controller != null) ...[
+            ListenableBuilder(
+              listenable: controller!,
+              builder: (context, _) => StreakRewards(
+                theme: settings.theme,
+                characterName: settings.bottleNameL(context.l10n),
+                status: controller!.streak,
+                earned: controller!.earnedBadges,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _HydrationSummary(
+            settings: settings,
+            controller: controller,
+            onTap: onOpenSettings,
           ),
           const SizedBox(height: 12),
           BottleNameCard(settings: settings),
@@ -62,26 +204,25 @@ class ProfileSection extends StatelessWidget {
           FrostedPanel(
             child: Column(
               children: [
-                const CircleAvatar(
-                  radius: 28,
-                  child: Icon(Icons.person_outline, size: 30),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Text(
+                          context.l10n.personalSettings,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.l10n.editSettings,
+                      onPressed: onOpenSettings,
+                      icon: const Icon(Icons.tune_rounded),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  context.l10n.personalSettings,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                ListTile(
-                  leading: const Icon(Icons.flag_outlined),
-                  title: Text(context.l10n.dailyGoal),
-                  trailing: Text(context.l10n.mlValue(settings.goalMl)),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.local_drink_outlined),
-                  title: Text(context.l10n.glassSize),
-                  trailing: Text(context.l10n.mlValue(settings.glassMl)),
-                ),
+                const Divider(height: 12),
                 ListTile(
                   key: const ValueKey('profile-containers'),
                   leading: const Icon(Icons.local_cafe_outlined),
@@ -100,15 +241,16 @@ class ProfileSection extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
                   title: Text(context.l10n.themeLabel),
-                  trailing: Text(context.l10n.themeName(settings.theme.id, fallback: settings.theme.name)),
+                  subtitle: Text(
+                    context.l10n.themeName(
+                      settings.theme.id,
+                      fallback: settings.theme.name,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: onThemes ?? onOpenSettings,
                 ),
                 LanguageTile(settings: settings),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                  onPressed: onOpenSettings,
-                  icon: const Icon(Icons.tune),
-                  label: Text(context.l10n.editSettings),
-                ),
               ],
             ),
           ),
@@ -166,7 +308,12 @@ class ThemeSection extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.palette_outlined),
-                  title: Text(context.l10n.themeName(settings.theme.id, fallback: settings.theme.name)),
+                  title: Text(
+                    context.l10n.themeName(
+                      settings.theme.id,
+                      fallback: settings.theme.name,
+                    ),
+                  ),
                   subtitle: Text(context.l10n.themeMoreSettings),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: onOpenSettings,

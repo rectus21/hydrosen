@@ -102,6 +102,13 @@ class SettingsScreen extends StatelessWidget {
                       onChanged: controller.setAnimatedCelebrations,
                     ),
                     const SizedBox(height: 16),
+                    SwitchListTile(
+                      key: const ValueKey('water-sound-switch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.waterSound),
+                      value: controller.waterSound,
+                      onChanged: controller.setWaterSound,
+                    ),
                     Text(l.themeLabel, style: text.titleMedium),
                     const SizedBox(height: 8),
                     LayoutBuilder(

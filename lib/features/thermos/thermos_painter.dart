@@ -9,7 +9,8 @@ import 'package:flutter/rendering.dart';
 import 'art.dart';
 import 'condensation.dart';
 import 'character_reaction.dart';
-import 'panda_mood.dart';
+import 'hydration_mood.dart';
+import 'celebrations/scene_motifs.dart';
 import 'celebrations/celebration_context.dart';
 import 'celebrations/fx_sprites.dart';
 import 'celebrations/panda_moment.dart';
@@ -86,7 +87,8 @@ class ThermosPainter extends CustomPainter {
     this.addedMl = 0,
     this.pourStrength = 1,
     this.pandaTime,
-    this.pandaMood,
+    this.mood,
+    this.night = false,
     this.wave = 0,
     this.happy = false,
     this.headLift = 1,
@@ -133,7 +135,8 @@ class ThermosPainter extends CustomPainter {
 
   /// Ortası inip kalkan duran dalganın genliği (tasarım birimi).
   final double? pandaTime;
-  final PandaMood? pandaMood;
+  final HydrationMood? mood;
+  final bool night;
   final double wave;
 
   /// Hedefe ulaşıldı mı (kapak ifadesi; kutlama adımında kullanılacak).
@@ -214,6 +217,11 @@ class ThermosPainter extends CustomPainter {
     _marks(canvas, geo);
     if (addedMl > 0 && pourAge != null) _amount(canvas, geo, pourAge!);
     final cap = shape == ThermosShape.chubby ? theme.capChubby : theme.capSlim;
+    final companion = theme.id != 'panda' && mood != null;
+    final idle = reaction.sip == null && reaction.tap == null && !happy;
+    final joyful = companion && idle &&
+        (mood == HydrationMood.cheerful || mood == HydrationMood.excited);
+    final grinning = happy || reaction.smiling || joyful;
     final posed = !capPose.isIdentity;
     if (posed) {
       final pivotY = shape == ThermosShape.chubby ? 208.0 : 178.0;
@@ -258,6 +266,8 @@ class ThermosPainter extends CustomPainter {
           ? 0.0
           : happy
           ? headLift.clamp(0.0, 1.0)
+          : joyful
+          ? (mood == HydrationMood.excited ? 1.0 : 0.0)
           : math.sin(math.pi * (reaction.sip ?? 0));
       final head0 =
           (blink ? BlinkArtwork.imageFor(theme.id) : null) ?? artwork.normal;
@@ -273,7 +283,7 @@ class ThermosPainter extends CustomPainter {
         canvas.scale(chubbyCapScale);
         canvas.translate(-340, -208);
       }
-      final smile = !blink && (happy || reaction.smiling);
+      final smile = !blink && grinning;
       final image = smile
           ? illustrated.happy
           : (blink ? BlinkArtwork.imageFor(theme.id) : null) ??
@@ -290,8 +300,8 @@ class ThermosPainter extends CustomPainter {
         rect,
         Paint()..filterQuality = FilterQuality.medium,
       );
-      if (!smile && !happy && reaction.sip == null && reaction.tap == null) {
-        pandaMood?.draw(canvas, rect, blink, idleWave ? time : 0);
+      if (theme.id == 'panda' && idle) {
+        mood?.draw(canvas, rect, blink, idleWave ? time : 0);
       }
       if (theme.id == 'limon' && umbrellaOn) _limonUmbrella(canvas, rect);
       canvas.restore();
@@ -302,13 +312,22 @@ class ThermosPainter extends CustomPainter {
       canvas.translate(340, 208);
       canvas.scale(chubbyCapScale);
       canvas.translate(-340, -208);
-      cap(Art(canvas), happy || reaction.smiling);
+      cap(Art(canvas), grinning);
       canvas.restore();
     } else {
-      cap(Art(canvas), happy || reaction.smiling);
+      cap(Art(canvas), grinning);
     }
     if (posed) canvas.restore();
-    reaction.paint(canvas, shape == ThermosShape.chubby ? 208 : 178);
+    final pivot = shape == ThermosShape.chubby ? 208.0 : 178.0;
+    if (companion && reaction.tap == null &&
+        (idle || reaction.sip != null)) {
+      SceneMotifs(canvas,theme,reaction.sip ?? .65,night).companion(
+        mood: mood!, pivot: pivot, time: idleWave ? time : 0,
+        style: reaction.sip == null ? null : reaction.sipStyle,
+      );
+    } else {
+      reaction.paint(canvas, pivot);
+    }
     canvas.restore();
   }
 
@@ -504,7 +523,8 @@ class ThermosPainter extends CustomPainter {
       old.slosh != slosh ||
       old.tilt != tilt ||
       old.pandaTime != pandaTime ||
-      old.pandaMood != pandaMood ||
+      old.mood != mood ||
+      old.night != night ||
       old.wave != wave ||
       old.shape != shape ||
       old.theme != theme ||

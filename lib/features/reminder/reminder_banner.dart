@@ -19,5 +19,6 @@ void showReminderBanner(
     accentBorderColor: theme.edge,
     duration: const Duration(seconds: 10),
     showClose: true,
+    rootOverlay: false,
   );
 }

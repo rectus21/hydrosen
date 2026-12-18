@@ -18,6 +18,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
   static const themeKey = 'settings_theme_v1';
   static const goalKey = 'settings_goal_ml_v1';
   static const glassKey = 'settings_glass_ml_v1';
+  static const soundKey = 'settings_water_sound_v1';
   static const animatedKey = 'settings_animated_celebrations_v1';
   static const containersKey = 'settings_containers_v1';
   static const bottleNamesKey = 'settings_bottle_names_v1';
@@ -51,6 +52,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       glassMl: glass is int
           ? AppSettings.normalizeGlass(glass)
           : AppSettings.defaultGlassMl,
+      waterSound: prefs.get(soundKey) != false,
       animatedCelebrations: animated is bool ? animated : true,
       containers: _decodeContainers(containers),
       bottleNames: _decodeBottleNames(bottleNames),
@@ -123,6 +125,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         await prefs.setString(themeKey, settings.theme.id) &&
         await prefs.setInt(goalKey, settings.goalMl) &&
         await prefs.setInt(glassKey, settings.glassMl) &&
+        await prefs.setBool(soundKey, settings.waterSound) &&
         await prefs.setBool(animatedKey, settings.animatedCelebrations) &&
         await prefs.setString(
           containersKey,

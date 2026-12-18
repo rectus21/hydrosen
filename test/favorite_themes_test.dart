@@ -35,6 +35,68 @@ Future<void> _pump(WidgetTester tester, SettingsController c) async {
 }
 
 void main() {
+  testWidgets(
+    'Live preview follows selection and reacts without changing favorites',
+    (tester) async {
+      final c = await _controller();
+      await _pump(tester, c);
+      await tester.tap(find.byKey(const ValueKey('theme-card-panda')));
+      await tester.pumpAndSettle();
+      final hero = find.byKey(const ValueKey('preview-panda'));
+      expect(hero, findsOneWidget);
+      final before = tester.getRect(hero);
+      await tester.tap(hero);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.descendant(
+          of: hero,
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is ResizeImage &&
+                ((w.image as ResizeImage).imageProvider as AssetImage).assetName
+                    .endsWith('panda_happy.png'),
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+      expect(c.favoriteThemes, isEmpty);
+      await tester.drag(
+        find.byKey(const ValueKey('theme-card-kedi')),
+        const Offset(0, -190),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(hero), before);
+      expect(c.theme.id, 'panda');
+    },
+  );
+
+  testWidgets(
+    'Reduced motion switches expressions manually on a short screen',
+    (tester) async {
+      final c = await _controller();
+      await c.setTheme(_t('kedi'));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Scaffold(
+              body: SizedBox(height: 350, child: ThemeCatalog(settings: c)),
+            ),
+          ),
+        ),
+      );
+      final preview = find.byKey(const ValueKey('preview-kedi'));
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.takeException(), isNull);
+      expect(c.theme.id, 'kedi');
+      expect(c.favoriteThemes, isEmpty);
+    },
+  );
+
   group('Favori temalar: durum ve saklama', () {
     test('toggle ekler, çıkarır ve sırayı korur', () async {
       final c = await _controller();

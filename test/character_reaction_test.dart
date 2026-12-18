@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrosen/features/thermos/illustrated_artwork.dart';
 import 'package:hydrosen/features/thermos/character_reaction.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
-import 'package:hydrosen/features/thermos/panda_mood.dart';
+import 'package:hydrosen/features/thermos/hydration_mood.dart';
 import 'package:hydrosen/features/thermos/thermos_view.dart';
 
 import 'thermos_slosh_test.dart' show painterOf, frames;
@@ -40,38 +40,38 @@ void main() {
     tester,
   ) async {
     await loadPanda(tester);
-    PandaSip? previous;
+    SipStyle? previous;
     for (final (ml, mood) in [
-      (0, PandaMood.thirsty),
-      (499, PandaMood.thirsty),
-      (500, PandaMood.curious),
-      (999, PandaMood.curious),
-      (1000, PandaMood.cheerful),
-      (1499, PandaMood.cheerful),
-      (1500, PandaMood.excited),
-      (1999, PandaMood.excited),
-      (2000, PandaMood.goal),
-      (2200, PandaMood.goal),
+      (0, HydrationMood.thirsty),
+      (499, HydrationMood.thirsty),
+      (500, HydrationMood.curious),
+      (999, HydrationMood.curious),
+      (1000, HydrationMood.cheerful),
+      (1499, HydrationMood.cheerful),
+      (1500, HydrationMood.excited),
+      (1999, HydrationMood.excited),
+      (2000, HydrationMood.goal),
+      (2200, HydrationMood.goal),
     ]) {
       await tester.pumpWidget(bottle(ml: ml));
       await frames(tester, 4);
       final p = painterOf(tester);
-      expect(p.pandaMood, mood);
+      expect(p.mood, mood);
       if (ml == 0 || ml == 2000) {
         expect(p.reaction.sip, isNull);
       } else {
         expect(p.reaction.sip, isNotNull);
-        expect(p.reaction.pandaSip, isNotNull);
-        expect(p.reaction.pandaSip, isNot(previous));
-        previous = p.reaction.pandaSip;
+        expect(p.reaction.sipStyle, isNotNull);
+        expect(p.reaction.sipStyle, isNot(previous));
+        previous = p.reaction.sipStyle;
       }
     }
     await tester.pumpWidget(bottle(ml: 800));
     expect(painterOf(tester).reaction.sip, isNull);
-    expect(painterOf(tester).pandaMood, PandaMood.curious);
+    expect(painterOf(tester).mood, HydrationMood.curious);
     await tester.pumpWidget(bottle(ml: 1600, reduce: true));
     expect(painterOf(tester).reaction.sip, isNull);
-    expect(painterOf(tester).pandaMood, PandaMood.excited);
+    expect(painterOf(tester).mood, HydrationMood.excited);
     await tester.pumpWidget(const SizedBox());
   });
 

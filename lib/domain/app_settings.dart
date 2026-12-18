@@ -12,6 +12,7 @@ class AppSettings {
     this.goalMl = defaultGoalMl,
     this.glassMl = defaultGlassMl,
     this.animatedCelebrations = true,
+    this.waterSound = true,
     this.containers = defaultContainers,
     this.bottleNames = const {},
     this.favoriteThemes = const [],
@@ -61,6 +62,7 @@ class AppSettings {
   /// Hedefte karakter hareketi: açıkken sistem "animasyonları azalt" dese de
   /// kutlamalar oynar.
   final bool animatedCelebrations;
+  final bool waterSound;
 
   /// Kayıtlı kaplar (en az 1, en çok [maxContainers]).
   final List<SavedContainer> containers;
@@ -131,6 +133,7 @@ class AppSettings {
     int? goalMl,
     int? glassMl,
     bool? animatedCelebrations,
+    bool? waterSound,
     List<SavedContainer>? containers,
     Map<String, String>? bottleNames,
     List<String>? favoriteThemes,
@@ -141,6 +144,7 @@ class AppSettings {
     goalMl: goalMl ?? this.goalMl,
     glassMl: glassMl ?? this.glassMl,
     animatedCelebrations: animatedCelebrations ?? this.animatedCelebrations,
+    waterSound: waterSound ?? this.waterSound,
     containers: containers ?? this.containers,
     bottleNames: bottleNames ?? this.bottleNames,
     favoriteThemes: favoriteThemes ?? this.favoriteThemes,

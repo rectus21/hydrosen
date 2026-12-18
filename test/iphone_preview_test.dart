@@ -8,7 +8,11 @@ import 'package:hydrosen/features/thermos/illustrated_artwork.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:hydrosen/features/thermos/thermos_view.dart';
+import 'package:hydrosen/features/thermos/hydration_mood.dart';
+
 import '../tool/iphone_preview.dart';
+import 'thermos_slosh_test.dart' show painterOf;
 
 void main() {
   testWidgets('Tema sekmesindeki seçim saati değiştirince korunur', (
@@ -60,6 +64,49 @@ void main() {
     await tester.tap(find.text('1800 ml ile yeniden başla'));
     await frames();
     checkTheme('kaplan');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Yudum önizlemesi geceye geçince temayı ve miktarı korur', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1100, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await BadgeArt.load();
+      await IllustratedArtwork.loadTheme('tavsan');
+      await FxSprites.loadTheme('tavsan');
+    });
+    Future<void> advance() async {
+      for (var i = 0; i < 7; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Preview(query: {'theme': 'tavsan', 'mood': '1'})),
+    );
+    await advance();
+    final bottle = find.byType(ThermosView);
+    expect(tester.widget<ThermosView>(bottle).totalMl, 0);
+    await tester.tap(find.byKey(const ValueKey('quick-add-2')));
+    await advance();
+    final first = painterOf(tester).reaction.sipStyle;
+    expect(first, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('quick-add-2')));
+    await advance();
+    expect(painterOf(tester).reaction.sipStyle, isNot(first));
+    await tester.tap(find.text('Gece').hitTestable());
+    await advance();
+    expect(tester.widget<ThermosView>(bottle).totalMl, 800);
+    expect(painterOf(tester).night, isTrue);
+    expect(painterOf(tester).theme.id, 'tavsan');
+    expect(painterOf(tester).mood, HydrationMood.curious);
+    await tester.tap(find.text('0 ml ile yeniden başla'));
+    await advance();
+    expect(tester.widget<ThermosView>(bottle).totalMl, 0);
     await tester.pumpWidget(const SizedBox());
   });
 }

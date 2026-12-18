@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback, rootBundle;
 
 import '../settings/settings_controller.dart';
-import '../../app/frosted_panel.dart';
+import 'theme_spotlight.dart';
 import '../../app/hydro_toast.dart';
 import '../../domain/theme_categories.dart';
 import '../../l10n/l10n.dart';
@@ -47,8 +47,10 @@ Future<_CapImage?> _loadCapUncached(String id) async {
     final bytes = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (bytes == null) return _CapImage(img, Offset.zero & _sizeOf(img));
     var minX = img.width, minY = img.height, maxX = -1, maxY = -1;
-    for (var y = 0; y < img.height; y++) {
-      for (var x = 0; x < img.width; x++) {
+    // These two PNGs have a translucent rim outside the character.
+    final inset = id == 'kopek' || id == 'astronot' ? 3 : 0;
+    for (var y = inset; y < img.height - inset; y++) {
+      for (var x = inset; x < img.width - inset; x++) {
         if (bytes.getUint8((y * img.width + x) * 4 + 3) > 24) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
@@ -155,9 +157,8 @@ class ThemeCap extends StatelessWidget {
   }
 }
 
-/// Favori kalbinin rengi (beyaz zeminde AA kontrast) ve boş kalp rengi.
+/// Favoriler filtresindeki kalp.
 const Color kFavoriteHeart = Color(0xFFD32F2F);
-const Color _kHeartIdle = Color(0xFF455A64);
 
 /// Yalnız avatar: kapak ve seçiliyse mavi halka. Dokununca tema hemen
 /// uygulanır (küçük "pop" animasyonu); uzun basınca ya da sağ üstteki kalbe
@@ -246,41 +247,90 @@ class _ThemeAvatarState extends State<_ThemeAvatar>
             excludeSemantics: true,
             onTap: _tap,
             onLongPress: widget.onToggleFavorite,
-            child: Tooltip(
-              message: name,
-              excludeFromSemantics: true,
-              // Uzun basış favori içindir; ipucu yalnız fareyle gösterilir.
-              triggerMode: TooltipTriggerMode.manual,
-              child: GestureDetector(
-                key: ValueKey('theme-card-${t.id}'),
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (_) => _setPressed(true),
-                onTapUp: (_) => _setPressed(false),
-                onTapCancel: () => _setPressed(false),
-                onTap: _tap,
-                onLongPress: widget.onToggleFavorite,
-                child: AnimatedScale(
-                  scale: _pressed ? 0.94 : 1.0,
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 100),
-                  curve: Curves.easeOutCubic,
-                  child: ScaleTransition(
-                    scale: _scale,
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: widget.selected
-                              ? Border.all(
-                                  color: const Color(0xFF1E88E5),
-                                  width: 5,
-                                )
-                              : null,
-                        ),
-                        child: ThemeCap(theme: t),
+            child: GestureDetector(
+              key: ValueKey('theme-card-${t.id}'),
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (_) => _setPressed(true),
+              onTapUp: (_) => _setPressed(false),
+              onTapCancel: () => _setPressed(false),
+              onTap: _tap,
+              onLongPress: widget.onToggleFavorite,
+              child: AnimatedScale(
+                scale: _pressed ? 0.94 : 1.0,
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 100),
+                curve: Curves.easeOutCubic,
+                child: ScaleTransition(
+                  scale: _scale,
+                  child: AnimatedContainer(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    padding: const EdgeInsets.fromLTRB(4, 5, 4, 7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(23),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, .44, .81, 1],
+                        colors: [
+                          t.water.withValues(
+                            alpha: widget.selected ? .46 : .23,
+                          ),
+                          const Color(0x3011273b),
+                          const Color(0xcb102537),
+                          const Color(0xed0b1e30),
+                        ],
                       ),
+                      border: Border.all(
+                        color: widget.selected
+                            ? const Color(0xff72ffe3)
+                            : const Color(0x66ffffff),
+                        width: widget.selected ? 2.5 : 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: widget.selected
+                              ? const Color(0x60045962)
+                              : const Color(0x2811273b),
+                          blurRadius: widget.selected ? 12 : 7,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: SizedBox.expand(
+                            child: ThemeCap(theme: t, initialSize: 36),
+                          ),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (widget.selected)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 15,
+                                  color: Color(0xff86ffe9),
+                                ),
+                              if (widget.selected) const SizedBox(width: 3),
+                              Text(
+                                name,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -310,7 +360,7 @@ class _ThemeAvatarState extends State<_ThemeAvatar>
                     width: 28,
                     height: 28,
                     decoration: const BoxDecoration(
-                      color: Color(0xF2FFFFFF),
+                      color: Color(0xd60c2434),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(color: Color(0x33000000), blurRadius: 4),
@@ -319,7 +369,7 @@ class _ThemeAvatarState extends State<_ThemeAvatar>
                     child: Icon(
                       fav ? Icons.favorite : Icons.favorite_border,
                       size: 18,
-                      color: fav ? kFavoriteHeart : _kHeartIdle,
+                      color: fav ? const Color(0xffff7f97) : Colors.white,
                     ),
                   ),
                 ),
@@ -369,6 +419,7 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
     HydroToast.show(
       context,
       key: const ValueKey('favorite-toast'),
+      rootOverlay: false,
       message: added
           ? context.l10n.favoriteAdded
           : context.l10n.favoriteRemoved,
@@ -382,7 +433,6 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.settings,
     builder: (context, _) {
-      final text = Theme.of(context).textTheme;
       final l = context.l10n;
       final cats = _groups.keys.toList();
       final favs = <ThermosTheme>[
@@ -398,117 +448,117 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
               for (final c in specific ? [_filter] : cats) ..._groups[c]!,
             ];
       final footer = widget.footer;
-      return CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: SceneTitle(
-                l.themePickTitle,
-                style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              // 48 px'lik dokunma hedefi için chip'e 48 px yer kalır.
-              height: 64,
-              child: ListView(
-                key: const ValueKey('theme-chips'),
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+      return LayoutBuilder(
+        builder: (context, box) {
+          final compact = box.maxHeight <= 400;
+          final preview = ThemeSpotlight(theme: widget.settings.theme);
+          final gallery = CustomScrollView(
+            slivers: [
+              if (compact) SliverToBoxAdapter(child: preview),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  // 48 px'lik dokunma hedefi için chip'e 48 px yer kalır.
+                  height: 64,
+                  child: ListView(
+                    key: const ValueKey('theme-chips'),
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    children: [
+                      if (favs.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            key: const ValueKey('theme-chip-$_fav'),
+                            avatar: const Icon(
+                              Icons.favorite,
+                              size: 18,
+                              color: kFavoriteHeart,
+                            ),
+                            label: Text(l.filterFavorites),
+                            showCheckmark: false,
+                            selected: _filter == _fav,
+                            onSelected: (_) => setState(() => _filter = _fav),
+                          ),
+                        ),
+                      for (final c in [_all, ...cats])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            key: ValueKey('theme-chip-$c'),
+                            label: Text(
+                              c == _all
+                                  ? l.filterAll
+                                  : themeCategoryLabel(l, c),
+                            ),
+                            selected: _filter == c,
+                            onSelected: (_) => setState(() => _filter = c),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                children: [
-                  if (favs.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        key: const ValueKey('theme-chip-$_fav'),
-                        avatar: const Icon(
-                          Icons.favorite,
-                          size: 18,
-                          color: kFavoriteHeart,
-                        ),
-                        label: Text(l.filterFavorites),
-                        showCheckmark: false,
-                        selected: _filter == _fav,
-                        onSelected: (_) => setState(() => _filter = _fav),
-                      ),
-                    ),
-                  for (final c in [_all, ...cats])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        key: ValueKey('theme-chip-$c'),
-                        label: Text(
-                          c == _all ? l.filterAll : themeCategoryLabel(l, c),
-                        ),
-                        selected: _filter == c,
-                        onSelected: (_) => setState(() => _filter = c),
-                      ),
-                    ),
-                ],
               ),
-            ),
-          ),
-          if (favs.isEmpty && !_hintDismissed)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    button: true,
-                    hint: l.favoriteHintSemantics,
-                    label: l.favoriteHintText,
-                    excludeSemantics: true,
-                    onTap: () => setState(() => _hintDismissed = true),
-                    child: GestureDetector(
-                      key: const ValueKey('favorite-hint'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _hintDismissed = true),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Align(
-                          widthFactor: 1,
-                          alignment: Alignment.center,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xE6FFFFFF),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.favorite_border,
-                                  size: 16,
-                                  color: Color(0xFF37474F),
+              if (favs.isEmpty && !_hintDismissed)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
+                        button: true,
+                        hint: l.favoriteHintSemantics,
+                        label: l.favoriteHintText,
+                        excludeSemantics: true,
+                        onTap: () => setState(() => _hintDismissed = true),
+                        child: GestureDetector(
+                          key: const ValueKey('favorite-hint'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _hintDismissed = true),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Align(
+                              widthFactor: 1,
+                              alignment: Alignment.center,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
                                 ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    l.favoriteHintText,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF263238),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xE6FFFFFF),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.favorite_border,
+                                      size: 16,
+                                      color: Color(0xFF37474F),
                                     ),
-                                  ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        l.favoriteHintText,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF263238),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Icon(
+                                      Icons.close,
+                                      size: 14,
+                                      color: Color(0xFF37474F),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.close,
-                                  size: 14,
-                                  color: Color(0xFF37474F),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -516,37 +566,43 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
                     ),
                   ),
                 ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: .91,
+                  ),
+                  itemCount: themes.length,
+                  itemBuilder: (_, i) {
+                    final t = themes[i];
+                    return _ThemeAvatar(
+                      key: ValueKey('theme-avatar-${t.id}'),
+                      theme: t,
+                      selected: t == widget.settings.theme,
+                      favorite: widget.settings.isFavorite(t),
+                      onTap: () => _select(t),
+                      onToggleFavorite: () => _toggleFavorite(t),
+                    );
+                  },
+                ),
               ),
-            ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1,
-              ),
-              itemCount: themes.length,
-              itemBuilder: (_, i) {
-                final t = themes[i];
-                return _ThemeAvatar(
-                  key: ValueKey('theme-avatar-${t.id}'),
-                  theme: t,
-                  selected: t == widget.settings.theme,
-                  favorite: widget.settings.isFavorite(t),
-                  onTap: () => _select(t),
-                  onToggleFavorite: () => _toggleFavorite(t),
-                );
-              },
-            ),
-          ),
-          if (footer != null)
-            SliverPadding(
-              padding: const EdgeInsets.all(16),
-              sliver: SliverToBoxAdapter(child: footer),
-            ),
-        ],
+              if (footer != null)
+                SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: SliverToBoxAdapter(child: footer),
+                ),
+            ],
+          );
+          return Column(
+            children: [
+              if (!compact) preview,
+              Expanded(child: gallery),
+            ],
+          );
+        },
       );
     },
   );

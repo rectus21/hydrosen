@@ -328,6 +328,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordsTitle => 'Water log';
 
   @override
+  String get periodAverage => 'Daily average';
+
+  @override
+  String get periodGoals => 'Days at goal';
+
+  @override
   String get recordsWeekly => 'Weekly';
 
   @override
@@ -369,6 +375,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String compactThousands(String value) {
     return '${value}k';
+  }
+
+  @override
+  String get reminderPreview => 'Notification preview';
+
+  @override
+  String get reminderTry => 'Show sample';
+
+  @override
+  String get sipMorning => 'Morning';
+
+  @override
+  String get sipDay => 'Daytime';
+
+  @override
+  String get sipEvening => 'Evening';
+
+  @override
+  String sipEarly(String line) {
+    return 'Good morning! $line';
+  }
+
+  @override
+  String sipLate(String line) {
+    return 'Good evening! $line';
+  }
+
+  @override
+  String pandaEarly(String name) {
+    return '$name woke up in the bamboo grove. Start the day with a sip of water?';
+  }
+
+  @override
+  String pandaLate(String name) {
+    return '$name is watching the fireflies. How about a water break together?';
+  }
+
+  @override
+  String catEarly(String name) {
+    return '$name is stretching those paws. Meow, a sip of water?';
+  }
+
+  @override
+  String catLate(String name) {
+    return '$name curled up on a cushion. Purrr, how about a sip of water?';
+  }
+
+  @override
+  String wolfEarly(String name) {
+    return '$name is on the morning trail. Stop for water at the spring?';
+  }
+
+  @override
+  String wolfLate(String name) {
+    return '$name gathered the pack under the moon. Join us for a water break?';
+  }
+
+  @override
+  String appleEarly(String name) {
+    return '$name is glistening with morning dew. Freshen up with a sip of water?';
+  }
+
+  @override
+  String appleLate(String name) {
+    return '$name is swaying on a branch. Share a sip of water?';
   }
 
   @override
@@ -681,6 +752,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bottleShape => 'Bottle shape';
 
   @override
+  String get waterSound => 'Water pouring sound';
+
+  @override
   String get animatedCelebrations => 'Animated celebrations';
 
   @override
@@ -830,6 +904,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupErrRestoreFailed =>
       'Couldn’t restore. Your data is just as it was.';
+
+  @override
+  String get streakRewards => 'Streak rewards';
+
+  @override
+  String get frameCollection => 'Character frames';
+
+  @override
+  String get frameRule =>
+      'Your latest frame appears on your profile automatically. You keep it even if your streak ends.';
+
+  @override
+  String get nextBadge => 'Next badge';
+
+  @override
+  String get allBadgesEarned => 'All badges earned!';
+
+  @override
+  String get frameUnlocked => 'Unlocked';
+
+  @override
+  String get framePreview => 'Preview';
 
   @override
   String get badgesTitle => 'My badges';

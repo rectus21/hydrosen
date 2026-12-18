@@ -452,6 +452,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('bottle-name-ok')), findsOneWidget);
       expect(find.textContaining('Güzel isim! Pamuk'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('streak-rewards')),
+          matching: find.text('Pamuk'),
+        ),
+        findsOneWidget,
+      );
       final saved = await repo.load();
       expect(saved.customBottleName(ThermosTheme.byId('kopek')), 'Pamuk');
       expect(tester.takeException(), isNull);

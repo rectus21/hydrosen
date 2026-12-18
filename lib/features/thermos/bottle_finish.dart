@@ -40,10 +40,10 @@ extension _BottleFinish on ThermosPainter {
       final idle = idleWave ? ThermosPainter._idleWaveY(x, time) * .56 : 0.0;
       final ripple = math.sin(x / 18 + time * 2.5) * (1.1 + slosh * .75);
       final impact = pouring
-          ? 7 *
+          ? 3.1 *
                 pourStrength *
-                math.exp(-age * 4) *
-                math.cos(10 * u.abs() - age * 18)
+                math.exp(-age * 4.6) *
+                math.cos(7 * u.abs() - age * 13)
           : 0.0;
       return y +
           gain *
@@ -143,26 +143,48 @@ extension _BottleFinish on ThermosPainter {
           const [0, .28, .55, 1],
         ),
     );
-    if (pouring && age < .85) {
-      // Sıçrayan damlalar balistik bir yayla o anki yüzeye geri düşer.
-      for (int i = 0; i < 9; i++) {
-        final t = (age - .033 * i) / (.38 + (i % 3) * .07);
-        if (t <= 0 || t >= 1) continue;
-        final x = 335 + (i.isEven ? 1 : -1) * (4 + t * (18 + (i * 13) % 29));
-        final lift =
-            4 * t * (1 - t) * (12 + (i * 17) % 24) * math.sqrt(pourStrength);
-        final pos = Offset(x, surface(x) - lift);
-        final r = (1.5 + i % 3 * .65) * math.sin(math.pi * t);
-        canvas.drawOval(
-          Rect.fromCenter(center: pos, width: 2 * r, height: 2.5 * r),
-          Paint()..color = surfaceColor.withValues(alpha: .9),
-        );
-        canvas.drawCircle(
-          pos - Offset(r * .25, r * .4),
-          r * .48,
-          Paint()..color = const Color(0xFFFFFFFF),
-        );
+    if (pouring && age < .94) {
+      _softRipples(canvas, g, age, surface);
+    }
+  }
+
+  // Follow the moving meniscus so the highlights stay on the water as it tilts.
+  void _softRipples(
+    Canvas canvas,
+    _Geometry g,
+    double age,
+    double Function(double) surface,
+  ) {
+    final paint = Paint()..style = PaintingStyle.stroke;
+    for (final delay in [0.04, if (pourStrength >= math.sqrt(350 / 250)) .22]) {
+      final t = (age - delay) / .72;
+      if (t <= 0 || t >= 1) continue;
+      final radius = g.halfWidth * (.08 + .76 * (1 - (1 - t) * (1 - t)));
+      final light = math.sin(math.pi * t) * (1 - t);
+      final ring = Path();
+      for (int i = 0; i <= 40; i++) {
+        final angle = i * math.pi / 20;
+        final x = 340 + radius * math.cos(angle);
+        final y = surface(x) + math.sin(angle) * radius * .105;
+        if (i == 0) {
+          ring.moveTo(x, y);
+        } else {
+          ring.lineTo(x, y);
+        }
       }
+      ring.close();
+      canvas.drawPath(
+        ring,
+        paint
+          ..strokeWidth = 4
+          ..color = const Color(0xffffffff).withValues(alpha: .16 * light),
+      );
+      canvas.drawPath(
+        ring,
+        paint
+          ..strokeWidth = 1.3
+          ..color = const Color(0xffffffff).withValues(alpha: .66 * light),
+      );
     }
   }
 
@@ -228,15 +250,15 @@ extension _BottleFinish on ThermosPainter {
   ) {
     final outline = Paint()..style = PaintingStyle.stroke;
     final glint = Paint();
-    for (var i = 0; i < 12 + pourStrength * 6; i++) {
-      final t = (age - i * .032) / (.58 + .08 * (i % 6));
+    for (var i = 0; i < 4 + pourStrength * 3; i++) {
+      final t = (age - i * .065) / (.8 + .08 * (i % 4));
       if (t <= 0 || t >= 1) continue;
       final x =
           340 +
           (((i * 37) % 101) / 100 - .5) * g.halfWidth * 1.52 +
           3 * math.sin(9 * t + i);
       final top = surface(x) + 3;
-      final distance = math.min(g.bottom - top, 30.0 + (i * 19) % 100);
+      final distance = math.min(g.bottom - top, 22.0 + (i * 19) % 62);
       if (distance < 3) continue;
       final pos = Offset(x, top + distance * (1 - t * t));
       final a = math.sin(t * math.pi);
@@ -246,12 +268,12 @@ extension _BottleFinish on ThermosPainter {
         r,
         outline
           ..strokeWidth = .8
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: .72 * a),
+          ..color = const Color(0xFFFFFFFF).withValues(alpha: .5 * a),
       );
       canvas.drawCircle(
         pos - Offset(.31 * r, .36 * r),
         r * .34,
-        glint..color = const Color(0xFFFFFFFF).withValues(alpha: .93 * a),
+        glint..color = const Color(0xFFFFFFFF).withValues(alpha: .7 * a),
       );
     }
   }

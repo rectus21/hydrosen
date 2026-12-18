@@ -2,8 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'celebrations/celebration_context.dart';
+import 'hydration_mood.dart';
 
-enum PandaSip { hearts, twirl, bounce }
+enum SipStyle { hearts, twirl, bounce }
 
 /// Kısa tepkiler hedef kutlamasından bağımsızdır. Zamanı termosun mevcut
 /// animasyonundan alır, her dokunuşta yeni bir zamanlayıcı başlatmaz.
@@ -11,29 +12,46 @@ class CharacterReaction {
   const CharacterReaction({
     this.tap,
     this.sip,
-    this.pandaSip,
+    this.sipStyle,
     this.lean = 0,
     this.side = 1,
   });
   static const still = CharacterReaction();
   final double? tap, sip;
-  final PandaSip? pandaSip;
+  final SipStyle? sipStyle;
   final double lean, side;
 
   bool get smiling =>
       (tap != null && tap! >= .22 && tap! < .84) ||
       (sip != null && sip! >= .14 && sip! < .89);
 
-  CapPose pose(String id) {
+  CapPose pose(String id, {HydrationMood? mood, double time = 0}) {
     if (id == 'kurt') return CapPose.identity;
     final lively = const {
       'tavsan',
       'kedi',
       'kopek',
       'sincap',
-      'kurbaga',
+      'pofuduk',
+      'civciv',
+      'maymun',
+      'tilki',
+      'yarisarabasi',
+      'futbol',
+      'voleybol',
+      'basketbol',
     }.contains(id);
-    final gentle = const {'gece', 'baykus', 'koala', 'ayi'}.contains(id);
+    final gentle = const {
+      'gece',
+      'baykus',
+      'koala',
+      'ayi',
+      'fil',
+      'koyun',
+      'balina',
+      'bulut',
+      'geyik',
+    }.contains(id);
     final gain = lively
         ? 1.24
         : gentle
@@ -41,25 +59,72 @@ class CharacterReaction {
         : 1.0;
     var angle = lean * .37;
     var scale = 1.0;
+    if (id != 'panda' && sip == null && tap == null && mood != null) {
+      final wave = math.sin(time * gain * 2.6);
+      switch (mood) {
+        case HydrationMood.thirsty:
+          scale = .945 + .008 * wave;
+          angle -= .05;
+        case HydrationMood.curious:
+          angle += .105 + .025 * wave;
+        case HydrationMood.cheerful:
+          angle += .035 * wave;
+        case HydrationMood.excited:
+          angle += .055 * math.sin(4.8 * time * gain);
+          scale = 1.025 + .026 * wave;
+        case HydrationMood.goal:
+          break;
+      }
+    }
     if (tap case final t?) {
       final swing = math.sin(math.pi * t) * math.sin(math.pi * 2 * t);
       angle += side * .26 * gain * swing;
       scale += .095 * math.sin(math.pi * t);
     }
     if (sip case final t?) {
-      if (pandaSip != null) {
-        final beat = math.sin(math.pi * t);
+      if (sipStyle != null) {
+        final beat = math.sin(math.pi * t) * gain;
+        if (const {
+          'okyanus',
+          'ahtapot',
+          'balina',
+          'fok',
+          'susamuru',
+          'astronot',
+          'bulut',
+        }.contains(id)) {
+          final glide = math.sin(t * math.pi * 2) * beat;
+          return CapPose(
+            dx: 9 * glide,
+            dy: -beat * (sipStyle == SipStyle.bounce ? 18 : 9),
+            rotation: sipStyle == SipStyle.hearts ? -.13 * beat : .22 * glide,
+          );
+        }
+        if (const {
+          'robot',
+          'yarisarabasi',
+          'futbol',
+          'basketbol',
+          'voleybol',
+        }.contains(id)) {
+          final beat2 = math.sin(4 * math.pi * t) * beat;
+          return CapPose(
+            dy: -8 * beat2.abs(),
+            rotation: sipStyle == SipStyle.twirl ? .21 * beat2 : .09 * beat2,
+            scale: 1 + (sipStyle == SipStyle.hearts ? .11 : .045) * beat,
+          );
+        }
         final sway = beat * math.sin(2 * math.pi * t);
-        return switch (pandaSip!) {
-          PandaSip.hearts => CapPose(
+        return switch (sipStyle!) {
+          SipStyle.hearts => CapPose(
             rotation: -.16 * beat,
             scale: 1 + .105 * beat,
           ),
-          PandaSip.twirl => CapPose(
+          SipStyle.twirl => CapPose(
             rotation: .28 * sway,
             scale: 1 + .045 * beat,
           ),
-          PandaSip.bounce => CapPose(
+          SipStyle.bounce => CapPose(
             dy: -14 * beat * math.sin(2 * math.pi * t).abs(),
             scale: 1 - .065 * beat * math.cos(4 * math.pi * t),
           ),
@@ -77,8 +142,8 @@ class CharacterReaction {
   void paint(Canvas canvas, double pivot) {
     final t = tap ?? sip;
     if (t == null || t <= 0 || t >= 1) return;
-    final hearts = tap != null || pandaSip == PandaSip.hearts;
-    final swirl = !hearts && pandaSip == PandaSip.twirl;
+    final hearts = tap != null || sipStyle == SipStyle.hearts;
+    final swirl = !hearts && sipStyle == SipStyle.twirl;
     final paint = Paint();
     for (var i = 0; i < 4; i++) {
       final u = (t - i * .06) / .82;

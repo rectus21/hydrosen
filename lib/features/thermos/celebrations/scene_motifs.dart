@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../thermos_theme.dart';
+import '../character_reaction.dart';
+import '../hydration_mood.dart';
 
 enum Motif {
   paws,
@@ -193,6 +195,98 @@ class SceneMotifs {
           ],
         ).createShader(rect),
     );
+  }
+
+  // Small reactions stay at cap height, independent of the goal overlay.
+  void companion({
+    required HydrationMood mood,
+    required double pivot,
+    required double time,
+    required SipStyle? style,
+  }) {
+    final pair = sceneMotifs[theme.id];
+    if (pair == null || (style == null && mood == HydrationMood.goal)) return;
+    final bob = math.sin(3 * time);
+    final y = pivot - 86;
+    if (style == null && mood == HydrationMood.thirsty) {
+      canvas.save();
+      canvas.translate(430, y + bob * 3);
+      final drop = Path()
+        ..moveTo(0, -17)
+        ..cubicTo(3, -9, 12, -2, 12, 5)
+        ..cubicTo(12, 21, -12, 21, -12, 5)
+        ..cubicTo(-12, -2, -3, -9, 0, -17);
+      canvas.drawPath(
+        drop,
+        paint(cream)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+      canvas.drawPath(drop, paint(const Color(0xff24b4ea)));
+      dot(-4, 4, 2.7, cream);
+      canvas.restore();
+      return;
+    }
+    final active = style != null;
+    final eager = mood == HydrationMood.excited;
+    final motif = switch (style) {
+      SipStyle.hearts => Motif.heart,
+      SipStyle.twirl => pair.$1,
+      SipStyle.bounce => pair.$2,
+      null =>
+        mood == HydrationMood.cheerful
+            ? Motif.heart
+            : night
+            ? pair.$2
+            : pair.$1,
+    };
+    final count = active
+        ? 4
+        : eager
+        ? 2
+        : 1;
+    for (int i = 0; i < count; i++) {
+      final sign = i.isEven ? 1.0 : -1.0;
+      final u = active ? (t - i * .064) / .808 : .5;
+      if (u <= 0 || u >= 1) continue;
+      final pulse = math.sin(u * math.pi);
+      final swing = active ? math.sin(u * tau + i) : bob;
+      final x =
+          340 + sign * (active ? 101 + 14 * swing + 10 * u : 98 + 3 * swing);
+      final h = active
+          ? pivot - 29 - 92 * u - 24 * (i ~/ 2)
+          : y + 4 * swing + sign * 6;
+      canvas.save();
+      canvas.translate(x, h);
+      canvas.rotate(sign * (.18 * swing + .12));
+      final sky =
+          motif == Motif.planet || motif == Motif.moon || motif == Motif.cat;
+      final size = active
+          ? (i < 2 ? 1.1 : .82)
+          : eager
+          ? .98
+          : .82;
+      canvas.scale(size * pulse * (sky ? .51 : 1));
+      if (sky) {
+        _sky(motif, sign);
+      } else {
+        final symbol = switch (motif) {
+          Motif.aurora => Motif.crystal,
+          Motif.lightning => Motif.bolt,
+          Motif.beam => Motif.comet,
+          _ => motif,
+        };
+        _symbol(symbol, swing);
+      }
+      canvas.restore();
+      if (!active && eager) {
+        final c = Offset(x + sign * 10, h - 25);
+        final r = 6 + 2 * sign * bob;
+        line(c - Offset(0, r), c + Offset(0, r), 3, cream);
+        line(c - Offset(r * .7, 0), c + Offset(r * .7, 0), 3, cream);
+        dot(c.dx, c.dy, 2.4, const Color(0xffffca51));
+      }
+    }
   }
 
   void draw() {

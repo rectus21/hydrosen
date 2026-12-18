@@ -7,6 +7,8 @@ import '../../l10n/l10n.dart';
 import '../../services/reminder_scheduler.dart';
 import '../home/reminder_controller.dart';
 import 'reminder_notifier.dart';
+import '../thermos/thermos_theme.dart';
+import 'message_preview.dart';
 
 /// Hatırlatıcı sekmesi: açma/kapama, uyanık saatler, aralık, akıllı ayarlar
 /// ve tarayıcı bildirimi izni.
@@ -15,10 +17,14 @@ class ReminderSection extends StatefulWidget {
     super.key,
     required this.controller,
     this.webNotifier,
+    this.theme,
+    this.name,
     this.scheduler,
   });
 
   final ReminderController controller;
+  final ThermosTheme? theme;
+  final String? name;
 
   /// Tarayıcı bildirim kanalı; verilmezse izin satırı gösterilmez.
   final ReminderNotifier? webNotifier;
@@ -142,6 +148,14 @@ class _ReminderSectionState extends State<ReminderSection> {
           padding: const EdgeInsets.all(16),
           children: [
             SceneTitle(l.reminderTitle),
+            if (widget.theme != null && widget.name != null) ...[
+              const SizedBox(height: 12),
+              MessagePreview(
+                theme: widget.theme!,
+                name: widget.name!,
+                now: c.now,
+              ),
+            ],
             const SizedBox(height: 12),
             FrostedPanel(
               child: Column(

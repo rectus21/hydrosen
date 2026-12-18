@@ -46,6 +46,53 @@ class ReminderMessages {
     return lines[index.abs() % lines.length](l, name);
   }
 
+  /// Use delivery time, including for notifications scheduled for tomorrow.
+  static String atTime({
+    required DateTime at,
+    required String themeId,
+    required String name,
+    required AppLocalizations l10n,
+    ReminderKind kind = ReminderKind.normal,
+    int index = 0,
+  }) {
+    final l = l10n;
+    if (kind == ReminderKind.retry) {
+      return pick(
+        themeId: themeId,
+        name: name,
+        kind: kind,
+        index: index,
+        l10n: l,
+      );
+    }
+    final morning = at.hour >= 5 && at.hour < 11;
+    final evening = at.hour >= 18 || at.hour < 5;
+    final line = pick(
+      themeId: themeId,
+      name: name,
+      index: index + at.day,
+      l10n: l,
+    );
+    if (!morning && !evening) {
+      if (themeId != 'panda') return line;
+      return index.isEven ? l.remindPanda1(name) : l.remindFallback2(name);
+    }
+    // Alternate with the existing character lines on repeated reminders.
+    if (index.isOdd) {
+      if (themeId == 'panda') {
+        return morning ? l.remindPanda1(name) : l.remindPanda2(name);
+      }
+      return line;
+    }
+    return switch (themeId) {
+      'panda' => morning ? l.pandaEarly(name) : l.pandaLate(name),
+      'kedi' || 'pofuduk' => morning ? l.catEarly(name) : l.catLate(name),
+      'kurt' => morning ? l.wolfEarly(name) : l.wolfLate(name),
+      'yesilelma' => morning ? l.appleEarly(name) : l.appleLate(name),
+      _ => morning ? l.sipEarly(line) : l.sipLate(line),
+    };
+  }
+
   /// Kutlama yazısı: yalnız kullanıcı bir ad verdiyse adı kullanır.
   static String celebration(String? customName, {AppLocalizations? l10n}) {
     final l = l10n ?? trL10n;

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/frosted_panel.dart';
 import '../../domain/bottle_name.dart';
 import '../../l10n/l10n.dart';
-import '../reminder/character_avatar.dart';
 import 'settings_controller.dart';
 
 /// Profil sekmesinde sıcak bir kart: çocuk karakterine/matarasına isim verir.
@@ -82,34 +81,13 @@ class _BottleNameFormState extends State<_BottleNameForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              CharacterAvatar(theme: theme, size: 56),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.nameYourBuddy,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l.themeNameNow(
-                        themeName,
-                        widget.settings.bottleNameL(l),
-                      ),
-                      style: text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Text(
+              l.nameYourBuddy,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
           ),
-          const SizedBox(height: 12),
           TextField(
             key: const ValueKey('bottle-name-field'),
             controller: _text,
@@ -120,7 +98,20 @@ class _BottleNameFormState extends State<_BottleNameForm> {
             decoration: InputDecoration(
               labelText: l.bottleNameLabel,
               hintText: themeName,
-              prefixIcon: const Icon(Icons.favorite_border),
+              prefixIcon: const Icon(Icons.edit_outlined),
+              suffixIcon: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: IconButton.filled(
+                  key: const ValueKey('bottle-name-save'),
+                  tooltip: l.save,
+                  onPressed: _save,
+                  constraints: const BoxConstraints(
+                    minHeight: 48,
+                    minWidth: 48,
+                  ),
+                  icon: Icon(Icons.check_rounded, color: scheme.onPrimary),
+                ),
+              ),
               errorText: _error,
               errorMaxLines: 2,
               helperText: l.bottleNameHelper(themeName),
@@ -136,16 +127,6 @@ class _BottleNameFormState extends State<_BottleNameForm> {
                 style: text.bodyMedium?.copyWith(color: scheme.primary),
               ),
             ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              key: const ValueKey('bottle-name-save'),
-              onPressed: _save,
-              icon: const Icon(Icons.check),
-              label: Text(l.save),
-            ),
-          ),
         ],
       ),
     );

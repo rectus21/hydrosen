@@ -1,14 +1,14 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-enum PandaMood {
+enum HydrationMood {
   thirsty,
   curious,
   cheerful,
   excited,
   goal;
 
-  static PandaMood at(double progress) {
+  static HydrationMood at(double progress) {
     if (progress >= 1) return goal;
     if (progress >= .75) return excited;
     if (progress >= .5) return cheerful;
@@ -113,7 +113,7 @@ enum PandaMood {
       );
       if (!blink) dot(105, 175, 4, 0xffffffff);
     } else {
-      final excited = this == PandaMood.excited;
+      final excited = this == HydrationMood.excited;
       canvas.save();
       canvas.translate(160, 201);
       canvas.scale(excited ? 1.2 : 1.0, excited ? 1.35 : 1.0);

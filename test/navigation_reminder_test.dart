@@ -77,7 +77,19 @@ void main() {
 
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
-    expect(find.text('Ayarları düzenle'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byTooltip('Ayarları düzenle'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Ayarları düzenle'), findsOneWidget);
+    final themeRow = find.widgetWithIcon(ListTile, Icons.palette_outlined);
+    await tester.ensureVisible(themeRow);
+    await tester.pumpAndSettle();
+    await tester.tap(themeRow);
+    await tester.pumpAndSettle();
+    expect(find.text('Tema seç'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

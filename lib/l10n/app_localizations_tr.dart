@@ -328,6 +328,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recordsTitle => 'Su kayıtları';
 
   @override
+  String get periodAverage => 'Günlük ortalama';
+
+  @override
+  String get periodGoals => 'Hedefe ulaşılan gün';
+
+  @override
   String get recordsWeekly => 'Haftalık';
 
   @override
@@ -369,6 +375,71 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String compactThousands(String value) {
     return '${value}k';
+  }
+
+  @override
+  String get reminderPreview => 'Bildirim önizlemesi';
+
+  @override
+  String get reminderTry => 'Örneği göster';
+
+  @override
+  String get sipMorning => 'Sabah';
+
+  @override
+  String get sipDay => 'Gündüz';
+
+  @override
+  String get sipEvening => 'Akşam';
+
+  @override
+  String sipEarly(String line) {
+    return 'Günaydın! $line';
+  }
+
+  @override
+  String sipLate(String line) {
+    return 'İyi akşamlar! $line';
+  }
+
+  @override
+  String pandaEarly(String name) {
+    return '$name bambuların arasında uyandı. Güne bir yudum suyla başlayalım mı?';
+  }
+
+  @override
+  String pandaLate(String name) {
+    return '$name ateş böceklerini izliyor. Beraber bir su molası verelim mi?';
+  }
+
+  @override
+  String catEarly(String name) {
+    return '$name gerindi, patilerini uzattı. Miyav, bir yudum su?';
+  }
+
+  @override
+  String catLate(String name) {
+    return '$name minderine kıvrıldı. Mırrr, bir yudum suya ne dersin?';
+  }
+
+  @override
+  String wolfEarly(String name) {
+    return '$name ormanda sabah izinde. Pınarda bir su molası?';
+  }
+
+  @override
+  String wolfLate(String name) {
+    return '$name ay ışığında sürüyü topladı. Su molasına katılır mısın?';
+  }
+
+  @override
+  String appleEarly(String name) {
+    return '$name sabah çiyiyle parlıyor. Bir yudum suyla tazelenelim mi?';
+  }
+
+  @override
+  String appleLate(String name) {
+    return '$name dalında hafifçe sallanıyor. Birlikte bir yudum su içelim mi?';
   }
 
   @override
@@ -673,6 +744,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bottleShape => 'Termos biçimi';
 
   @override
+  String get waterSound => 'Su ekleme sesi';
+
+  @override
   String get animatedCelebrations => 'Hareketli kutlamalar';
 
   @override
@@ -806,6 +880,28 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get backupErrRestoreFailed =>
       'Geri yükleme yapılamadı, verilerin olduğu gibi duruyor.';
+
+  @override
+  String get streakRewards => 'Seri ödülleri';
+
+  @override
+  String get frameCollection => 'Karakter çerçeveleri';
+
+  @override
+  String get frameRule =>
+      'En son kazandığın çerçeve profiline otomatik takılır. Seri bozulsa da sende kalır.';
+
+  @override
+  String get nextBadge => 'Sıradaki rozet';
+
+  @override
+  String get allBadgesEarned => 'Tüm rozetleri kazandın!';
+
+  @override
+  String get frameUnlocked => 'Kazanıldı';
+
+  @override
+  String get framePreview => 'Önizleme';
 
   @override
   String get badgesTitle => 'Rozetlerim';

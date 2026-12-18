@@ -200,6 +200,7 @@ abstract final class BackupCodec {
           'theme': s.theme.id,
           'goalMl': s.goalMl,
           'glassMl': s.glassMl,
+          'waterSound': s.waterSound,
           'animatedCelebrations': s.animatedCelebrations,
           'containers': [for (final c in s.containers) c.toJson()],
           'bottleNames': s.bottleNames,
@@ -291,6 +292,8 @@ abstract final class BackupCodec {
         glass > AppSettings.maxGlassMl) {
       throw const _Invalid();
     }
+    final sound = raw['waterSound'] ?? true;
+    if (sound is! bool) throw const _Invalid();
     final animated = raw['animatedCelebrations'];
     if (animated is! bool) throw const _Invalid();
 
@@ -338,6 +341,7 @@ abstract final class BackupCodec {
       theme: ThermosTheme.byId(themeId),
       goalMl: goal,
       glassMl: glass,
+      waterSound: sound,
       animatedCelebrations: animated,
       containers: containers.isEmpty
           ? AppSettings.defaultContainers

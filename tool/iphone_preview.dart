@@ -59,6 +59,7 @@ class _PreviewState extends State<Preview> {
   bool? motion;
   late final badges = BadgeArt.load();
   late final bool moodDemo = query['mood'] == '1';
+  late final bool rewardsDemo = query['rewards'] == '1';
   late final bool goalDemo =
       moodDemo ||
       query.containsKey('theme') ||
@@ -80,6 +81,26 @@ class _PreviewState extends State<Preview> {
 
   InMemoryStreakRepository _demoStreak() {
     final today = dayOf(DateTime.now());
+    if (rewardsDemo) {
+      final days = [
+        for (var i = 6; i > 0; i--) DateUtils.addDaysToDate(today, -i),
+      ];
+      final badges = {
+        Badges.firstEntryId: days.first,
+        Badges.firstGoalId: days.first,
+        's3': days[2],
+      };
+      return InMemoryStreakRepository(
+        StreakData(
+          start: days.first,
+          through: days.last,
+          goalDays: days.toSet(),
+          best: 6,
+          badges: badges,
+          celebrated: badges.keys.toSet(),
+        ),
+      );
+    }
     return InMemoryStreakRepository(
       StreakData(
         start: today,
@@ -95,12 +116,39 @@ class _PreviewState extends State<Preview> {
     child: HydroSenApp(
       key: UniqueKey(),
       settingsRepository: settings,
-      streakRepository: goalDemo ? _demoStreak() : null,
+      streakRepository: goalDemo || rewardsDemo ? _demoStreak() : null,
       repository: InMemoryWaterRepository([
+        if (rewardsDemo)
+          for (var i = 1; i <= 6; i++)
+            WaterEntry(
+              id: 10 + i,
+              amountMl: 2000,
+              time: DateUtils.addDaysToDate(DateTime.now(), -i),
+            )
+        else if (query['stats'] == '1')
+          for (var i = 1; i <= 60; i++)
+            WaterEntry(
+              id: 100 + i,
+              amountMl: [
+                2100,
+                1500,
+                2250,
+                1200,
+                2000,
+                1800,
+                2400,
+                950,
+                1750,
+              ][i % 9],
+              time: DateUtils.addDaysToDate(
+                DateTime.now(),
+                -i,
+              ).add(const Duration(hours: 12)),
+            ),
         if (!moodDemo)
           WaterEntry(
             id: 1,
-            amountMl: goalDemo ? 1800 : 800,
+            amountMl: goalDemo || rewardsDemo ? 1800 : 800,
             time: DateTime.now(),
           ),
       ]),
@@ -237,7 +285,7 @@ class _PreviewState extends State<Preview> {
             const SizedBox(height: 28),
             Text(
               moodDemo
-                  ? '“İç” ile 200 ml, “+2 bardak” ile 400 ml ekle. Panda’nın ifadesi her çeyrekte değişir.'
+                  ? '“İç” ile 200 ml, “+2 bardak” ile 400 ml ekle. Karakterin tepkisi her çeyrekte değişir.'
                   : goalDemo
                   ? 'Karakteri ve saati seç, sonra “İç” düğmesine dokun. Her seçimde 1800 ml ile başlarsın.'
                   : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
@@ -245,7 +293,7 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 24),
           ],
-          if (goalDemo && !moodDemo) ...[
+          if (goalDemo) ...[
             DropdownButtonFormField<ThermosTheme>(
               initialValue: settings.current.theme,
               isExpanded: true,

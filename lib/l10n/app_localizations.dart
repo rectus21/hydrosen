@@ -669,6 +669,18 @@ abstract class AppLocalizations {
   /// **'Su kayıtları'**
   String get recordsTitle;
 
+  /// No description provided for @periodAverage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük ortalama'**
+  String get periodAverage;
+
+  /// No description provided for @periodGoals.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedefe ulaşılan gün'**
+  String get periodGoals;
+
   /// No description provided for @recordsWeekly.
   ///
   /// In tr, this message translates to:
@@ -746,6 +758,96 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{value}k'**
   String compactThousands(String value);
+
+  /// No description provided for @reminderPreview.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirim önizlemesi'**
+  String get reminderPreview;
+
+  /// No description provided for @reminderTry.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örneği göster'**
+  String get reminderTry;
+
+  /// No description provided for @sipMorning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sabah'**
+  String get sipMorning;
+
+  /// No description provided for @sipDay.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gündüz'**
+  String get sipDay;
+
+  /// No description provided for @sipEvening.
+  ///
+  /// In tr, this message translates to:
+  /// **'Akşam'**
+  String get sipEvening;
+
+  /// No description provided for @sipEarly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günaydın! {line}'**
+  String sipEarly(String line);
+
+  /// No description provided for @sipLate.
+  ///
+  /// In tr, this message translates to:
+  /// **'İyi akşamlar! {line}'**
+  String sipLate(String line);
+
+  /// No description provided for @pandaEarly.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} bambuların arasında uyandı. Güne bir yudum suyla başlayalım mı?'**
+  String pandaEarly(String name);
+
+  /// No description provided for @pandaLate.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} ateş böceklerini izliyor. Beraber bir su molası verelim mi?'**
+  String pandaLate(String name);
+
+  /// No description provided for @catEarly.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} gerindi, patilerini uzattı. Miyav, bir yudum su?'**
+  String catEarly(String name);
+
+  /// No description provided for @catLate.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} minderine kıvrıldı. Mırrr, bir yudum suya ne dersin?'**
+  String catLate(String name);
+
+  /// No description provided for @wolfEarly.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} ormanda sabah izinde. Pınarda bir su molası?'**
+  String wolfEarly(String name);
+
+  /// No description provided for @wolfLate.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} ay ışığında sürüyü topladı. Su molasına katılır mısın?'**
+  String wolfLate(String name);
+
+  /// No description provided for @appleEarly.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} sabah çiyiyle parlıyor. Bir yudum suyla tazelenelim mi?'**
+  String appleEarly(String name);
+
+  /// No description provided for @appleLate.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} dalında hafifçe sallanıyor. Birlikte bir yudum su içelim mi?'**
+  String appleLate(String name);
 
   /// No description provided for @reminderTitle.
   ///
@@ -1275,6 +1377,12 @@ abstract class AppLocalizations {
   /// **'Termos biçimi'**
   String get bottleShape;
 
+  /// No description provided for @waterSound.
+  ///
+  /// In tr, this message translates to:
+  /// **'Su ekleme sesi'**
+  String get waterSound;
+
   /// No description provided for @animatedCelebrations.
   ///
   /// In tr, this message translates to:
@@ -1496,6 +1604,48 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Geri yükleme yapılamadı, verilerin olduğu gibi duruyor.'**
   String get backupErrRestoreFailed;
+
+  /// No description provided for @streakRewards.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seri ödülleri'**
+  String get streakRewards;
+
+  /// No description provided for @frameCollection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karakter çerçeveleri'**
+  String get frameCollection;
+
+  /// No description provided for @frameRule.
+  ///
+  /// In tr, this message translates to:
+  /// **'En son kazandığın çerçeve profiline otomatik takılır. Seri bozulsa da sende kalır.'**
+  String get frameRule;
+
+  /// No description provided for @nextBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıradaki rozet'**
+  String get nextBadge;
+
+  /// No description provided for @allBadgesEarned.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm rozetleri kazandın!'**
+  String get allBadgesEarned;
+
+  /// No description provided for @frameUnlocked.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kazanıldı'**
+  String get frameUnlocked;
+
+  /// No description provided for @framePreview.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önizleme'**
+  String get framePreview;
 
   /// No description provided for @badgesTitle.
   ///

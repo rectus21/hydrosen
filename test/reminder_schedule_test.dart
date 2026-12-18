@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrosen/l10n/l10n.dart';
 import 'package:hydrosen/features/home/reminder_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hydrosen/domain/reminder_messages.dart';
@@ -247,11 +248,13 @@ void main() {
   _catchUpTests();
 
   group('ReminderScheduler (sahte eklenti)', () {
-    String body(ReminderKind kind, int index) => ReminderMessages.pick(
+    String body(PlannedReminder item) => ReminderMessages.atTime(
+      at: item.at,
+      l10n: trL10n,
       themeId: 'kurt',
       name: 'Kurt',
-      kind: kind,
-      index: index,
+      kind: item.kind,
+      index: item.index,
     );
 
     test('açıkken önce siler, sonra planı eklentiye kurar', () async {
@@ -272,9 +275,9 @@ void main() {
       );
       expect(backend.scheduled.every((x) => x.title == 'HydroSen'), isTrue);
       // Metin, karakterin "susadı" cümlesidir ve mataranın adını taşır.
-      expect(backend.scheduled.first.body, body(ReminderKind.normal, 0));
+      expect(backend.scheduled.first.body, body(list.first));
       expect(backend.scheduled.first.body, contains('Kurt'));
-      expect(backend.scheduled[1].body, body(ReminderKind.retry, 1));
+      expect(backend.scheduled[1].body, body(list[1]));
     });
 
     test(

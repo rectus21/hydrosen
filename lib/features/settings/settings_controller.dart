@@ -38,6 +38,10 @@ class SettingsController extends ChangeNotifier {
   ThermosTheme get theme => _settings.theme;
   int get goalMl => _settings.goalMl;
   int get glassMl => _settings.glassMl;
+  bool get waterSound => _settings.waterSound;
+  Future<void> setWaterSound(bool on) =>
+      _update(_settings.copyWith(waterSound: on));
+
   bool get animatedCelebrations => _settings.animatedCelebrations;
   List<SavedContainer> get containers => _settings.containers;
 

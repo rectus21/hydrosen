@@ -67,7 +67,7 @@ class ReminderScheduler {
     required bool enabled,
     required ReminderPlanner planner,
     required DateTime now,
-    required String Function(ReminderKind kind, int index) bodyFor,
+    required String Function(PlannedReminder item) bodyFor,
     String? title,
     String? channelName,
     String? channelDescription,
@@ -93,7 +93,7 @@ class ReminderScheduler {
           id: r.id,
           at: r.at,
           title: title ?? trL10n.notificationTitle,
-          body: bodyFor(r.kind, r.index),
+          body: bodyFor(r),
           channelName: channelName,
           channelDescription: channelDescription,
         );

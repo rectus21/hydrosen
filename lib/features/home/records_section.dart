@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
+import '../../app/rolling_number.dart';
 import '../../app/frosted_panel.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/saved_container.dart';
@@ -104,7 +105,7 @@ class _RecordsSectionState extends State<RecordsSection> {
     final today = _dateOnly(DateTime.now());
     setState(() {
       if (_period == _RecordsPeriod.week) {
-        _weekAnchor = _weekAnchor.add(Duration(days: amount * 7));
+        _weekAnchor = DateUtils.addDaysToDate(_weekAnchor, amount * 7);
         final proposed = _weekAnchor;
         _selectedDay = proposed.isAfter(today) ? today : proposed;
       } else {
@@ -246,6 +247,122 @@ class _PeriodHeader extends StatelessWidget {
   );
 }
 
+/// Calendar days through today, including days with no entries.
+class PeriodSummary {
+  PeriodSummary(
+    List<DateTime> days,
+    Map<DateTime, int> totals,
+    int goalMl,
+    DateTime today,
+  ) {
+    for (final day in days) {
+      if (day.isAfter(today)) continue;
+      elapsed++;
+      final amount = totals[day] ?? 0;
+      total += amount;
+      if (goalMl > 0 && amount >= goalMl) hits++;
+    }
+  }
+  int elapsed = 0, total = 0, hits = 0;
+  int get average => elapsed == 0 ? 0 : (total / elapsed).round();
+}
+
+class _Fill extends StatelessWidget {
+  const _Fill({super.key, required this.fraction, required this.builder});
+  final double fraction;
+  final Widget Function(double) builder;
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? builder(fraction)
+      : TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: fraction),
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) => builder(value),
+        );
+}
+
+class _Insights extends StatelessWidget {
+  const _Insights(this.summary);
+  final PeriodSummary summary;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l = context.l10n;
+    final style = theme.textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.w800,
+      letterSpacing: -.5,
+    );
+    Widget metric(String label, Widget value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: theme.textTheme.labelSmall),
+          FittedBox(fit: BoxFit.scaleDown, child: value),
+        ],
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            scheme.primary.withValues(alpha: .12),
+            scheme.primary.withValues(alpha: .035),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          metric(
+            l.periodAverage,
+            AnimatedIntText(
+              value: summary.average,
+              format: (v) => l.mlValue(v),
+              style: style,
+            ),
+          ),
+          const SizedBox(width: 6),
+          ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: 35,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  _Fill(
+                    fraction: summary.elapsed == 0
+                        ? 0
+                        : summary.hits / summary.elapsed,
+                    builder: (v) => CircularProgressIndicator(
+                      value: v,
+                      strokeWidth: 4,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: scheme.primary.withValues(alpha: .15),
+                    ),
+                  ),
+                  Icon(
+                    Icons.water_drop_rounded,
+                    color: scheme.primary,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          metric(
+            l.periodGoals,
+            Text('${summary.hits} / ${summary.elapsed}', style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _WeeklyChart extends StatelessWidget {
   const _WeeklyChart({
     required this.weekStart,
@@ -267,10 +384,11 @@ class _WeeklyChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final days = List.generate(
       7,
-      (index) => weekStart.add(Duration(days: index)),
+      (index) => DateUtils.addDaysToDate(weekStart, index),
     );
     final values = [for (final day in days) totals[_dateOnly(day)] ?? 0];
-    final weekTotal = values.fold(0, (sum, value) => sum + value);
+
+    final summary = PeriodSummary(days, totals, goalMl, DateTime.now());
     final maxValue = math.max(goalMl, values.fold(0, math.max));
     final scheme = Theme.of(context).colorScheme;
 
@@ -304,13 +422,13 @@ class _WeeklyChart extends StatelessWidget {
                     ],
                   ),
                 ),
-                _TotalBadge(label: context.l10n.mlValue(weekTotal)),
+                _TotalBadge(label: context.l10n.mlValue(summary.total)),
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          Padding(padding: edge, child: _Insights(summary)),
           SizedBox(
-            height: 210,
+            height: 184,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -424,18 +542,35 @@ class _DayBar extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, constraints) => Align(
                     alignment: Alignment.bottomCenter,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      width: 24,
-                      height: math.max(
-                        amountMl == 0 ? 5 : 12,
-                        constraints.maxHeight * heightFactor.clamp(0.0, 1.0),
-                      ),
-                      decoration: BoxDecoration(
-                        color: barColor,
-                        borderRadius: BorderRadius.circular(8),
-                        border: selected
-                            ? Border.all(color: scheme.onSurface, width: 2)
+                    child: _Fill(
+                      key: ValueKey(day),
+                      fraction: heightFactor,
+                      builder: (v) => Container(
+                        width: 25,
+                        height: math.max(5, constraints.maxHeight * v),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              barColor,
+                              Color.lerp(barColor, scheme.onSurface, .33)!,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: selected
+                              ? Border.all(color: scheme.onSurface, width: 2)
+                              : null,
+                        ),
+                        child: selected && constraints.maxHeight * v > 32
+                            ? Align(
+                                alignment: const Alignment(0, -.85),
+                                child: Icon(
+                                  Icons.water_drop_rounded,
+                                  size: 15,
+                                  color: scheme.onPrimary,
+                                ),
+                              )
                             : null,
                       ),
                     ),
@@ -493,11 +628,7 @@ class _MonthlyCalendar extends StatelessWidget {
       dayCount,
       (index) => DateTime(month.year, month.month, index + 1),
     );
-    final monthTotal = monthDays.fold<int>(
-      0,
-      (sum, day) => sum + (totals[_dateOnly(day)] ?? 0),
-    );
-
+    final summary = PeriodSummary(monthDays, totals, goalMl, DateTime.now());
     return FrostedPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,10 +641,14 @@ class _MonthlyCalendar extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              _TotalBadge(label: context.l10n.mlValue(monthTotal)),
+              _TotalBadge(label: context.l10n.mlValue(summary.total)),
             ],
           ),
-          const SizedBox(height: 16),
+          Text(
+            context.l10n.dailyGoalMl(goalMl),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          _Insights(summary),
           Row(
             children: [
               for (var wd = 1; wd <= 7; wd++)
@@ -599,7 +734,9 @@ class _MonthDay extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.fromLTRB(3, 5, 3, 4),
           decoration: BoxDecoration(
-            color: selected ? scheme.primaryContainer : scheme.surface,
+            color: selected
+                ? scheme.primaryContainer
+                : Color.lerp(scheme.surface, scheme.primary, .13 * progress),
             borderRadius: BorderRadius.circular(16),
             boxShadow: selected ? null : clayShadows(context, scale: 0.2),
             border: selected
@@ -635,11 +772,13 @@ class _MonthDay extends StatelessWidget {
                   ),
                   const Spacer(),
                   SizedBox(
-                    height: 4,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: progress,
+                    height: 5,
+                    child: _Fill(
+                      key: ValueKey(day),
+                      fraction: progress,
+                      builder: (value) => LinearProgressIndicator(
+                        borderRadius: BorderRadius.circular(3),
+                        value: value,
                         backgroundColor: scheme.surfaceContainerHighest,
                         color: progress >= 1 ? Colors.green : scheme.primary,
                       ),
@@ -814,10 +953,10 @@ class _TotalBadge extends StatelessWidget {
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 
 DateTime _startOfWeek(DateTime date) =>
-    _dateOnly(date).subtract(Duration(days: date.weekday - 1));
+    DateUtils.addDaysToDate(date, 1 - date.weekday);
 
 String _weekLabel(AppLocalizations l, DateTime start) {
-  final end = start.add(const Duration(days: 6));
+  final end = DateUtils.addDaysToDate(start, 6);
   if (start.year != end.year) {
     return l.weekRangeDiffYear(
       start.day,

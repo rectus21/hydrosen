@@ -29,12 +29,13 @@ abstract final class HydroToast {
     HydroToastTone tone = HydroToastTone.info,
     Duration? duration,
     bool showClose = false,
+    bool rootOverlay = true,
     String? actionLabel,
     VoidCallback? onAction,
   }) {
     dismiss();
 
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final overlay = Overlay.maybeOf(context, rootOverlay: rootOverlay);
     if (overlay == null) return;
 
     final effectiveDuration =

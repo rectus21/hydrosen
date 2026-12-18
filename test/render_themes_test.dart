@@ -456,7 +456,7 @@ void _faz1Tests() {
     final shot = await setUpApp(tester, seeded());
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ayarları düzenle'));
+    await tester.tap(find.byKey(const ValueKey('profile-hydration')));
     await tester.pumpAndSettle();
     final section = find.byKey(const ValueKey('containers-section'));
     await tester.ensureVisible(section);
