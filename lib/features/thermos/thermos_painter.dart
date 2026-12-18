@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 
 import 'art.dart';
+import 'condensation.dart';
 import 'celebrations/celebration_context.dart';
 import 'celebrations/fx_sprites.dart';
 import 'svg_path.dart';

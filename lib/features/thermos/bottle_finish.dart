@@ -312,30 +312,6 @@ extension _BottleFinish on ThermosPainter {
     _condensation(canvas, g);
   }
 
-  // Damla konumları sabit, ışıkları şişenin hareketine bağlı.
-  static const _drops = <(double, double, double)>[
-    (-.42, .10, 1.9),
-    (-.36, .14, 3.2),
-    (-.27, .115, 1),
-    (-.52, .28, 1.3),
-    (-.46, .31, 2.3),
-    (-.05, .36, 1.2),
-    (-.78, .47, 2.2),
-    (-.64, .53, 1.4),
-    (-.31, .59, 3.8),
-    (-.22, .56, 1.5),
-    (-.43, .65, 1.25),
-    (-.29, .68, 2.1),
-    (-.58, .78, 2.7),
-    (-.48, .8, 1),
-    (.08, .83, 1.8),
-    (.1, .86, 1.1),
-    (-.72, .91, 1.5),
-    (.58, .19, 2.15),
-    (.65, .21, 1.0),
-    (.76, .74, 2.1),
-  ];
-
   void _condensation(Canvas canvas, _Geometry g) {
     final shadow = Paint()..color = theme.deepWater.withValues(alpha: .24);
     final glint = Paint()..color = const Color(0xE8FFFFFF);
@@ -351,10 +327,45 @@ extension _BottleFinish on ThermosPainter {
         [0, .55, 1],
       );
     final shine = Offset(-.32 + tilt * .5 + .09 * math.sin(time * .84), -.45);
-    for (final (u, v, r) in _drops) {
+    final trace = Paint()..color = const Color(0x40EDFAFF);
+    for (final drop in GlassDrop.all) {
+      final frame = drop.at(time);
+      final r = frame.size;
+      if (r < .08) continue;
+      final x = 340 + g.halfWidth * drop.x;
+      final y = g.top + (g.bottom - g.top) * drop.y + frame.distance;
+      final dx = x + drop.drift(frame.distance);
+      final length = frame.trail;
+      if (length > .1) {
+        final tail = x + drop.drift(frame.distance - length);
+        final mid = x + drop.drift(frame.distance - length * .5);
+        final width = r * .52;
+        canvas.drawPath(
+          Path()
+            ..moveTo(tail, y - length)
+            ..quadraticBezierTo(
+              mid - width * .5,
+              y - length * .5,
+              dx - width,
+              y,
+            )
+            ..lineTo(dx + width, y)
+            ..quadraticBezierTo(
+              mid + width * .5,
+              y - length * .5,
+              tail,
+              y - length,
+            )
+            ..close(),
+          trace,
+        );
+      }
       canvas.save();
-      canvas.translate(340 + g.halfWidth * u, g.top + (g.bottom - g.top) * v);
-      canvas.scale(r * (1 - u.abs() * .19), r * (1 + r * .048));
+      canvas.translate(dx, y);
+      canvas.scale(
+        r * (1 - drop.x.abs() * .19),
+        r * (1 + r * .048) + length * .045,
+      );
       canvas.drawCircle(const Offset(.11, .22), 1.02, shadow);
       canvas.drawCircle(Offset.zero, 1, lens);
       canvas.drawCircle(shine, .25, glint);
