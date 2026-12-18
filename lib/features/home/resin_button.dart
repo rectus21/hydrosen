@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../../app/app_look.dart';
 import '../thermos/thermos_theme.dart';
@@ -107,16 +108,17 @@ class ResinColors {
     final shadow = clamp(deep, 0.04, 0.2, 0.15, 0.6);
     switch (tone) {
       case ResinTone.primary:
-        // Koyu kabartma panelin üstünde: açık pastel, koyu yazılı şişkin düğme.
-        final base = clamp(dominant, 0.7, 0.8, 0.5, 0.85);
-        final top = _shift(base, 0.1, 0);
-        final bottom = _shift(base, -0.08, 0.04);
-        final mid = Color.lerp(top, bottom, 0.5)!;
+        // Beyaz yazının altında, gradyanın en açık ucunda da 4,5:1.
+        final base = clamp(dominant, .38, .43, .72, .92);
+        var top = base;
+        while (_contrast(Colors.white, top) < 4.5) {
+          top = _shift(top, -.025, 0);
+        }
         return ResinColors(
           top: top,
-          bottom: bottom,
+          bottom: _shift(top, -.115, .04),
           shadow: shadow,
-          text: readableOn(mid),
+          text: Colors.white,
         );
       case ResinTone.secondary:
         final seed = dominant == water ? glass : water;
@@ -177,134 +179,147 @@ class ResinColors {
   }
 }
 
-/// Yarı saydam, parlak "reçine / sıvı cam" düğme. Renkler geçerli temadan
-/// türetilir; basınca 0.94'e küçülür, gölge daralır, parlama söner.
+/// Hızlı kayıt düğmesi. Dokunma, klavye ve ekran okuyucu aynı eylemi çağırır.
 class ResinButton extends StatefulWidget {
   const ResinButton({
     super.key,
     required this.tone,
+    required this.label,
     required this.width,
     required this.height,
     required this.onPressed,
     required this.builder,
-    this.circle = false,
-    this.radius,
+    required this.foreground,
   });
 
   final ResinTone tone;
+  final String label;
   final double width, height;
   final VoidCallback? onPressed;
-  final bool circle;
-  final double? radius;
-
-  /// İçerik; [textColor] okunabilirlik için seçilen renktir.
-  final Widget Function(BuildContext context, Color textColor) builder;
+  final Color foreground;
+  final Widget Function(BuildContext, Color) builder;
 
   @override
   State<ResinButton> createState() => _ResinButtonState();
 }
 
-class _ResinButtonState extends State<ResinButton> {
-  static const _dur = Duration(milliseconds: 120);
+class _ResinButtonState extends State<ResinButton>
+    with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 480),
+  );
   bool _down = false;
 
-  void _set(bool v) {
-    if (_down != v) setState(() => _down = v);
+  void _activate() {
+    final action = widget.onPressed;
+    if (action == null) return;
+    if (!MediaQuery.disableAnimationsOf(context)) _pulse.forward(from: 0);
+    HapticFeedback.lightImpact();
+    action();
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = ResinColors.of(context, widget.tone);
+    final primary = widget.tone == ResinTone.primary;
     final enabled = widget.onPressed != null;
-    final down = _down && enabled;
-    final w = widget.width, h = widget.height;
-    final r = widget.circle ? w / 2 : (widget.radius ?? h / 2);
-    final glassy = widget.tone == ResinTone.glass;
-    final radius = BorderRadius.circular(r);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: enabled ? (_) => _set(true) : null,
-      onTapUp: enabled ? (_) => _set(false) : null,
-      onTapCancel: enabled ? () => _set(false) : null,
-      onTap: widget.onPressed,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.5,
-        child: AnimatedScale(
-          scale: down ? 0.94 : 1,
-          duration: _dur,
-          curve: Curves.easeOut,
-          child: AnimatedContainer(
-            duration: _dur,
-            width: w,
-            height: h,
-            decoration: BoxDecoration(
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final dark = widget.foreground == Colors.white;
+    final color = primary ? c.text : widget.foreground;
+    final radius = BorderRadius.circular(primary ? widget.width / 2 : 22);
+    final down = enabled && _down;
+    return Semantics(
+      label: widget.label,
+      excludeSemantics: true,
+      button: true,
+      enabled: enabled,
+      onTap: enabled ? _activate : null,
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: CustomPaint(
+          painter: reduced || !enabled
+              ? null
+              : _Ripple(
+                  _pulse,
+                  radius,
+                  primary && !dark ? c.bottom : widget.foreground,
+                ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              enableFeedback: false,
+              onTap: enabled ? _activate : null,
+              onHighlightChanged: (v) => setState(() => _down = v),
               borderRadius: radius,
-              // Yumuşak kabartma: sağ-altta koyu, sol-üstte açık gölge; basılınca
-              // ikisi de küçülür.
-              boxShadow: [
-                BoxShadow(
-                  color: c.shadow.withValues(alpha: down ? 0.14 : 0.27),
-                  blurRadius: down ? 6 : 16,
-                  offset: down ? const Offset(0, 2) : const Offset(0, 6),
-                ),
-                BoxShadow(
-                  color: Colors.white.withValues(alpha: down ? 0.08 : 0.18),
-                  blurRadius: down ? 4 : 12,
-                  offset: down ? const Offset(-1, -1) : const Offset(-1, -2),
-                ),
-              ],
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(painter: _ResinPainter(c, r, glassy)),
-                ),
-                // Üstte yumuşak parlama.
-                Positioned(
-                  top: h * 0.07,
-                  left: w * 0.14,
-                  right: w * 0.14,
-                  height: h * (widget.circle ? 0.28 : 0.25),
-                  child: AnimatedOpacity(
-                    duration: _dur,
-                    opacity: down ? 0.55 : 1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(r),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.6),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                        ),
+              child: AnimatedScale(
+                duration: reduced
+                    ? Duration.zero
+                    : const Duration(milliseconds: 115),
+                scale: down && !reduced ? .945 : 1,
+                child: AnimatedOpacity(
+                  duration: reduced
+                      ? Duration.zero
+                      : const Duration(milliseconds: 130),
+                  opacity: enabled ? 1 : .45,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: primary
+                            ? [c.top, c.bottom]
+                            : dark
+                            ? [
+                                c.top.withValues(alpha: .14),
+                                c.bottom.withValues(alpha: .08),
+                              ]
+                            : [
+                                Colors.white.withValues(alpha: .84),
+                                c.bottom.withValues(alpha: .48),
+                              ],
                       ),
+                      border: Border.all(
+                        color: Colors.white.withValues(
+                          alpha: primary
+                              ? .94
+                              : dark
+                              ? .18
+                              : .8,
+                        ),
+                        width: primary ? 2.5 : 1,
+                      ),
+                      boxShadow: primary
+                          ? [
+                              BoxShadow(
+                                color: c.bottom.withValues(alpha: .29),
+                                blurRadius: down ? 5 : 15,
+                                offset: const Offset(0, 5),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (primary)
+                          const Positioned.fill(
+                            child: CustomPaint(painter: _WaterEdge()),
+                          ),
+                        widget.builder(context, color),
+                      ],
                     ),
                   ),
                 ),
-                DefaultTextStyle.merge(
-                  style: TextStyle(
-                    color: c.text,
-                    shadows: [
-                      Shadow(
-                        color:
-                            (c.text.computeLuminance() > 0.5
-                                    ? Colors.black
-                                    : Colors.white)
-                                .withValues(alpha: 0.28),
-                        blurRadius: 2,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: IconTheme.merge(
-                    data: IconThemeData(color: c.text),
-                    child: widget.builder(context, c.text),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -313,66 +328,77 @@ class _ResinButtonState extends State<ResinButton> {
   }
 }
 
-class _ResinPainter extends CustomPainter {
-  _ResinPainter(this.c, this.radius, this.glassy);
-
-  final ResinColors c;
-  final double radius;
-  final bool glassy;
-
+/// Düğmenin iç kenarına vuran ışık ve alttaki iki ince su katmanı.
+class _WaterEdge extends CustomPainter {
+  const _WaterEdge();
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rr = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [c.top, c.bottom],
-        ).createShader(rect),
-    );
-    // İç alt gölge / eğim.
+    final w = size.width;
+    final r = w * .5;
+    final bounds = (Offset.zero & size).deflate(3);
     canvas.save();
-    canvas.clipRRect(rr);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            c.shadow.withValues(alpha: 0),
-            c.shadow.withValues(alpha: glassy ? 0.07 : 0.17),
-          ],
-          stops: const [0.6, 1],
-        ).createShader(rect),
-    );
+    canvas.clipPath(Path()..addOval(bounds));
+    for (final flip in [false, true]) {
+      final line = Path()
+        ..moveTo(0, w * (flip ? .76 : .86))
+        ..cubicTo(
+          w * .32,
+          w * (flip ? 1 : .65),
+          w * .68,
+          w * (flip ? .63 : .94),
+          w,
+          w * .73,
+        )
+        ..lineTo(w, w)
+        ..lineTo(0, w)
+        ..close();
+      canvas.drawPath(line, Paint()..color = const Color(0x2454EAFF));
+    }
     canvas.restore();
-    // Işıklı kenar: üstte parlak, altta soluk.
-    final rim = rr.deflate(0.75);
-    canvas.drawRRect(
-      rim,
+    canvas.drawArc(
+      bounds.deflate(1.5),
+      3.59,
+      1.9,
+      false,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round
         ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.85),
-            Colors.white.withValues(alpha: 0.18),
+          colors: const [
+            Color(0x00FFFFFF),
+            Color(0xBBFFFFFF),
+            Color(0x00FFFFFF),
           ],
-        ).createShader(rect),
+        ).createShader(Rect.fromLTWH(0, 0, w, r)),
     );
   }
 
   @override
-  bool shouldRepaint(_ResinPainter old) =>
-      old.c.top != c.top ||
-      old.c.bottom != c.bottom ||
-      old.c.shadow != c.shadow ||
-      old.radius != radius ||
-      old.glassy != glassy;
+  bool shouldRepaint(_WaterEdge oldDelegate) => false;
+}
+
+class _Ripple extends CustomPainter {
+  _Ripple(this.animation, this.radius, this.color) : super(repaint: animation);
+  final Animation<double> animation;
+  final BorderRadius radius;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = animation.value;
+    if (t == 0 || t == 1) return;
+    final distance = Curves.easeOutCubic.transform(t) * 8;
+    final shape = radius.toRRect(Offset.zero & size).inflate(distance);
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2 - t
+        ..color = color.withValues(alpha: .65 * (1 - t)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Ripple old) =>
+      old.color != color || old.radius != radius || old.animation != animation;
 }

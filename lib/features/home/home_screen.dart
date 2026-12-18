@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
-import '../../app/frosted_panel.dart';
 import '../../app/hydro_toast.dart';
 import '../../app/rolling_number.dart';
 import '../../data/streak_repository.dart';
@@ -518,6 +517,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ),
                   _BottomTabs(
+                    themeId: widget.settings.theme.id,
                     selected: _selectedTab,
                     onSelected: (index) => setState(() => _selectedTab = index),
                   ),
@@ -581,17 +581,18 @@ class _DailyControlCard extends StatelessWidget {
     final divisions = glassMl > 0 ? controller.goalMl / glassMl : 0.0;
     final dark = (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45;
     final fg = dark ? Colors.white : const Color(0xFF102B40);
-    final scheme = Theme.of(context).colorScheme;
-    final accent = dark ? scheme.primary : Color.lerp(scheme.primary, fg, .62)!;
-    return Padding(
+    final water = ResinColors.of(context, ResinTone.primary);
+    final accent = dark ? const Color(0xFFE3F6FF) : water.bottom;
+    final fill = dark ? const Color(0xFF92E4FF) : water.top;
+    return Container(
       key: const ValueKey('daily-control-card'),
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: _glass(fg, 28),
+      padding: const EdgeInsets.fromLTRB(12, 13, 12, 0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            decoration: _glass(fg, 24),
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 9),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -665,7 +666,16 @@ class _DailyControlCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(99),
                               gradient: LinearGradient(
-                                colors: [accent, scheme.primary],
+                                colors: [
+                                  fill,
+                                  dark
+                                      ? Colors.white
+                                      : Color.lerp(
+                                          fill,
+                                          const Color(0xFF19D9FC),
+                                          .64,
+                                        )!,
+                                ],
                               ),
                             ),
                           ),
@@ -693,35 +703,57 @@ class _DailyControlCard extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          QuickGlassButtons(
+            foreground: fg,
+            glassMl: glassMl,
+            onAdd: onAdd,
+            onRemove: onRemove,
+          ),
           const SizedBox(height: 10),
-          QuickGlassButtons(glassMl: glassMl, onAdd: onAdd, onRemove: onRemove),
-          const SizedBox(height: 6),
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 6,
+            endIndent: 6,
+            color: fg.withValues(alpha: .12),
+          ),
           Semantics(
             label: l.customAmount,
             excludeSemantics: true,
             button: true,
             onTap: onCustom,
-            child: ResinButton(
-              tone: ResinTone.glass,
-              width: 220,
-              height: 48,
-              onPressed: onCustom,
-              builder: (context, color) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: onCustom,
+                child: SizedBox(
+                  height: 48,
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.edit_outlined, size: 18, color: color),
+                      Icon(Icons.tune_rounded, size: 19, color: accent),
                       const SizedBox(width: 8),
-                      Text(
-                        l.customAmount,
-                        maxLines: 1,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w700,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l.customAmount,
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: accent,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
                         ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: accent,
                       ),
                     ],
                   ),
@@ -736,7 +768,16 @@ class _DailyControlCard extends StatelessWidget {
 }
 
 class _BottomTabs extends StatelessWidget {
-  const _BottomTabs({required this.selected, required this.onSelected});
+  const _BottomTabs({
+    required this.selected,
+    required this.onSelected,
+    required this.themeId,
+  });
+
+  final String themeId;
+  Color get _ink => (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45
+      ? Colors.white
+      : const Color(0xFF102B40);
 
   final int selected;
   final ValueChanged<int> onSelected;
@@ -763,11 +804,15 @@ class _BottomTabs extends StatelessWidget {
     Icons.person,
   ];
 
-  /// Seçili sekme, temanın ana rengini ve dolu simgesini kullanır.
+  /// Seçili sekme, su düğmesinin rengini ve dolu simgesini kullanır.
   Widget _tabBody(BuildContext context, int i) {
-    final scheme = Theme.of(context).colorScheme;
     final sel = selected == i;
-    final fg = sel ? scheme.onPrimary : scheme.onSurface;
+    final ink = _ink;
+    final dark = ink == Colors.white;
+    final active = dark
+        ? const Color(0xFFBAE8FF)
+        : ResinColors.of(context, ResinTone.primary).bottom;
+    final fg = sel ? active : ink.withValues(alpha: .84);
     final body = Container(
       height: 54,
       alignment: Alignment.center,
@@ -776,14 +821,18 @@ class _BottomTabs extends StatelessWidget {
         children: [
           Icon(sel ? _selectedIcons[i] : _icons[i], size: 22, color: fg),
           const SizedBox(height: 2),
-          Text(
-            _labels(context.l10n)[i],
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            // Küçük etiket kenar yumuşatmasıyla silikleşmesin: kalın yazı.
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: sel ? FontWeight.w800 : FontWeight.w700,
-              color: fg,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _labels(context.l10n)[i],
+                maxLines: 1,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: sel ? FontWeight.w800 : FontWeight.w700,
+                  color: fg,
+                ),
+              ),
             ),
           ),
         ],
@@ -795,7 +844,7 @@ class _BottomTabs extends StatelessWidget {
           : const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        color: sel ? scheme.primary : scheme.primary.withValues(alpha: 0),
+        color: active.withValues(alpha: sel ? (dark ? .18 : .12) : 0),
         borderRadius: BorderRadius.circular(20),
       ),
       child: body,
@@ -807,11 +856,11 @@ class _BottomTabs extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-        child: FrostedPanel(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+        child: Container(
           key: const ValueKey('bottom-tabs'),
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-          radius: 20,
+          decoration: _glass(_ink, 24),
           child: Row(
             children: [
               for (var i = 0; i < _icons.length; i++)

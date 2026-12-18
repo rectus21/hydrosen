@@ -17,16 +17,18 @@ class QuickGlassButtons extends StatelessWidget {
   const QuickGlassButtons({
     super.key,
     required this.glassMl,
+    required this.foreground,
     required this.onAdd,
     required this.onRemove,
   });
 
   final int glassMl;
+  final Color foreground;
   final void Function(int glasses) onAdd;
   final VoidCallback? onRemove;
 
-  /// Temel ölçüler (yazı ölçeği 1): yan düğme 94 x 68, "İç" dairesi 92.
-  static const _sideW = 94.0, _sideH = 68.0, _drinkD = 92.0, _gap = 14.0;
+  /// Temel ölçüler (yazı ölçeği 1): yan düğme 102 x 76, "İç" dairesi 96.
+  static const _sideW = 102.0, _sideH = 76.0, _drinkD = 96.0, _gap = 12.0;
   static const _minTouch = 48.0;
 
   @override
@@ -51,6 +53,7 @@ class QuickGlassButtons extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             _SideButton(
+              foreground: foreground,
               key: const ValueKey('quick-remove-1'),
               title: l.quickRemove1,
               sub: '$glassMl ml',
@@ -62,6 +65,7 @@ class QuickGlassButtons extends StatelessWidget {
             ),
             const SizedBox(width: _gap),
             _DrinkButton(
+              foreground: foreground,
               key: const ValueKey('quick-add-1'),
               sub: '$glassMl ml',
               size: drinkD,
@@ -69,6 +73,7 @@ class QuickGlassButtons extends StatelessWidget {
             ),
             const SizedBox(width: _gap),
             _SideButton(
+              foreground: foreground,
               key: const ValueKey('quick-add-2'),
               title: l.quickAdd2,
               sub: '${glassMl * 2} ml',
@@ -109,6 +114,7 @@ class _SideButton extends StatelessWidget {
     super.key,
     required this.title,
     required this.sub,
+    required this.foreground,
     required this.icons,
     required this.width,
     required this.height,
@@ -117,6 +123,7 @@ class _SideButton extends StatelessWidget {
   });
 
   final String title, sub;
+  final Color foreground;
   final List<IconData> icons;
   final double width, height;
   final VoidCallback? onPressed;
@@ -125,43 +132,44 @@ class _SideButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Semantics(
+    return ResinButton(
       label: '$title, $sub',
-      excludeSemantics: true,
-      button: true,
-      enabled: onPressed != null,
-      onTap: onPressed,
-      child: ResinButton(
-        tone: outlined ? ResinTone.glass : ResinTone.secondary,
-        width: width,
-        height: height,
-        radius: 23,
-        onPressed: onPressed,
-        builder: (context, color) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _GlyphRow(icons: icons, color: color),
-                Text(
-                  title,
-                  maxLines: 1,
-                  style: text.labelLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    height: 1.15,
-                  ),
+      foreground: foreground,
+      tone: outlined ? ResinTone.glass : ResinTone.secondary,
+      width: width,
+      height: height,
+
+      onPressed: onPressed,
+      builder: (context, color) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _GlyphRow(icons: icons, color: color),
+              const SizedBox(height: 3),
+              Text(
+                title,
+                maxLines: 1,
+                style: text.labelLarge?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  height: 1.15,
                 ),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  style: text.labelSmall?.copyWith(color: color, height: 1.15),
+              ),
+              Text(
+                sub,
+                maxLines: 1,
+                style: text.labelSmall?.copyWith(
+                  color: color.withValues(alpha: .82),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -174,59 +182,61 @@ class _DrinkButton extends StatelessWidget {
   const _DrinkButton({
     super.key,
     required this.sub,
+    required this.foreground,
     required this.size,
     required this.onPressed,
   });
 
   final String sub;
+  final Color foreground;
   final double size;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Semantics(
+    return ResinButton(
       label: '${context.l10n.quickAdd1}, $sub',
-      excludeSemantics: true,
-      button: true,
-      onTap: onPressed,
-      child: ResinButton(
-        tone: ResinTone.primary,
-        circle: true,
-        width: size,
-        height: size,
-        onPressed: onPressed,
-        builder: (context, on) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.water_drop_rounded, size: 24, color: on),
-                const SizedBox(height: 2),
-                Text(
-                  context.l10n.quickDrink,
-                  maxLines: 1,
-                  style: text.headlineSmall?.copyWith(
-                    color: on,
-                    fontWeight: FontWeight.w900,
-                    height: 1.0,
+      foreground: foreground,
+      tone: ResinTone.primary,
+      width: size,
+      height: size,
+      onPressed: onPressed,
+      builder: (context, on) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.water_drop_rounded, size: 22, color: on),
+                  const SizedBox(width: 4),
+                  Text(
+                    context.l10n.quickDrink,
+                    maxLines: 1,
+                    style: text.headlineSmall?.copyWith(
+                      color: on,
+                      fontWeight: FontWeight.w900,
+                      height: 1.1,
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                sub,
+                maxLines: 1,
+                style: text.labelSmall?.copyWith(
+                  color: on,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  height: 1.1,
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  style: text.labelSmall?.copyWith(
-                    color: on.withValues(alpha: 0.9),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    height: 1.1,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
