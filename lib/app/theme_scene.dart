@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'scene_light.dart';
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -37,7 +41,39 @@ class ThemeScene extends StatefulWidget {
 }
 
 class _ThemeSceneState extends State<ThemeScene>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  Timer? _timer;
+  double _hour = SceneLight.at(DateTime.now());
+  bool _visible = false;
+  bool _active = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    _active = state == null || state == AppLifecycleState.resumed;
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (!_visible || !_active) return;
+    final now = DateTime.now();
+    _hour = SceneLight.at(now);
+    _timer = Timer(
+      Duration(seconds: 60 - now.second, milliseconds: -now.millisecond),
+      () {
+        setState(_schedule);
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _active = state == AppLifecycleState.resumed;
+    setState(_schedule);
+  }
+
   final _sceneKey = GlobalKey();
   late final _ambient = AnimationController(
     vsync: this,
@@ -47,6 +83,7 @@ class _ThemeSceneState extends State<ThemeScene>
   void _syncAmbient() {
     final active =
         const {
+          'klasik',
           'kurt',
           'boga',
           'bulut',
@@ -81,6 +118,9 @@ class _ThemeSceneState extends State<ThemeScene>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _visible =
+        TickerMode.valuesOf(context).enabled && SceneLight.of(context) == null;
+    _schedule();
     _syncAmbient();
   }
 
@@ -92,6 +132,8 @@ class _ThemeSceneState extends State<ThemeScene>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
     _ambient.dispose();
     super.dispose();
   }
@@ -99,19 +141,24 @@ class _ThemeSceneState extends State<ThemeScene>
   @override
   Widget build(BuildContext context) {
     SceneGeometry.sceneKey = _sceneKey;
-    return CustomPaint(
-      key: _sceneKey,
-      painter: _ScenePainter(
-        theme: widget.theme,
-        sceneKey: _sceneKey,
-        thermosKey: widget.thermosKey,
-        ambient: _ambient,
-        repaint: Listenable.merge([
-          _ambient,
-          if (widget.scroll != null) widget.scroll!,
-        ]),
+    final hour = SceneLight.of(context)?.hour ?? _hour;
+    return SceneLight(
+      hour: hour,
+      child: CustomPaint(
+        key: _sceneKey,
+        painter: _ScenePainter(
+          theme: widget.theme,
+          sceneKey: _sceneKey,
+          thermosKey: widget.thermosKey,
+          ambient: _ambient,
+          hour: hour,
+          repaint: Listenable.merge([
+            _ambient,
+            if (widget.scroll != null) widget.scroll!,
+          ]),
+        ),
+        child: widget.child,
       ),
-      child: widget.child,
     );
   }
 }
@@ -122,11 +169,13 @@ class _ScenePainter extends CustomPainter {
     required this.sceneKey,
     required this.thermosKey,
     required this.ambient,
+    required this.hour,
     super.repaint,
   });
 
   final ThermosTheme theme;
   final Animation<double> ambient;
+  final double hour;
   final GlobalKey sceneKey;
   final GlobalKey? thermosKey;
 
@@ -365,6 +414,13 @@ class _ScenePainter extends CustomPainter {
         );
       }
       canvas.restore();
+      paintSceneLight(
+        canvas,
+        size,
+        hour,
+        ambient.value,
+        lake: theme.id == 'klasik',
+      );
       return;
     }
     canvas.save();
@@ -374,6 +430,7 @@ class _ScenePainter extends CustomPainter {
     canvas.translate(-designRect.left, -designRect.top);
     canvas.drawPicture(_picture(theme));
     canvas.restore();
+    paintSceneLight(canvas, size, hour, ambient.value, lake: false);
   }
 
   void _dayAtmosphere(Canvas canvas, double phase, bool cloud) {

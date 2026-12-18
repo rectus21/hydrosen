@@ -1,3 +1,5 @@
+import '../../app/scene_light.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
@@ -285,6 +287,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Color _barForeground(BuildContext context) {
+    if (SceneLight.isNight(context)) return Colors.white;
     final luma = IllustratedArtwork.topLuma[widget.settings.theme.id];
     final dark = luma == null
         ? Theme.of(context).extension<ClayColors>()?.look.isDark ?? false
@@ -310,7 +313,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   if (luma == null) return const SizedBox.shrink();
                   // Başlığın arkasına zıt renkli yumuşak perde: orta tonlu
                   // sahnelerde de okunur kalır.
-                  final scrim = luma < 0.45 ? 0xFF000000 : 0xFFFFFFFF;
+                  final scrim = SceneLight.isNight(context) || luma < 0.45
+                      ? 0xFF000000
+                      : 0xFFFFFFFF;
                   return DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -579,7 +584,9 @@ class _DailyControlCard extends StatelessWidget {
         ? 0
         : (controller.totalMl / controller.goalMl * 100).round();
     final divisions = glassMl > 0 ? controller.goalMl / glassMl : 0.0;
-    final dark = (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45;
+    final dark =
+        SceneLight.isNight(context) ||
+        (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45;
     final fg = dark ? Colors.white : const Color(0xFF102B40);
     final water = ResinColors.of(context, ResinTone.primary);
     final accent = dark ? const Color(0xFFE3F6FF) : water.bottom;
@@ -775,7 +782,9 @@ class _BottomTabs extends StatelessWidget {
   });
 
   final String themeId;
-  Color get _ink => (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45
+  Color _ink(BuildContext context) =>
+      SceneLight.isNight(context) ||
+          (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45
       ? Colors.white
       : const Color(0xFF102B40);
 
@@ -807,7 +816,7 @@ class _BottomTabs extends StatelessWidget {
   /// Seçili sekme, su düğmesinin rengini ve dolu simgesini kullanır.
   Widget _tabBody(BuildContext context, int i) {
     final sel = selected == i;
-    final ink = _ink;
+    final ink = _ink(context);
     final dark = ink == Colors.white;
     final active = dark
         ? const Color(0xFFBAE8FF)
@@ -860,7 +869,7 @@ class _BottomTabs extends StatelessWidget {
         child: Container(
           key: const ValueKey('bottom-tabs'),
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-          decoration: _glass(_ink, 24),
+          decoration: _glass(_ink(context), 24),
           child: Row(
             children: [
               for (var i = 0; i < _icons.length; i++)

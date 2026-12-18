@@ -1,3 +1,4 @@
+import '../../app/scene_light.dart';
 import '../../l10n/l10n.dart';
 
 import 'dart:async';
@@ -412,7 +413,9 @@ class _ThermosViewState extends State<ThermosView>
                     : WolfArtwork.howlLift(intro: ct, loop: lp),
                 labelStyle: Theme.of(context).textTheme.labelSmall,
                 decimalSeparator: context.l10n.decimalSeparator,
-                sceneLuma: IllustratedArtwork.midLuma[widget.theme.id],
+                sceneLuma: SceneLight.isNight(context)
+                    ? 0.15
+                    : IllustratedArtwork.midLuma[widget.theme.id],
                 capPose: posePainter == null
                     ? CapPose.identity
                     : resolveCapPose(posePainter),
