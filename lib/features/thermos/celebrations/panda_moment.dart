@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 
 /// Normalized time shared by the bottle, bamboo and landing ripple.
 abstract final class PandaMoment {
+  static bool fireflies = const bool.fromEnvironment('PANDA_FIREFLIES');
+  static bool blink(double t) => fireflies
+      ? t > .50 && t < .61
+      : (t > .33 && t < .414) || (t > .61 && t < .713);
   static const duration = Duration(milliseconds: 3600);
   static const landing = .32;
 
@@ -33,12 +37,22 @@ abstract final class PandaMoment {
         gradient: RadialGradient(
           center: const Alignment(0, -.52),
           radius: .69 + .12 * math.sin(t * math.pi),
-          colors: [
-            const Color(0xfffff3b7).withValues(alpha: .92 * fade),
-            const Color(0xffffcb63).withValues(alpha: .83 * fade),
-            const Color(0xff08574f).withValues(alpha: .84 * fade),
-            const Color(0xff001e23).withValues(alpha: .94 * fade),
-          ],
+          colors:
+              (fireflies
+                      ? const [
+                          Color(0x9960DED5),
+                          Color(0xce177583),
+                          Color(0xe413364f),
+                          Color(0xec071c36),
+                        ]
+                      : const [
+                          Color(0xbfffffcd),
+                          Color(0x99F0FF9D),
+                          Color(0x606EB74A),
+                          Color(0x99155134),
+                        ])
+                  .map((v) => v.withValues(alpha: v.a * fade))
+                  .toList(),
           stops: const [0, .28, .62, 1],
         ),
       ),

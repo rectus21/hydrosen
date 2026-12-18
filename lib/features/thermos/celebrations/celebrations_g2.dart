@@ -552,43 +552,28 @@ CapPose _pandaPose(CelebrationContext c) {
   final e = _env(c);
   return CapPose(
     dy: _sin(c, 3).abs() * 2.6 * e,
-    rotation: _sin(c, 1.5) * 0.03 * e,
+    rotation: _sin(c, 1.5) * 0.095 * e,
   );
 }
 
 void _panda(Canvas canvas, CelebrationContext c) {
   final g = G2(canvas, c);
   final u = g.u;
-  pandaFinale(canvas, c, g);
-  // Two fans of bamboo leaves travel outwards as the bottle lands.
-  for (var i = 0; i < 42; i++) {
-    final side = i.isEven ? 1 : -1;
-    final p = c.span(.21 + .19 * c.rand(i, 5), .83 + .17 * c.rand(i, 8));
-    if (p <= 0 || p >= 1) continue;
-    final arc = 4 * p * (1 - p);
-    final point = Offset(
-      340 + side * (48 + (66 + 58 * c.rand(i, 4)) * (1 - math.pow(1 - p, 3)) +
-          8 * math.sin(p * 9 + i)),
-      269 + p * 126 - (86 + 194 * c.rand(i, 2)) * arc,
-    );
-    if (i % 3 == 0) {
-      g.leaf(point, 6 + 8 * c.rand(i, 9), i + side * p * 5,
-          i.isEven ? 0xBCED79 : 0x60DEA7, 0x24795D, arc);
-    } else {
-      final r = (3 + 6 * c.rand(i, 3)) * (.78 + .22 * math.sin(25 * p + i));
-      g.circle(point, r * 1.6, 0xFFDE75, arc * .2);
-      g.sparkle(point, r, i.isEven ? 0xFFE492 : 0xFFFFE8, arc);
-    }
-  }
+  pandaForest(canvas,c,g);
   canvas.save();
   if (!g.still) canvas.translate(0, -PandaMoment.lift(c.t));
-
+  if (PandaMoment.fireflies) {
+    pandaFriend(canvas,c,g);
+    canvas.restore();
+    return;
+  }
   final chew = g.still ? 0.6 : g.wave(3);
   final illustrated = IllustratedArtwork.byId.containsKey('panda');
   final mouth = illustrated ? c.mouth : g.at(340, 176, 340, 152);
   // Bambu govdesi agizdan sag alta uzanir.
   final tip = mouth + Offset(-3 * u, 3 * u + chew * 1.5 * u);
-  final end = mouth + Offset(88 * u, 66 * u);
+  final bite = 1 - .32 * c.span(.3,.42) - .23 * c.span(.58,.71);
+  final end = tip + Offset(92 * u, (62+8*chew) * u)*bite;
   const stalk = 0x7CC15A, node = 0x4F8F3A, lite = 0xB4E08C;
   g.line(tip, end, 13 * u, node);
   g.line(tip, end, 10.4 * u, stalk);

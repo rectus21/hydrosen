@@ -12,7 +12,6 @@ import 'character_reaction.dart';
 import 'celebrations/celebration_context.dart';
 import 'celebrations/fx_sprites.dart';
 import 'celebrations/panda_moment.dart';
-import 'celebrations/panda_finale.dart';
 import 'svg_path.dart';
 import 'thermos_theme.dart';
 import 'wolf_artwork.dart';
@@ -189,9 +188,6 @@ class ThermosPainter extends CustomPainter {
     final body = _p(geo.body);
     final fill = Paint()..style = PaintingStyle.fill;
 
-    if (pandaTime != null) {
-      pandaRays(canvas, pandaTime!, shape == ThermosShape.chubby);
-    }
     _contact(canvas, geo);
     if (pandaTime != null) {
       canvas.translate(0, -PandaMoment.lift(pandaTime!));

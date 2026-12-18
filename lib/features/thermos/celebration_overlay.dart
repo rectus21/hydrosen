@@ -271,78 +271,33 @@ class _Banner extends StatelessWidget {
     // Astronot gibi koyu temalarda label açık renk; beyaz zeminde görünmez
     // olurdu. Okunaklı değilse (kontrast < 4.5) koyu mürekkep kullanılır.
     if (theme.id == 'panda') {
+      final night = PandaMoment.fireflies;
       return Semantics(
         liveRegion: true,
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 270),
-          padding: const EdgeInsets.all(3),
+          constraints: const BoxConstraints(maxWidth: 264),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xffd98510),
-                Color(0xfffff7bd),
-                Color(0xffffb71b),
-                Color(0xfffffbe0),
-                Color(0xffdc8712),
-              ],
-            ),
+            color: night ? const Color(0xf2123847) : const Color(0xfafffce3),
             borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: night ? const Color(0xff87efdc) : const Color(0xff5e8d43),
+              width: 1.5,
+            ),
             boxShadow: const [
-              BoxShadow(color: Color(0x99ffcd54), blurRadius: 20),
               BoxShadow(
-                color: Color(0x77042122),
-                blurRadius: 10,
-                offset: Offset(0, 6),
+                color: Color(0x380B3129),
+                blurRadius: 12,
+                offset: Offset(0, 5),
               ),
             ],
           ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xff12645c), Color(0xff042638)],
-              ),
-              borderRadius: BorderRadius.circular(23),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ExcludeSemantics(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.star_rounded,
-                          color: Color(0xffffd155),
-                          size: 19,
-                        ),
-                        Icon(
-                          Icons.star_rounded,
-                          color: Color(0xffffed91),
-                          size: 29,
-                        ),
-                        Icon(
-                          Icons.star_rounded,
-                          color: Color(0xffffd155),
-                          size: 19,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    text,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: const Color(0xfffff8dd),
-                      fontWeight: FontWeight.w900,
-                      height: 1.12,
-                    ),
-                  ),
-                ],
-              ),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: night ? const Color(0xffc8fff1) : const Color(0xff19452b),
+              fontWeight: FontWeight.w900,
             ),
           ),
         ),

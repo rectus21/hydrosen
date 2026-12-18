@@ -14,6 +14,7 @@ import 'character_reaction.dart';
 import 'device_tilt.dart';
 import 'celebration_painter.dart';
 import 'celebrations/celebration_registry.dart';
+import 'celebrations/panda_moment.dart';
 import 'illustrated_artwork.dart';
 import 'slosh_model.dart';
 import 'thermos_painter.dart';
@@ -416,7 +417,9 @@ class _ThermosViewState extends State<ThermosView>
                 umbrellaOn: umbrella,
                 umbrellaSway: sway,
                 idleWave: !_reduceMotion,
-                blink: _blinkFrame(reaction, ct != null),
+                blink: widget.theme.id == 'panda' && ct != null && !poseOff
+                    ? PandaMoment.blink(ct) && BlinkArtwork.imageFor('panda') != null
+                    : _blinkFrame(reaction, ct != null),
                 shape: widget.shape,
                 theme: widget.theme,
                 level: _shown,

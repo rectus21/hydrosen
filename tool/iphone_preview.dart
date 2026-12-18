@@ -12,6 +12,7 @@ import 'package:hydrosen/domain/app_settings.dart';
 import 'package:hydrosen/domain/water_entry.dart';
 import 'package:hydrosen/features/badges/badge_medallion.dart';
 import 'package:hydrosen/features/thermos/celebrations/fx_sprites.dart';
+import 'package:hydrosen/features/thermos/celebrations/panda_moment.dart';
 import 'package:hydrosen/features/thermos/device_tilt.dart';
 import 'package:hydrosen/features/thermos/illustrated_artwork.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
@@ -20,6 +21,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  PandaMoment.fireflies = Uri.base.queryParameters['panda'] == '2';
   setUpBundledFonts();
   runApp(
     MaterialApp(
@@ -47,7 +49,7 @@ class _PreviewState extends State<Preview> {
   double hour = 13;
   bool? motion;
   late final badges = BadgeArt.load();
-  final bool pandaDemo = Uri.base.queryParameters['panda'] == '1';
+  final bool pandaDemo = const {'1','2'}.contains(Uri.base.queryParameters['panda']);
   late Widget app = sampleApp();
 
   Stream<AccelerometerEvent> samples() =>
