@@ -562,7 +562,7 @@ void _panda(Canvas canvas, CelebrationContext c) {
   pandaForest(canvas,c,g);
   canvas.save();
   if (!g.still) canvas.translate(0, -PandaMoment.lift(c.t));
-  if (PandaMoment.fireflies) {
+  if (c.painter.night) {
     pandaFriend(canvas,c,g);
     canvas.restore();
     return;

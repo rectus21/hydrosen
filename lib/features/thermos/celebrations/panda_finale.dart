@@ -4,10 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'celebration_context.dart';
 import 'celebrations_g2_kit.dart';
-import 'panda_moment.dart';
 
 void pandaForest(Canvas canvas, CelebrationContext c, G2 g) {
-  final night = PandaMoment.fireflies;
+  final night = c.painter.night;
   for (final side in [-1, 1]) {
     // Each bamboo node unfolds its own pair of leaves.
     if (!night) {
@@ -58,15 +57,18 @@ void pandaForest(Canvas canvas, CelebrationContext c, G2 g) {
       g.leaf(Offset(0, -height - 12), 16, -1.5, 0x97CD4D, 0x458742);
       canvas.restore();
     }
-    for (var i = 0; i < (night ? 26 : 10); i++) {
+    final count = c.looping ? 6 : (night ? 26 : 10);
+    for (var i = 0; i < count; i++) {
       final seed = i + (side + 1) * 17;
-      final p = (c.rand(seed, 4) + c.t * .83) % 1;
+      final p = (c.rand(seed, 4) + (c.looping ? c.loop : c.t * .83)) % 1;
       final a = math.sin(p * math.pi);
       final x =
           340 + side * (89 + 70 * c.rand(seed, 3) + 14 * math.sin(p * 8 + i));
       final point = Offset(x, night ? 454 - 409 * p : 62 + 352 * p);
       if (night) {
-        final k = (.64 + .36 * g.wave(1.1, i.toDouble())) * a;
+        final k = c.looping
+            ? (.38 + .2 * math.sin(g2Tau * c.loop + i)) * a
+            : (.64 + .36 * g.wave(1.1, i.toDouble())) * a;
         final r = 6 + 12 * c.rand(seed, 8);
         final color = i % 3 == 0 ? 0x82FFDC : 0xFFF689;
         canvas.drawCircle(

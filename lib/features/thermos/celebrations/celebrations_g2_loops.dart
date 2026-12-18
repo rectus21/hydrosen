@@ -9,6 +9,7 @@ import '../wolf_artwork.dart';
 import 'celebration_context.dart';
 import 'celebrations_g2.dart';
 import 'celebrations_g2_kit.dart';
+import 'panda_finale.dart';
 
 // GRUP 2 SUREKLI DONGULER
 //
@@ -626,10 +627,16 @@ void _koalaLoop(Canvas canvas, CelebrationContext c) {
 // --- Panda: bambu cirpar, kirintilar ucar -----------------------------------------------
 
 CapPose _pandaPose(CelebrationContext c) =>
-    CapPose(dy: _ph(c, 3).abs() * 4.5, rotation: _ph(c, 3) * 0.035);
+    c.painter.night
+    ? CapPose(dy: _ph(c, 1) * 1.2, rotation: _ph(c, 1) * .018)
+    : CapPose(dy: _ph(c, 3).abs() * 4.5, rotation: _ph(c, 3) * 0.035);
 
 void _pandaLoop(Canvas canvas, CelebrationContext c) {
   final g = _L(canvas, c);
+  if (c.painter.night) {
+    pandaForest(canvas, c, g);
+    return;
+  }
   final u = g.u;
 
   final chew = g.w(6);

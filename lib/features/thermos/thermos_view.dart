@@ -369,6 +369,7 @@ class _ThermosViewState extends State<ThermosView>
           builder: (context, _) {
             final ct = (widget.celebrationT ?? _noCelebration).value;
             final lp = (widget.celebrationLoop ?? _noCelebration).value;
+            final night = SceneLight.isNight(context);
             final poseOff = _reduceMotion && !widget.animatedCelebrations;
             CelebrationPainter? posePainter;
             if (!poseOff) {
@@ -377,6 +378,7 @@ class _ThermosViewState extends State<ThermosView>
                   theme: widget.theme,
                   shape: widget.shape,
                   t: ct,
+                  night: night,
                   level: _shown,
                 );
               } else if (lp != null) {
@@ -385,6 +387,7 @@ class _ThermosViewState extends State<ThermosView>
                   shape: widget.shape,
                   loop: lp,
                   loopCount: lp.floor(),
+                  night: night,
                   level: _shown,
                 );
               }
@@ -418,7 +421,7 @@ class _ThermosViewState extends State<ThermosView>
                 umbrellaSway: sway,
                 idleWave: !_reduceMotion,
                 blink: widget.theme.id == 'panda' && ct != null && !poseOff
-                    ? PandaMoment.blink(ct) && BlinkArtwork.imageFor('panda') != null
+                    ? PandaMoment.blink(ct, night: night) && BlinkArtwork.imageFor('panda') != null
                     : _blinkFrame(reaction, ct != null),
                 shape: widget.shape,
                 theme: widget.theme,
@@ -437,7 +440,7 @@ class _ThermosViewState extends State<ThermosView>
                     : WolfArtwork.howlLift(intro: ct, loop: lp),
                 labelStyle: Theme.of(context).textTheme.labelSmall,
                 decimalSeparator: context.l10n.decimalSeparator,
-                sceneLuma: SceneLight.isNight(context)
+                sceneLuma: night
                     ? 0.15
                     : IllustratedArtwork.midLuma[widget.theme.id],
                 capPose: posePainter == null

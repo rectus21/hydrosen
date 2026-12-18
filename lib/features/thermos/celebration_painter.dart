@@ -27,6 +27,7 @@ class CelebrationPainter extends CustomPainter {
     required this.theme,
     required this.shape,
     required this.t,
+    this.night = false,
     this.reduceMotion = false,
     this.level = 1.0,
     this.loop,
@@ -44,6 +45,7 @@ class CelebrationPainter extends CustomPainter {
     required ThermosShape shape,
     required double loop,
     int loopCount = 0,
+    bool night = false,
     bool reduceMotion = false,
     double level = 1.0,
     double intensity = loopIntensity,
@@ -54,6 +56,7 @@ class CelebrationPainter extends CustomPainter {
       theme: theme,
       shape: shape,
       t: loopT0 + (loopT1 - loopT0) * l,
+      night: night,
       reduceMotion: reduceMotion,
       level: level,
       loop: l,
@@ -112,6 +115,7 @@ class CelebrationPainter extends CustomPainter {
 
   /// "Animasyonları azalt": vizör yazısı kaymaz, sığacak şekilde ortada durur.
   final bool reduceMotion;
+  final bool night;
 
   bool get _chubby => shape == ThermosShape.chubby;
 
@@ -652,6 +656,7 @@ class CelebrationPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CelebrationPainter old) =>
+      old.night != night ||
       old.t != t ||
       old.theme != theme ||
       old.shape != shape ||

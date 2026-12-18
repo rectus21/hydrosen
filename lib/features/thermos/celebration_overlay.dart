@@ -1,3 +1,4 @@
+import '../../app/scene_light.dart';
 import '../../l10n/l10n.dart';
 
 import 'package:flutter/material.dart';
@@ -183,6 +184,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
   @override
   Widget build(BuildContext context) {
     // Ayar açıksa sistem "azalt" dese de tam hareket.
+    final night = SceneLight.isNight(context);
     final reduceMotion = _reduceMotion && !widget.animated;
     return IgnorePointer(
       child: AnimatedBuilder(
@@ -199,6 +201,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                   shape: widget.shape,
                   loop: cy,
                   loopCount: cy.floor(),
+                  night: night,
                   sceneToLocal: _sceneToLocal,
                 ),
               ),
@@ -220,6 +223,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                     shape: widget.shape,
                     t: reduceMotion ? 0.5 : t,
                     reduceMotion: reduceMotion,
+                    night: night,
                     sceneToLocal: _sceneToLocal,
                   ),
                 ),
@@ -271,7 +275,7 @@ class _Banner extends StatelessWidget {
     // Astronot gibi koyu temalarda label açık renk; beyaz zeminde görünmez
     // olurdu. Okunaklı değilse (kontrast < 4.5) koyu mürekkep kullanılır.
     if (theme.id == 'panda') {
-      final night = PandaMoment.fireflies;
+      final night = SceneLight.isNight(context);
       return Semantics(
         liveRegion: true,
         child: Container(

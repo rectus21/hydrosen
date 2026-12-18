@@ -12,7 +12,6 @@ import 'package:hydrosen/domain/app_settings.dart';
 import 'package:hydrosen/domain/water_entry.dart';
 import 'package:hydrosen/features/badges/badge_medallion.dart';
 import 'package:hydrosen/features/thermos/celebrations/fx_sprites.dart';
-import 'package:hydrosen/features/thermos/celebrations/panda_moment.dart';
 import 'package:hydrosen/features/thermos/device_tilt.dart';
 import 'package:hydrosen/features/thermos/illustrated_artwork.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
@@ -21,7 +20,6 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  PandaMoment.fireflies = Uri.base.queryParameters['panda'] == '2';
   setUpBundledFonts();
   runApp(
     MaterialApp(
@@ -46,7 +44,7 @@ class Preview extends StatefulWidget {
 
 class _PreviewState extends State<Preview> {
   double angle = 0;
-  double hour = 13;
+  double hour = Uri.base.queryParameters['panda'] == '2' ? 23 : 13;
   bool? motion;
   late final badges = BadgeArt.load();
   final bool pandaDemo = const {'1','2'}.contains(Uri.base.queryParameters['panda']);
@@ -208,7 +206,7 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              pandaDemo ? 'Panda kutlamasını görmek için telefondaki “İç” düğmesine dokun.' : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
+              pandaDemo ? 'Gündüz Bambu Molası, gece Ateşböcekleri. Saati seçip “İç” düğmesine dokun.' : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
               style: TextStyle(color: white, height: 1.5, fontSize: 16),
             ),
             const SizedBox(height: 24),

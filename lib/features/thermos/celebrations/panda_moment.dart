@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 
 /// Normalized time shared by the bottle, bamboo and landing ripple.
 abstract final class PandaMoment {
-  static bool fireflies = const bool.fromEnvironment('PANDA_FIREFLIES');
-  static bool blink(double t) => fireflies
+  static bool blink(double t, {required bool night}) => night
       ? t > .50 && t < .61
       : (t > .33 && t < .414) || (t > .61 && t < .713);
   static const duration = Duration(milliseconds: 3600);
@@ -28,7 +27,7 @@ abstract final class PandaMoment {
         (1 - landing);
   }
 
-  static Widget light(double t) {
+  static Widget light(double t, {required bool night}) {
     final fade = Curves.easeInOut.transform(
       math.min(t / .17, (1 - t) / .24).clamp(0.0, 1.0),
     );
@@ -38,7 +37,7 @@ abstract final class PandaMoment {
           center: const Alignment(0, -.52),
           radius: .69 + .12 * math.sin(t * math.pi),
           colors:
-              (fireflies
+              (night
                       ? const [
                           Color(0x9960DED5),
                           Color(0xce177583),

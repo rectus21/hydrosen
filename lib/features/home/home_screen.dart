@@ -321,7 +321,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   }
                   final still = MediaQuery.disableAnimationsOf(context) &&
                       !widget.settings.animatedCelebrations;
-                  return PandaMoment.light(still ? .5 : t);
+                  return PandaMoment.light(
+                    still ? .5 : t,
+                    night: SceneLight.isNight(context),
+                  );
                 },
               ),
             ),
