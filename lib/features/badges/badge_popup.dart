@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../../domain/badges.dart';
@@ -179,7 +180,10 @@ class _ConfettiPainter extends CustomPainter {
 /// Kazanılmış ama kutlanmamış rozetleri sırayla, dokunuşu engellemeden gösterir.
 /// Hedef kutlaması bitsin diye hedef/seri rozetleri kısa bir gecikmeyle açılır.
 class BadgePopupHost extends StatefulWidget {
-  const BadgePopupHost({super.key, required this.controller});
+  const BadgePopupHost({super.key, required this.controller, this.intro});
+
+  /// Hedef kutlaması rozetin önüne geçer. Bitince rozet baştan oynar.
+  final ValueListenable<double?>? intro;
 
   final WaterController controller;
 
@@ -206,18 +210,47 @@ class _BadgePopupHostState extends State<BadgePopupHost>
     _anim.addStatusListener((s) {
       if (s == AnimationStatus.completed) _finish();
     });
+    widget.intro?.addListener(_syncIntro);
+    _paused = widget.intro?.value != null;
     widget.controller.addListener(_check);
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
   }
 
   @override
   void dispose() {
+    widget.intro?.removeListener(_syncIntro);
     widget.controller.removeListener(_check);
     _anim.dispose();
     super.dispose();
   }
 
+  bool _paused = false;
+
+  @override
+  void didUpdateWidget(BadgePopupHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.intro != widget.intro) {
+      oldWidget.intro?.removeListener(_syncIntro);
+      widget.intro?.addListener(_syncIntro);
+      _syncIntro();
+    }
+  }
+
+  void _syncIntro() {
+    final paused = widget.intro?.value != null;
+    if (_paused == paused) return;
+    setState(() => _paused = paused);
+    if (paused) {
+      _anim.stop();
+    } else if (_current != null) {
+      _anim.forward(from: 0);
+    } else {
+      _check();
+    }
+  }
+
   void _check() {
+    if (_paused) return;
     if (!mounted || _current != null || !widget.controller.loaded) return;
     final pending = widget.controller.pendingBadges;
     if (pending.isEmpty) return;
@@ -246,7 +279,7 @@ class _BadgePopupHostState extends State<BadgePopupHost>
   @override
   Widget build(BuildContext context) {
     final badge = _current;
-    if (badge == null) return const SizedBox.shrink();
+    if (_paused || badge == null) return const SizedBox.shrink();
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _anim,

@@ -11,6 +11,7 @@ import 'condensation.dart';
 import 'character_reaction.dart';
 import 'celebrations/celebration_context.dart';
 import 'celebrations/fx_sprites.dart';
+import 'celebrations/panda_moment.dart';
 import 'svg_path.dart';
 import 'thermos_theme.dart';
 import 'wolf_artwork.dart';
@@ -83,6 +84,7 @@ class ThermosPainter extends CustomPainter {
     this.pourAge,
     this.addedMl = 0,
     this.pourStrength = 1,
+    this.pandaTime,
     this.wave = 0,
     this.happy = false,
     this.headLift = 1,
@@ -128,6 +130,7 @@ class ThermosPainter extends CustomPainter {
   final double tilt;
 
   /// Ortası inip kalkan duran dalganın genliği (tasarım birimi).
+  final double? pandaTime;
   final double wave;
 
   /// Hedefe ulaşıldı mı (kapak ifadesi; kutlama adımında kullanılacak).
@@ -186,6 +189,9 @@ class ThermosPainter extends CustomPainter {
     final fill = Paint()..style = PaintingStyle.fill;
 
     _contact(canvas, geo);
+    if (pandaTime != null) {
+      canvas.translate(0, -PandaMoment.lift(pandaTime!));
+    }
     canvas.drawPath(body, fill..color = theme.glass.withValues(alpha: .22));
     canvas.save();
     canvas.clipPath(body);
@@ -491,6 +497,7 @@ class ThermosPainter extends CustomPainter {
       old.pourStrength != pourStrength ||
       old.slosh != slosh ||
       old.tilt != tilt ||
+      old.pandaTime != pandaTime ||
       old.wave != wave ||
       old.shape != shape ||
       old.theme != theme ||

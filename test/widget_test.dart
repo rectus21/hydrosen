@@ -46,7 +46,9 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // İlk kayıt rozeti beklerken hedefe geç.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     final panel = tester.getRect(
       find.byKey(const ValueKey('daily-control-card')),
     );
@@ -60,6 +62,12 @@ void main() {
     expect(banner.bottom, lessThan(panel.top));
     expect(banner.left, greaterThanOrEqualTo(0));
     expect(banner.right, lessThanOrEqualTo(393));
+    final badge = find.byKey(const ValueKey('new-badge-popup'));
+    expect(badge, findsNothing);
+    await tester.pump(const Duration(milliseconds: 2100));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(CelebrationOverlay.message), findsNothing);
+    expect(badge, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

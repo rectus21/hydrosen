@@ -49,6 +49,7 @@ extension _BottleFinish on ThermosPainter {
           gain *
               (-slope * half * u +
                   wave * math.cos(math.pi * u) +
+                  (pandaTime == null ? 0 : PandaMoment.ripple(pandaTime!, u)) +
                   ripple +
                   idle +
                   impact -

@@ -47,6 +47,7 @@ class _PreviewState extends State<Preview> {
   double hour = 13;
   bool? motion;
   late final badges = BadgeArt.load();
+  final bool pandaDemo = Uri.base.queryParameters['panda'] == '1';
   late Widget app = sampleApp();
 
   Stream<AccelerometerEvent> samples() =>
@@ -71,7 +72,7 @@ class _PreviewState extends State<Preview> {
         ),
       ),
       repository: InMemoryWaterRepository([
-        WaterEntry(id: 1, amountMl: 800, time: DateTime.now()),
+        WaterEntry(id: 1, amountMl: pandaDemo ? 1800 : 800, time: DateTime.now()),
       ]),
       prepareTheme: (id) async {
         await Future.wait([
@@ -204,8 +205,8 @@ class _PreviewState extends State<Preview> {
               style: TextStyle(color: Color(0xff89d9ef)),
             ),
             const SizedBox(height: 28),
-            const Text(
-              'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
+            Text(
+              pandaDemo ? 'Panda kutlamasını görmek için telefondaki “İç” düğmesine dokun.' : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
               style: TextStyle(color: white, height: 1.5, fontSize: 16),
             ),
             const SizedBox(height: 24),
@@ -265,7 +266,7 @@ class _PreviewState extends State<Preview> {
             OutlinedButton.icon(
               onPressed: reset,
               icon: const Icon(Icons.restart_alt),
-              label: const Text('800 ml ile yeniden başla'),
+              label: Text(pandaDemo ? '1800 ml ile yeniden başla' : '800 ml ile yeniden başla'),
             ),
             const SizedBox(height: 12),
             const Text(

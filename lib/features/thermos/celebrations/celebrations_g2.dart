@@ -10,6 +10,7 @@ import '../wolf_artwork.dart';
 import 'celebration_context.dart';
 import 'celebrations_g2_kit.dart';
 import 'celebrations_g2_loops.dart';
+import 'panda_moment.dart';
 
 // TEMA IMZA KUTLAMASI NASIL EKLENIR (grup 2)
 //
@@ -557,11 +558,28 @@ CapPose _pandaPose(CelebrationContext c) {
 void _panda(Canvas canvas, CelebrationContext c) {
   final g = G2(canvas, c);
   final u = g.u;
-  g.ambient(CelebrationKind.fallingLeaves, const [
-    0x1D9E75,
-    0x97C459,
-    0x639922,
-  ]);
+  // Two fans of bamboo leaves travel outwards as the bottle lands.
+  for (var i = 0; i < 42; i++) {
+    final side = i.isEven ? 1 : -1;
+    final p = c.span(.21 + .19 * c.rand(i, 5), .83 + .17 * c.rand(i, 8));
+    if (p <= 0 || p >= 1) continue;
+    final arc = 4 * p * (1 - p);
+    final point = Offset(
+      340 + side * (48 + (66 + 58 * c.rand(i, 4)) * (1 - math.pow(1 - p, 3)) +
+          8 * math.sin(p * 9 + i)),
+      269 + p * 126 - (86 + 194 * c.rand(i, 2)) * arc,
+    );
+    if (i % 3 == 0) {
+      g.leaf(point, 6 + 8 * c.rand(i, 9), i + side * p * 5,
+          i.isEven ? 0xBCED79 : 0x60DEA7, 0x24795D, arc);
+    } else {
+      final r = (3 + 6 * c.rand(i, 3)) * (.78 + .22 * math.sin(25 * p + i));
+      g.circle(point, r * 1.6, 0xFFDE75, arc * .2);
+      g.sparkle(point, r, i.isEven ? 0xFFE492 : 0xFFFFE8, arc);
+    }
+  }
+  canvas.save();
+  if (!g.still) canvas.translate(0, -PandaMoment.lift(c.t));
 
   final chew = g.still ? 0.6 : g.wave(3);
   final illustrated = IllustratedArtwork.byId.containsKey('panda');
@@ -615,6 +633,7 @@ void _panda(Canvas canvas, CelebrationContext c) {
         );
     g.circle(p, (3 - cyc * 1.6) * u, i.isEven ? 0xB4E08C : 0x7CC15A, 1 - cyc);
   }
+  canvas.restore();
 }
 
 // --- Inek: "Moo!" baloncugu + can sallanir -----------------------------------------------

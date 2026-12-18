@@ -410,6 +410,7 @@ class _ThermosViewState extends State<ThermosView>
                 : _reaction();
             return CustomPaint(
               painter: ThermosPainter(
+                pandaTime: widget.theme.id == 'panda' && !poseOff ? ct : null,
                 reaction: reaction,
                 lemonade: lemonade,
                 umbrellaOn: umbrella,

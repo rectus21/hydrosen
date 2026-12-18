@@ -256,6 +256,35 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     // Astronot gibi koyu temalarda label açık renk; beyaz zeminde görünmez
     // olurdu. Okunaklı değilse (kontrast < 4.5) koyu mürekkep kullanılır.
+    if (theme.id == 'panda') {
+      return Semantics(
+        liveRegion: true,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 280),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xff185647), Color(0xff052c32)],
+            ),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: const Color(0xffffe29b), width: 1.5),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66042122), blurRadius: 14, offset: Offset(0, 5)),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.auto_awesome_rounded, color: Color(0xffffdf84), size: 20),
+              const SizedBox(width: 8),
+              Flexible(child: Text(text, textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: const Color(0xfffff6d9), fontWeight: FontWeight.w800))),
+            ],
+          ),
+        ),
+      );
+    }
     const bg = Color(0xEBFFFFFF);
     final ink = _contrast(theme.label, Colors.white) >= 4.5
         ? theme.label

@@ -1,3 +1,4 @@
+import '../thermos/celebrations/panda_moment.dart';
 import '../../app/scene_light.dart';
 
 import 'package:flutter/material.dart';
@@ -74,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final WidgetSnapshotPublisher _widgetPublisher;
   late final BackupService _backup;
   final _scroll = ScrollController();
+  final _intro = ValueNotifier<double?>(null);
   final _thermosKey = GlobalKey();
   int _selectedTab = 0;
 
@@ -231,6 +233,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _controller.removeListener(_syncNotifications);
       widget.settings.removeListener(_syncNotifications);
     }
+    _intro.dispose();
     _widgetPublisher.dispose();
     _controller.dispose();
     _reminder.dispose();
@@ -307,6 +310,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       scroll: _scroll,
       child: Stack(
         children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ValueListenableBuilder<double?>(
+                valueListenable: _intro,
+                builder: (context, t, _) {
+                  if (t == null || _selectedTab != 0 ||
+                      widget.settings.theme.id != 'panda') {
+                    return const SizedBox.shrink();
+                  }
+                  final still = MediaQuery.disableAnimationsOf(context) &&
+                      !widget.settings.animatedCelebrations;
+                  return PandaMoment.light(still ? .5 : t);
+                },
+              ),
+            ),
+          ),
           Scaffold(
             backgroundColor: Colors.transparent,
             appBar: AppBar(
@@ -484,6 +503,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                           ),
                                         ),
                                       _ThermosSection(
+                                        intro: _intro,
                                         availableHeight:
                                             viewport.maxHeight - 24,
                                         thermosKey: _thermosKey,
@@ -538,14 +558,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   _BottomTabs(
                     themeId: widget.settings.theme.id,
                     selected: _selectedTab,
-                    onSelected: (index) => setState(() => _selectedTab = index),
+                    onSelected: (index) {
+                      if (index != 0) _intro.value = null;
+                      setState(() => _selectedTab = index);
+                    },
                   ),
                 ],
               ),
             ),
           ),
           // Kutlama her sekmenin ve alt çubuğun üstünde, dokunuşu engellemeden.
-          Positioned.fill(child: BadgePopupHost(controller: _controller)),
+          Positioned.fill(
+            child: ListenableBuilder(
+              listenable: widget.settings,
+              builder: (context, _) => BadgePopupHost(
+                controller: _controller,
+                intro: widget.settings.theme.id == 'panda' ? _intro : null,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -954,7 +985,10 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
 }
 
 class _ThermosSection extends StatefulWidget {
+  final ValueNotifier<double?> intro;
+
   const _ThermosSection({
+    required this.intro,
     required this.availableHeight,
     required this.thermosKey,
     required this.controller,
@@ -978,7 +1012,7 @@ class _ThermosSection extends StatefulWidget {
 
 class _ThermosSectionState extends State<_ThermosSection> {
   /// Kutlama ilerlemesi: overlay yazar, termos kapak hareketi için okur.
-  final _celebrationT = ValueNotifier<double?>(null);
+  ValueNotifier<double?> get _celebrationT => widget.intro;
 
   /// Döngü evresi (hedef aşıldıkça): birikimli tur sayısı, yoksa null.
   final _celebrationLoop = ValueNotifier<double?>(null);
@@ -989,7 +1023,6 @@ class _ThermosSectionState extends State<_ThermosSection> {
 
   @override
   void dispose() {
-    _celebrationT.dispose();
     _celebrationLoop.dispose();
     super.dispose();
   }
