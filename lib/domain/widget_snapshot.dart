@@ -2,7 +2,7 @@ import '../l10n/l10n.dart';
 
 /// Ana ekran widget'ının göstereceği anlık görüntü: bugünün sayılan ml'si,
 /// hedef, yüzde, seri günü, tema ve karakter adı. Saf veri (Flutter'a bağlı
-/// değil); gelecekte `home_widget` ile yerel tarafa JSON olarak yazılır.
+/// değil); yerel widget görselini oluşturur.
 class WidgetSnapshot {
   const WidgetSnapshot({
     required this.todayMl,
@@ -10,9 +10,13 @@ class WidgetSnapshot {
     required this.streakDay,
     required this.themeId,
     required this.characterName,
+    this.glassMl = 200,
+    this.dayKey = 0,
   });
 
-  /// Bugün hedefe SAYILAN ml (içecek oranlarıyla).
+  final int glassMl;
+  final int dayKey;
+  /// Bugün hedefe sayılan miktar (ml).
   final int todayMl;
   final int goalMl;
 
@@ -53,6 +57,8 @@ class WidgetSnapshot {
   @override
   bool operator ==(Object other) =>
       other is WidgetSnapshot &&
+      other.glassMl == glassMl &&
+      other.dayKey == dayKey &&
       other.todayMl == todayMl &&
       other.goalMl == goalMl &&
       other.streakDay == streakDay &&
@@ -60,8 +66,15 @@ class WidgetSnapshot {
       other.characterName == characterName;
 
   @override
-  int get hashCode =>
-      Object.hash(todayMl, goalMl, streakDay, themeId, characterName);
+  int get hashCode => Object.hash(
+    glassMl,
+    dayKey,
+    todayMl,
+    goalMl,
+    streakDay,
+    themeId,
+    characterName,
+  );
 
   @override
   String toString() => 'WidgetSnapshot(${toJson()})';

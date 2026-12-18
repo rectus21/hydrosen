@@ -42,6 +42,8 @@ import 'resin_button.dart';
 import 'water_controller.dart';
 import '../../services/reminder_scheduler.dart';
 import '../../services/widget_bridge.dart';
+import '../../services/native_widget_bridge.dart';
+
 import '../backup/backup_io_base.dart';
 import '../backup/backup_service.dart';
 
@@ -81,6 +83,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final ReminderScheduler _scheduler =
       widget.reminderScheduler ?? ReminderScheduler.none();
   late final WidgetSnapshotPublisher _widgetPublisher;
+  NativeWidgetBridge? _nativeWidget;
+  void _connectWidget() {
+    if (!_controller.loaded || !widget.settings.loaded) return;
+    _controller.removeListener(_connectWidget);
+    widget.settings.removeListener(_connectWidget);
+    _nativeWidget?.attach(() async {
+      if (!mounted || _controller.saveFailed) return;
+      setState(() => _selectedTab = 0);
+      await _controller.add(widget.settings.glassMl);
+    });
+  }
+
   late final BackupService _backup;
   final _scroll = ScrollController();
   final _intro = ValueNotifier<double?>(null);
@@ -112,7 +126,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       widget.settings.addListener(_syncNotifications);
     }
     widget.settings.addListener(_syncGoal);
+    if (widget.widgetBridge case final NativeWidgetBridge native) {
+      _nativeWidget = native;
+      _controller.addListener(_connectWidget);
+      widget.settings.addListener(_connectWidget);
+      _connectWidget();
+    }
     _widgetPublisher = WidgetSnapshotPublisher(
+      localized: _nativeWidget != null,
       water: _controller,
       settings: widget.settings,
       bridge: widget.widgetBridge ?? const NoopWidgetBridge(),
@@ -166,6 +187,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Gece yarısı geçmiş olabilir: seriyi yeni güne getir.
     if (state == AppLifecycleState.resumed) {
       _controller.refresh();
+      _nativeWidget?.checkPending();
       _onForeground();
     } else if (state != AppLifecycleState.inactive) {
       _syncNotifications();
@@ -174,7 +196,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Cihaz dili değişince (dil "sistem" ise) bildirim metinleri yenilenir.
   @override
-  void didChangeLocales(List<Locale>? locales) => _syncNotifications();
+  void didChangeLocales(List<Locale>? locales) {
+    _widgetPublisher.refresh();
+    _syncNotifications();
+  }
 
   bool get _inForeground {
     final s = WidgetsBinding.instance.lifecycleState;
@@ -245,6 +270,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     _pourSound.dispose();
     _intro.dispose();
+    _controller.removeListener(_connectWidget);
+    widget.settings.removeListener(_connectWidget);
+    _nativeWidget?.detach();
     _widgetPublisher.dispose();
     _controller.dispose();
     _reminder.dispose();
@@ -563,7 +591,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   ),
                                 ),
                               ),
-                            ),
+                      ),
                     ),
                   ),
                 ),

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HydroSen · Ana ekran</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 25% 5%,#204568,#071a2c 65%);color:#f5faff;font:16px/1.45 system-ui,sans-serif}
+main{width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:clamp(32px,7vw,110px);padding:24px 14px;flex-wrap:wrap}
+section{width:min(330px,92vw)}h1{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:14px 0}
+p{color:#c1d6e6}small{color:#86efdc;font-weight:750;letter-spacing:1.5px}nav{display:flex;gap:6px;margin:24px 0 12px;flex-wrap:wrap}
+button{color:white;background:#ffffff10;border:1px solid #ffffff30;border-radius:18px;font:600 14px system-ui;padding:11px 14px;cursor:pointer;min-height:44px}
+button[aria-pressed=true]{color:#09283d;background:#82f3da}button:focus-visible{outline:3px solid #ffce76}
+aside{width:min(370px,calc(100vw - 28px));border:8px solid #08131d;border-radius:49px;box-shadow:0 0 0 2px #6d8c9c,0 30px 80px #03091090;padding:16px 17px 8px;background:linear-gradient(170deg,#31537d22,#0a1d38ad),url('wall.png') center/cover}
+header,footer{display:flex;align-items:center;justify-content:space-between;font-weight:750;text-shadow:0 1px 5px #10243d}
+header{padding:0 9px;font-size:14px}header i{background:#070e14;width:98px;height:27px;border-radius:30px}footer{margin:18px 0 4px;font-size:13px}
+img{display:block;width:100%;filter:drop-shadow(0 7px 9px #0b23334d)}figure{margin:23px 0 0;position:relative}figcaption{text-align:center;font-size:13px;font-weight:650;margin-top:6px;text-shadow:0 1px 6px #000}
+#add{position:absolute;top:55%;height:30%;left:36%;width:59%;border:0;background:transparent}#add:hover{background:#fff3}#add:active{background:#0c697536}
+.bar{margin:20px auto 0;border-radius:5px;width:112px;height:4px;background:white}#summary{margin:20px 0 6px;color:white;font-size:18px;font-weight:bold}
+@media(max-width:760px){main{gap:18px}section{width:min(390px,calc(100vw - 28px))}h1{margin:6px 0}p,nav,#summary{margin:8px 0}aside{padding-top:8px}figure{margin-top:12px}}
+</style>
+<main>
+<section><small>HYDROSEN · ÖNİZLEME</small><h1>Ana ekran widget’ları</h1>
+<p>Karakterini seç. Geniş widget’ta <b>+ 200 ml</b> düğmesine dokun ve maskotun etrafındaki halkanın dolmasını izle.</p>
+<nav><button data-id="panda">Panda</button><button data-id="kedi">Kedi</button><button data-id="yesilelma">Yeşil Elma</button></nav>
+<div id="summary" aria-live="polite"></div>
+<button id="undo">− 200 ml</button> <button id="reset">Sıfırla</button>
+<p style="font-size:13px">Bu demo örnek verilerle çalışır. Telefonundaki kayıtları değiştirmez.</p></section>
+<aside><header><span>9:41</span><i></i><span>5G ▰</span></header>
+<figure style="width:47%"><img id="small" alt="Küçük widget"><figcaption>HydroSen</figcaption></figure>
+<figure><img id="wide" alt="Geniş widget"><button aria-label="200 ml ekle" id="add"></button><figcaption>HydroSen</figcaption></figure>
+<footer><span>Günlük hedef</span><span>2.000 ml</span></footer><div class="bar"></div></aside>
+</main>
+<script>
+const images=/*EMBED*/null;
+const el=id=>document.getElementById(id);
+let theme='panda', step=6;
+function render(){
+ for(const size of ['small','wide']){
+ const file=theme+'-'+step+'-'+(size==='wide')+'.png';
+ el(size).src=images?images[file]:file;
+ }
+ el('summary').textContent=step===10?'Hedef tamamlandı! · 2.000 ml':step*200+' / 2.000 ml · %'+step*10;
+ document.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===theme));
+ el('add').disabled=step===10; el('undo').disabled=step===0;
+}
+document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{theme=b.dataset.id;render()});
+el('add').onclick=()=>{step=Math.min(10,step+1);render()};
+el('undo').onclick=()=>{step=Math.max(0,step-1);render()};
+el('reset').onclick=()=>{step=0;render()};render();
+</script></html>

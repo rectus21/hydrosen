@@ -16,6 +16,10 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+        ACED00000000000000000001 = {isa = PBXBuildFile; fileRef = ACED00000000000000000002; };
+        ACED00000000000000000003 = {isa = PBXBuildFile; fileRef = ACED00000000000000000004; };
+        ACED00000000000000000005 = {isa = PBXBuildFile; fileRef = ACED00000000000000000004; };
+        ACED00000000000000000006 = {isa = PBXBuildFile; fileRef = ACED00000000000000000007; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,6 +30,7 @@
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
 		};
+        ACED00000000000000000016 = {isa = PBXContainerItemProxy; containerPortal = 97C146E61CF9000F007C117D; proxyType = 1; remoteGlobalIDString = ACED00000000000000000011; remoteInfo = HydroWidget; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -39,6 +44,7 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        ACED00000000000000000015 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (ACED00000000000000000006, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -59,6 +65,11 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        ACED00000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydroWidget.swift; sourceTree = "<group>"; };
+        ACED00000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddGlass.swift; sourceTree = "<group>"; };
+        ACED00000000000000000007 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = HydroWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+        ACED00000000000000000008 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        ACED00000000000000000009 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Shared.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +81,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        ACED00000000000000000014 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -97,6 +109,7 @@
 			isa = PBXGroup;
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
+				ACED00000000000000000010,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
@@ -107,6 +120,7 @@
 			isa = PBXGroup;
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
+				ACED00000000000000000007,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 			);
 			name = Products;
@@ -128,6 +142,7 @@
 			path = Runner;
 			sourceTree = "<group>";
 		};
+        ACED00000000000000000010 = {isa = PBXGroup; path = HydroWidget; sourceTree = "<group>"; children = (ACED00000000000000000002, ACED00000000000000000004, ACED00000000000000000008, ACED00000000000000000009, ); };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -157,12 +172,12 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				ACED00000000000000000015 /* Embed App Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
-			dependencies = (
-			);
+			dependencies = (ACED00000000000000000017, );
 			name = Runner;
 			packageProductDependencies = (
 				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
@@ -171,6 +186,17 @@
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
 		};
+        ACED00000000000000000011 /* HydroWidget */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = ACED00000000000000000012;
+            buildPhases = (ACED00000000000000000013, ACED00000000000000000014, );
+            buildRules = ();
+            dependencies = ();
+            name = HydroWidget;
+            productName = HydroWidget;
+            productReference = ACED00000000000000000007;
+            productType = "com.apple.product-type.app-extension";
+        };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -208,6 +234,7 @@
 			projectRoot = "";
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
+				ACED00000000000000000011 /* HydroWidget */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 			);
 		};
@@ -282,11 +309,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
+				ACED00000000000000000005,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        ACED00000000000000000013 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (ACED00000000000000000001, ACED00000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -295,6 +324,7 @@
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
 		};
+        ACED00000000000000000017 = {isa = PBXTargetDependency; target = ACED00000000000000000011; targetProxy = ACED00000000000000000016; };
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -383,6 +413,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = HydroWidget/Shared.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rectus.hydrosen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -564,6 +595,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = HydroWidget/Shared.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rectus.hydrosen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -586,6 +618,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = HydroWidget/Shared.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rectus.hydrosen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -594,6 +627,66 @@
 			};
 			name = Release;
 		};
+        ACED00000000000000000018 = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReference = 9740EEB31CF90195004384FC;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CODE_SIGN_ENTITLEMENTS = HydroWidget/Shared.entitlements;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+                INFOPLIST_FILE = HydroWidget/Info.plist;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+                PRODUCT_BUNDLE_IDENTIFIER = com.rectus.hydrosen.HydroWidget;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        ACED00000000000000000019 = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReference = 9740EEB31CF90195004384FC;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CODE_SIGN_ENTITLEMENTS = HydroWidget/Shared.entitlements;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+                INFOPLIST_FILE = HydroWidget/Info.plist;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+                PRODUCT_BUNDLE_IDENTIFIER = com.rectus.hydrosen.HydroWidget;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Profile;
+        };
+        ACED00000000000000000020 = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReference = 9740EEB31CF90195004384FC;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CODE_SIGN_ENTITLEMENTS = HydroWidget/Shared.entitlements;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+                INFOPLIST_FILE = HydroWidget/Info.plist;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+                PRODUCT_BUNDLE_IDENTIFIER = com.rectus.hydrosen.HydroWidget;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -627,6 +720,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+        ACED00000000000000000012 = {isa = XCConfigurationList; buildConfigurations = (ACED00000000000000000018, ACED00000000000000000019, ACED00000000000000000020, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */

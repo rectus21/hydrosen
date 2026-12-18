@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
+
+import 'services/native_widget_bridge.dart';
+
 import 'package:flutter/material.dart';
 
 import 'app/app.dart';
@@ -42,6 +46,14 @@ class _Boot extends StatefulWidget {
 }
 
 class _BootState extends State<_Boot> {
+  final _widgetBridge =
+      !kIsWeb &&
+          const [
+            TargetPlatform.android,
+            TargetPlatform.iOS,
+          ].contains(defaultTargetPlatform)
+      ? NativeWidgetBridge()
+      : null;
   ReminderScheduler? _scheduler;
   bool _error = false;
   bool _welcome = false;
@@ -102,6 +114,7 @@ class _BootState extends State<_Boot> {
             : HydroSenApp(
                 showWelcome: _welcome,
                 reminderScheduler: scheduler,
+                widgetBridge: _widgetBridge,
                 prepareTheme: (id) async {
                   const limit = Duration(seconds: 8);
                   await Future.wait([

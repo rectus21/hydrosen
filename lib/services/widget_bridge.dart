@@ -1,34 +1,12 @@
-import 'package:flutter/foundation.dart';
-
 import '../domain/widget_snapshot.dart';
 import '../features/home/water_controller.dart';
 import '../features/settings/settings_controller.dart';
 
-/// Uygulama ile telefonun ana ekran widget'ı arasındaki köprü. Veri değiştikçe
-/// [update] çağrılır; şimdilik [NoopWidgetBridge] hiçbir şey yapmaz.
-///
-/// GELECEK ADIMLAR (Android/iOS klasörleri ve SDK gelince; şimdi YAPILMADI):
-///
-/// 1. Paket: `home_widget` eklenir. Köprünün gerçek uygulaması
-///    `HomeWidget.saveWidgetData('snapshot', jsonEncode(snapshot.toJson()))`
-///    ve ardından `HomeWidget.updateWidget(...)` çağırır.
-/// 2. Android: `AppWidgetProvider` alt sınıfı + `res/xml/hydrosen_widget_info.xml`
-///    (2x2 ve 4x2 için minWidth/minHeight, updatePeriodMillis=0; güncelleme
-///    uygulamadan gelir) + `res/layout/hydrosen_widget.xml` (karakter resmi,
-///    "1200 / 2000 ml", ilerleme halkası, "12. gün"). `AndroidManifest.xml`'e
-///    receiver eklenir. Veriyi `HomeWidgetPlugin.getData(context)` okur.
-/// 3. iOS: Xcode'da WidgetKit uzantısı (Widget Extension) eklenir; uygulama ile
-///    uzantı bir App Group'u (`group.<paket>.hydrosen`) paylaşır ve
-///    `home_widget` veriyi o grubun UserDefaults'una yazar. SwiftUI görünümü
-///    aynı alanları okur. Sistem, `WidgetCenter.shared.reloadAllTimelines()`
-///    ile yenilenir.
-/// 4. Etkileşimli "+1 bardak": Android'de widget'taki düğme bir
-///    `PendingIntent` ile arka plan çağrısı (`HomeWidgetBackgroundIntent`)
-///    tetikler; Dart tarafında `HomeWidget.registerInteractivityCallback`
-///    kaydı "bardak ekle" işini çalıştırır (kayıt eklenir, sonra köprü yeni
-///    görüntüyü yazar). iOS 17+ için aynısı `AppIntent` ile yapılır. Bu işler
-///    arayüz açık olmadan çalışabilir; bu yüzden kayıt ekleme mantığı
-///    arayüzden bağımsız bir sınıfa taşınmalıdır.
+import 'package:flutter/widgets.dart';
+
+import '../domain/app_language.dart';
+import '../l10n/l10n.dart';
+
 abstract class WidgetBridge {
   Future<void> update(WidgetSnapshot snapshot);
 }
@@ -45,6 +23,7 @@ class NoopWidgetBridge implements WidgetBridge {
 /// köprüye gönderir. Aynı görüntü ikinci kez gönderilmez.
 class WidgetSnapshotPublisher {
   WidgetSnapshotPublisher({
+    this.localized = false,
     required this.water,
     required this.settings,
     required this.bridge,
@@ -54,6 +33,7 @@ class WidgetSnapshotPublisher {
     _check();
   }
 
+  final bool localized;
   final WaterController water;
   final SettingsController settings;
   final WidgetBridge bridge;
@@ -66,14 +46,28 @@ class WidgetSnapshotPublisher {
   /// Şu anki durumdan görüntü; veriler yüklenmediyse null.
   WidgetSnapshot? get current {
     if (!water.loaded || !settings.loaded) return null;
+    final day = water.now;
     return WidgetSnapshot(
+      glassMl: settings.glassMl,
+      dayKey: day.year * 10000 + day.month * 100 + day.day,
       todayMl: water.totalMl,
       goalMl: water.goalMl,
       streakDay: water.streak.current,
       themeId: settings.theme.id,
-      characterName: settings.bottleName,
+      characterName: localized
+          ? settings.bottleNameL(
+              l10nFor(
+                settings.language.locale ??
+                    resolveAppLocale(
+                      WidgetsBinding.instance.platformDispatcher.locales,
+                    ),
+              ),
+            )
+          : settings.bottleName,
     );
   }
+
+  void refresh() => _check();
 
   void _check() {
     final next = current;
