@@ -60,31 +60,44 @@ class FxSprites {
   ];
 
   static final _images = <String, ui.Image>{};
-  static Future<void>? _loading;
+  static final _pending = <String, Future<void>>{};
 
   static ui.Image? get(String name) => _images[name];
 
   static bool get loaded => _images.length == names.length;
 
   /// Tüm sprite'ları (bir kez) yükler; eksik dosya diğerlerini engellemez.
-  static Future<void> load() => _loading ??= _loadAll();
+  static Future<void> load() => _loadGroup(names);
 
-  static Future<void> _loadAll() async {
-    for (final n in names) {
+  /// Civciv, avokado kutlamasındaki nota görselini de kullanır.
+  static Future<void> loadTheme(String id) => _loadGroup(
+    names.where(
+      (n) => n.startsWith('${id}_') || (id == 'civciv' && n == 'avokado_note'),
+    ),
+  );
+
+  static Future<void> _loadGroup(Iterable<String> group) async {
+    for (final n in group) {
       if (_images.containsKey(n)) continue;
+      await _pending.putIfAbsent(n, () => _loadOne(n));
+    }
+  }
+
+  static Future<void> _loadOne(String n) async {
+    try {
+      final bytes = await rootBundle.load('assets/fx/$n.png');
+      final codec = await ui.instantiateImageCodec(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
       try {
-        final bytes = await rootBundle.load('assets/fx/$n.png');
-        final codec = await ui.instantiateImageCodec(
-          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-        );
-        try {
-          _images[n] = (await codec.getNextFrame()).image;
-        } finally {
-          codec.dispose();
-        }
-      } catch (_) {
-        // Sprite yoksa o parça çizilmez.
+        _images[n] = (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
       }
+    } catch (_) {
+      // Sprite yoksa o parça çizilmez.
+    } finally {
+      _pending.remove(n);
     }
   }
 }

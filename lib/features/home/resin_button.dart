@@ -243,14 +243,14 @@ class _ResinButtonState extends State<ResinButton> {
               // ikisi de küçülür.
               boxShadow: [
                 BoxShadow(
-                  color: c.shadow.withValues(alpha: down ? 0.35 : 0.6),
+                  color: c.shadow.withValues(alpha: down ? 0.14 : 0.27),
                   blurRadius: down ? 6 : 16,
-                  offset: down ? const Offset(2, 3) : const Offset(8, 10),
+                  offset: down ? const Offset(0, 2) : const Offset(0, 6),
                 ),
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: down ? 0.1 : 0.3),
+                  color: Colors.white.withValues(alpha: down ? 0.08 : 0.18),
                   blurRadius: down ? 4 : 12,
-                  offset: down ? const Offset(-1, -1) : const Offset(-4, -4),
+                  offset: down ? const Offset(-1, -1) : const Offset(-1, -2),
                 ),
               ],
             ),
@@ -265,7 +265,7 @@ class _ResinButtonState extends State<ResinButton> {
                   top: h * 0.07,
                   left: w * 0.14,
                   right: w * 0.14,
-                  height: h * (widget.circle ? 0.34 : 0.4),
+                  height: h * (widget.circle ? 0.28 : 0.25),
                   child: AnimatedOpacity(
                     duration: _dur,
                     opacity: down ? 0.55 : 1,
@@ -344,7 +344,7 @@ class _ResinPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: [
             c.shadow.withValues(alpha: 0),
-            c.shadow.withValues(alpha: glassy ? 0.14 : 0.3),
+            c.shadow.withValues(alpha: glassy ? 0.07 : 0.17),
           ],
           stops: const [0.6, 1],
         ).createShader(rect),

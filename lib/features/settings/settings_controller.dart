@@ -12,7 +12,16 @@ import '../thermos/thermos_theme.dart';
 
 /// Ayarların durumu. Değişiklik hemen yansır, ardından kalıcı olarak saklanır.
 class SettingsController extends ChangeNotifier {
-  SettingsController({required this._repository});
+  SettingsController({required this._repository, this.prepareTheme});
+
+  final Future<void> Function(String id)? prepareTheme;
+  int _themeRequest = 0;
+
+  @override
+  void dispose() {
+    _themeRequest++;
+    super.dispose();
+  }
 
   final SettingsRepository _repository;
 
@@ -71,11 +80,14 @@ class SettingsController extends ChangeNotifier {
       _settings.bottleName(t, defaultName: l.themeName(t.id, fallback: t.name));
 
   Future<void> load() async {
+    final request = ++_themeRequest;
     try {
       _settings = await _repository.load();
     } catch (_) {
       _settings = const AppSettings(); // Okunamazsa varsayılanlarla aç.
     }
+    if (prepareTheme != null) await prepareTheme!(theme.id);
+    if (_themeRequest != request) return;
     _loaded = true;
     notifyListeners();
   }
@@ -84,6 +96,14 @@ class SettingsController extends ChangeNotifier {
   /// yazılır; yazım başarısız olursa bellekteki ayar değişmez ve hata
   /// yeniden fırlatılır.
   Future<void> restore(AppSettings next) async {
+    if (prepareTheme != null) {
+      final request = ++_themeRequest;
+      await prepareTheme!(next.theme.id);
+      // Yedek aktarımı yarım kaldıysa başarı bildirme.
+      if (_themeRequest != request) {
+        throw StateError('Theme changed during restore');
+      }
+    }
     await _repository.save(next);
     _settings = next;
     _saveFailed = false;
@@ -93,8 +113,15 @@ class SettingsController extends ChangeNotifier {
   Future<void> setShape(ThermosShape shape) =>
       _update(_settings.copyWith(shape: shape));
 
-  Future<void> setTheme(ThermosTheme theme) =>
-      _update(_settings.copyWith(theme: theme));
+  Future<void> setTheme(ThermosTheme theme) async {
+    if (prepareTheme != null) {
+      final request = ++_themeRequest;
+      if (theme == _settings.theme) return;
+      await prepareTheme!(theme.id);
+      if (request != _themeRequest) return;
+    }
+    await _update(_settings.copyWith(theme: theme));
+  }
 
   Future<void> setGoalMl(int ml) =>
       _update(_settings.copyWith(goalMl: AppSettings.normalizeGoal(ml)));

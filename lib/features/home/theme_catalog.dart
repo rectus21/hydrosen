@@ -294,9 +294,7 @@ class _ThemeAvatarState extends State<_ThemeAvatar>
           right: 0,
           child: Semantics(
             button: true,
-            label: fav
-                ? l.removeFromFavorites(name)
-                : l.addToFavorites(name),
+            label: fav ? l.removeFromFavorites(name) : l.addToFavorites(name),
             excludeSemantics: true,
             onTap: widget.onToggleFavorite,
             child: GestureDetector(
@@ -356,7 +354,7 @@ class _ThemeCatalogState extends State<ThemeCatalog> {
   };
 
   void _select(ThermosTheme t) {
-    if (t != widget.settings.theme) widget.settings.setTheme(t);
+    widget.settings.setTheme(t);
   }
 
   Future<void> _toggleFavorite(ThermosTheme t) async {

@@ -238,6 +238,20 @@ class IllustratedArtwork {
     return fit(base.shift(ui.Offset(0, dy)));
   }
 
+  static final _pending = <String, Future<void>>{};
+
+  /// Yalnızca seçilen temayı çöz. Hızlı seçimlerde aynı resmi iki kez yükleme.
+  static Future<void> loadTheme(String id) {
+    if (byId.containsKey(id)) return Future.value();
+    return _pending.putIfAbsent(
+      id,
+      () => _load(id).whenComplete(() {
+        _pending.remove(id);
+      }),
+    );
+  }
+
+  /// Toplu görsel kontrolleri için tüm temaları hazırla.
   static Future<void> load() async {
     for (final id in [
       'boga',
@@ -294,51 +308,54 @@ class IllustratedArtwork {
       'deve',
       'zurafa',
     ]) {
-      if (byId.containsKey(id)) continue;
-      final images = <ui.Image>[];
-      try {
-        Future<ui.Image> decode(String path) async {
-          final bytes = await rootBundle.load(path);
-          final codec = await ui.instantiateImageCodec(
-            bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-          );
-          try {
-            return (await codec.getNextFrame()).image;
-          } finally {
-            codec.dispose();
-          }
-        }
+      await loadTheme(id);
+    }
+  }
 
-        final normal = await decode('assets/caps/${id}_normal.png');
-        images.add(normal);
-        ui.Image happy;
+  static Future<void> _load(String id) async {
+    final images = <ui.Image>[];
+    try {
+      Future<ui.Image> decode(String path) async {
+        final bytes = await rootBundle.load(path);
+        final codec = await ui.instantiateImageCodec(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        );
         try {
-          happy = await decode('assets/caps/${id}_happy.png');
-          images.add(happy);
-        } catch (_) {
-          // The signature celebration remains animated even when a separate
-          // expression is not available yet.
-          happy = normal;
+          return (await codec.getNextFrame()).image;
+        } finally {
+          codec.dispose();
         }
-        ui.Image? scene;
-        try {
-          scene = await decode('assets/scenes/$id.png');
-          images.add(scene);
-          try {
-            topLuma[id] = await _sampleTopLuma(scene);
-            bottomLuma[id] = await _sampleBandLuma(scene, 0.72, 0.94);
-            midLuma[id] = await _sampleBandLuma(scene, 0.30, 0.70);
-          } catch (_) {
-            // Parlaklık örneği alınamazsa tema varsayılan renkte kalır.
-          }
-        } catch (_) {
-          // New illustrated caps inherit the theme's existing vector scene.
-        }
-        byId[id] = IllustratedArtwork(normal, happy, scene);
+      }
+
+      final normal = await decode('assets/caps/${id}_normal.png');
+      images.add(normal);
+      ui.Image happy;
+      try {
+        happy = await decode('assets/caps/${id}_happy.png');
+        images.add(happy);
       } catch (_) {
-        for (final image in images) {
-          image.dispose();
+        // The signature celebration remains animated even when a separate
+        // expression is not available yet.
+        happy = normal;
+      }
+      ui.Image? scene;
+      try {
+        scene = await decode('assets/scenes/$id.png');
+        images.add(scene);
+        try {
+          topLuma[id] = await _sampleTopLuma(scene);
+          bottomLuma[id] = await _sampleBandLuma(scene, 0.72, 0.94);
+          midLuma[id] = await _sampleBandLuma(scene, 0.30, 0.70);
+        } catch (_) {
+          // Parlaklık örneği alınamazsa tema varsayılan renkte kalır.
         }
+      } catch (_) {
+        // New illustrated caps inherit the theme's existing vector scene.
+      }
+      byId[id] = IllustratedArtwork(normal, happy, scene);
+    } catch (_) {
+      for (final image in images) {
+        image.dispose();
       }
     }
   }

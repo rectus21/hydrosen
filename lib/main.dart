@@ -52,10 +52,6 @@ class _BootState extends State<_Boot> {
   Future<void> _start() async {
     try {
       setUpBundledFonts();
-      const art = Duration(seconds: 30);
-      await _guard('wolf', WolfArtwork.load, art);
-      await _guard('illustrated', IllustratedArtwork.load, art);
-      await _guard('fx', FxSprites.load, art);
       await _guard('badges', BadgeArt.load, const Duration(seconds: 5));
       // Bildirim/saat dilimi kurulumu başarısız olursa ya da takılırsa boş
       // arka uca düşer; uygulama yine açılır.
@@ -92,10 +88,47 @@ class _BootState extends State<_Boot> {
         textDirection: TextDirection.ltr,
         child: ColoredBox(
           color: Color(0xFFEAF6FF),
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(
+            child: SizedBox.square(
+              dimension: 72,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: Color(0xFF1888C4),
+                      backgroundColor: Color(0xFFD1E7F5),
+                    ),
+                  ),
+                  Icon(
+                    Icons.water_drop_rounded,
+                    size: 40,
+                    color: Color(0xFF1888C4),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
     }
-    return HydroSenApp(reminderScheduler: scheduler);
+    return HydroSenApp(
+      reminderScheduler: scheduler,
+      prepareTheme: (id) async {
+        const limit = Duration(seconds: 8);
+        await Future.wait([
+          if (id == 'kurt')
+            _guard('wolf', WolfArtwork.load, limit)
+          else
+            _guard(
+              'illustrated',
+              () => IllustratedArtwork.loadTheme(id),
+              limit,
+            ),
+          _guard('fx', () => FxSprites.loadTheme(id), limit),
+        ]);
+      },
+    );
   }
 }

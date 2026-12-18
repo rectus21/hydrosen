@@ -18,6 +18,7 @@ class HydroSenApp extends StatefulWidget {
   const HydroSenApp({
     super.key,
     this.repository,
+    this.prepareTheme,
     this.settingsRepository,
     this.streakRepository,
     this.widgetBridge,
@@ -27,6 +28,7 @@ class HydroSenApp extends StatefulWidget {
 
   /// Verilmezse cihazda kalıcı depolama kullanılır; testler sahte bir depo verir.
   final WaterRepository? repository;
+  final Future<void> Function(String id)? prepareTheme;
   final SettingsRepository? settingsRepository;
 
   /// Verilmezse: depo de varsayılansa cihazda, değilse (test) bellekte tutulur.
@@ -61,6 +63,7 @@ class _HydroSenAppState extends State<HydroSenApp> {
             ? SharedPrefsStreakRepository()
             : InMemoryStreakRepository());
     _settings = SettingsController(
+      prepareTheme: widget.prepareTheme,
       repository: widget.settingsRepository ?? SharedPrefsSettingsRepository(),
     );
     _settings.load().then((_) {

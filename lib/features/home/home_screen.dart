@@ -285,20 +285,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Uygulama çubuğu başlık/ikon rengi: sahnenin üst bandı koyuysa açık, açıksa
-  /// koyu (+ zıt renkli yumuşak gölge). Sahnesiz temalarda tema rengi.
-  (Color, Color) _barForeground(BuildContext context) {
+  Color _barForeground(BuildContext context) {
     final luma = IllustratedArtwork.topLuma[widget.settings.theme.id];
-    if (luma == null) {
-      final theme = Theme.of(context);
-      final c =
-          (theme.extension<ClayColors>()?.look.scheme ?? theme.colorScheme)
-              .onSurface;
-      return (c, Colors.transparent);
-    }
-    return luma < 0.45
-        ? (const Color(0xFFFFFFFF), const Color(0x99000000))
-        : (const Color(0xFF1B1B1F), const Color(0x88FFFFFF));
+    final dark = luma == null
+        ? Theme.of(context).extension<ClayColors>()?.look.isDark ?? false
+        : luma < 0.45;
+    return dark ? Colors.white : const Color(0xFF102B40);
   }
 
   @override
@@ -338,11 +330,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 listenable: widget.settings,
                 builder: (context, _) {
                   final fg = _barForeground(context);
-                  return Text(
-                    'HydroSen',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: fg.$1,
-                      shadows: [Shadow(color: fg.$2, blurRadius: 6)],
+                  return DecoratedBox(
+                    decoration: _glass(fg, 24),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(11, 6, 15, 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.water_drop_rounded,
+                            size: 21,
+                            color: fg == Colors.white
+                                ? Theme.of(context).colorScheme.primary
+                                : const Color(0xFF0678AD),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'HydroSen',
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      fontSize: 20,
+                                      height: 1.22,
+                                      letterSpacing: -0.65,
+                                      fontWeight: FontWeight.w900,
+                                      color: fg,
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -352,14 +372,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   listenable: widget.settings,
                   builder: (context, _) {
                     final fg = _barForeground(context);
-                    return IconButton(
-                      tooltip: context.l10n.tooltipSettings,
-                      icon: Icon(
-                        Icons.settings_outlined,
-                        color: fg.$1,
-                        shadows: [Shadow(color: fg.$2, blurRadius: 6)],
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: IconButton(
+                        tooltip: context.l10n.tooltipSettings,
+                        icon: DecoratedBox(
+                          decoration: _glass(fg, 24),
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(
+                              Icons.settings_outlined,
+                              color: fg,
+                              size: 21,
+                            ),
+                          ),
+                        ),
+                        onPressed: _openSettings,
                       ),
-                      onPressed: _openSettings,
                     );
                   },
                 ),
@@ -408,47 +437,51 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 constraints: const BoxConstraints(
                                   maxWidth: 560,
                                 ),
-                                child: ListView(
-                                  controller: _scroll,
-                                  padding: const EdgeInsets.all(16),
-                                  children: [
-                                    if (_controller.saveFailed)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 12,
-                                        ),
-                                        child: Text(
-                                          context.l10n.recordsSaveFailed,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color:
-                                                (Theme.of(context)
-                                                            .extension<
-                                                              ClayColors
-                                                            >()
-                                                            ?.look
-                                                            .scheme ??
-                                                        Theme.of(context)
-                                                            .colorScheme)
-                                                    .error,
+                                child: LayoutBuilder(
+                                  builder: (context, viewport) => ListView(
+                                    controller: _scroll,
+                                    padding: const EdgeInsets.all(16),
+                                    children: [
+                                      if (_controller.saveFailed)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 12,
+                                          ),
+                                          child: Text(
+                                            context.l10n.recordsSaveFailed,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              color:
+                                                  (Theme.of(context)
+                                                              .extension<
+                                                                ClayColors
+                                                              >()
+                                                              ?.look
+                                                              .scheme ??
+                                                          Theme.of(context)
+                                                              .colorScheme)
+                                                      .error,
+                                            ),
                                           ),
                                         ),
+                                      _ThermosSection(
+                                        availableHeight:
+                                            viewport.maxHeight - 24,
+                                        thermosKey: _thermosKey,
+                                        controller: _controller,
+                                        shape: widget.settings.shape,
+                                        theme: widget.settings.theme,
+                                        animatedCelebrations: widget
+                                            .settings
+                                            .animatedCelebrations,
+                                        celebrationText:
+                                            ReminderMessages.celebration(
+                                              widget.settings.customBottleName,
+                                              l10n: context.l10n,
+                                            ),
                                       ),
-                                    _ThermosSection(
-                                      thermosKey: _thermosKey,
-                                      controller: _controller,
-                                      shape: widget.settings.shape,
-                                      theme: widget.settings.theme,
-                                      animatedCelebrations:
-                                          widget.settings.animatedCelebrations,
-                                      celebrationText:
-                                          ReminderMessages.celebration(
-                                            widget.settings.customBottleName,
-                                            l10n: context.l10n,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -500,6 +533,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
+/// Hafif bir kenar ışığıyla kapak ve manzaranın tonunu koruyan cam yüzey.
+BoxDecoration _glass(Color foreground, double radius) {
+  final dark = foreground == Colors.white;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: Colors.white.withValues(alpha: dark ? .25 : .8)),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: dark
+          ? const [Color(0xDF183049), Color(0xBC0C192D)]
+          : const [Color(0xEDFFFFFF), Color(0xC6EFF9FF)],
+    ),
+    boxShadow: const [
+      BoxShadow(color: Color(0x21102643), blurRadius: 18, offset: Offset(0, 5)),
+    ],
+  );
+}
+
 class _DailyControlCard extends StatelessWidget {
   const _DailyControlCard({
     required this.controller,
@@ -526,78 +578,122 @@ class _DailyControlCard extends StatelessWidget {
     final rawPercent = controller.goalMl == 0
         ? 0
         : (controller.totalMl / controller.goalMl * 100).round();
-    // Kart zemini yok: metin çıplak sahne üstünde, "mürekkep" temasıyla okunur.
-    // Düğmeler panel temasında kalır (reçine renkleri ona göre türetilir).
+    final divisions = glassMl > 0 ? controller.goalMl / glassMl : 0.0;
+    final dark = (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45;
+    final fg = dark ? Colors.white : const Color(0xFF102B40);
+    final scheme = Theme.of(context).colorScheme;
+    final accent = dark ? scheme.primary : Color.lerp(scheme.primary, fg, .62)!;
     return Padding(
       key: const ValueKey('daily-control-card'),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InkTheme(
-            child: Builder(
-              builder: (context) {
-                final scheme = Theme.of(context).colorScheme;
-                // Sahnenin alt bandı koyuysa (ör. karaejderha) mürekkep teması
-                // okunmaz: açık yazı + koyu gölge; aksi halde mürekkep rengi.
-                final luma = IllustratedArtwork.bottomLuma[themeId];
-                final dark = luma != null && luma < 0.45;
-                final fg = dark ? const Color(0xFFFFFFFF) : scheme.onSurface;
-                final shadows = dark
-                    ? const [Shadow(color: Color(0xCC000000), blurRadius: 6)]
-                    : const <Shadow>[];
-                final fill = dark
-                    ? Color.lerp(scheme.primary, Colors.white, 0.65)!
-                    : scheme.primary;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
+          Container(
+            decoration: _glass(fg, 24),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 9),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   children: [
-                    AnimatedIntText(
-                      value: controller.totalMl,
-                      format: (ml) => l.amountOfGoal(ml, controller.goalMl),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: fg,
-                        shadows: shadows,
+                    Expanded(
+                      flex: 6,
+                      child: FittedBox(
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedIntText(
+                          value: controller.totalMl,
+                          format: (ml) => l.amountOfGoal(ml, controller.goalMl),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontSize: 23,
+                                height: 1.16,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -.6,
+                                color: fg,
+                              ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 1),
-                    AnimatedIntText(
-                      value: rawPercent,
-                      format: (p) => l.goalPercentText(p),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w600,
-                        shadows: shadows,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    StreakLine(status: streak, fg: fg, shadows: shadows),
-                    const SizedBox(height: 5),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween<double>(end: controller.progress),
-                        duration:
-                            (MediaQuery.maybeDisableAnimationsOf(context) ??
-                                false)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 280),
-                        curve: Curves.easeOutCubic,
-                        builder: (_, val, _) => LinearProgressIndicator(
-                          value: val,
-                          minHeight: 7,
-                          color: fill,
-                          backgroundColor: fg.withValues(alpha: 0.16),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      flex: 5,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AnimatedIntText(
+                            value: rawPercent,
+                            format: (p) => l.goalPercentText(p),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: accent,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
                         ),
                       ),
                     ),
                   ],
-                );
-              },
+                ),
+                const SizedBox(height: 7),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: controller.progress),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, val, _) => ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        LinearProgressIndicator(
+                          value: val,
+                          minHeight: 9,
+                          color: Colors.transparent,
+                          backgroundColor: fg.withValues(alpha: .13),
+                          stopIndicatorRadius: 0,
+                          trackGap: 0,
+                        ),
+                        FractionallySizedBox(
+                          widthFactor: val,
+                          child: Container(
+                            height: 9,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(99),
+                              gradient: LinearGradient(
+                                colors: [accent, scheme.primary],
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Bardak çizgileri gerçek ml oranındadır. Örneğin
+                        // 300 ml bardakta hedefin son bölümü daha kısa olabilir.
+                        if (divisions > 1 && divisions <= 20)
+                          for (var i = 1; i < divisions; i++)
+                            Positioned.fill(
+                              child: Align(
+                                alignment: Alignment(2 * i / divisions - 1, 0),
+                                child: Container(
+                                  width: 1.5,
+                                  color: (dark ? Colors.black : Colors.white)
+                                      .withValues(alpha: .65),
+                                ),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                StreakLine(status: streak, fg: fg, shadows: const []),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           QuickGlassButtons(glassMl: glassMl, onAdd: onAdd, onRemove: onRemove),
           const SizedBox(height: 6),
           Semantics(
@@ -667,13 +763,13 @@ class _BottomTabs extends StatelessWidget {
     Icons.person,
   ];
 
-  /// Seçili sekme içeri basılmış (iç gölgeli) görünür; diğerleri düz.
+  /// Seçili sekme, temanın ana rengini ve dolu simgesini kullanır.
   Widget _tabBody(BuildContext context, int i) {
     final scheme = Theme.of(context).colorScheme;
     final sel = selected == i;
-    final fg = sel ? scheme.primary : scheme.onSurface;
+    final fg = sel ? scheme.onPrimary : scheme.onSurface;
     final body = Container(
-      height: 58,
+      height: 54,
       alignment: Alignment.center,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -693,7 +789,17 @@ class _BottomTabs extends StatelessWidget {
         ],
       ),
     );
-    return sel ? ClaySurface(inset: true, radius: 14, child: body) : body;
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: sel ? scheme.primary : scheme.primary.withValues(alpha: 0),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: body,
+    );
   }
 
   @override
@@ -704,7 +810,7 @@ class _BottomTabs extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
         child: FrostedPanel(
           key: const ValueKey('bottom-tabs'),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
           radius: 20,
           child: Row(
             children: [
@@ -828,6 +934,7 @@ class _CustomAmountDialogState extends State<CustomAmountDialog> {
 
 class _ThermosSection extends StatefulWidget {
   const _ThermosSection({
+    required this.availableHeight,
     required this.thermosKey,
     required this.controller,
     required this.shape,
@@ -838,6 +945,7 @@ class _ThermosSection extends StatefulWidget {
 
   final bool animatedCelebrations;
   final String celebrationText;
+  final double availableHeight;
   final GlobalKey thermosKey;
   final WaterController controller;
   final ThermosShape shape;
@@ -875,23 +983,29 @@ class _ThermosSectionState extends State<_ThermosSection> {
         final naturalHeight =
             constraints.maxWidth * designRect.height / designRect.width;
         final baseHeight = naturalHeight.clamp(0.0, 600.0);
-        // Termos büyütme katsayısı (Rectus, 2026-11-22): tuvalin kenar
-        // boşlukları büyük olduğu için görsel yakınlaştırılır; yerleşim
-        // yüksekliği de aynı oranda artar ki alttaki panel üstüne binmesin.
-        // Uzun boyunlu zürafa daha yüksek durur; başı kırpılmasın diye
-        // termos bu temada biraz küçülür.
+        // Gövde ve kutlamalar aynı tuvalde kalır. Kısa ekranda yalnız
+        // görüntüyü küçült, çok kısa pencerede kaydırmaya izin ver.
         final zoom = widget.theme.id == 'zurafa'
             ? kZurafaThermosZoom
             : kThermosZoom;
+        final height = widget.availableHeight.clamp(
+          baseHeight * .5,
+          baseHeight * 1.16,
+        );
+        final fit = baseHeight == 0 ? 1.0 : height / baseHeight;
+        // Kulaklar ve boynuzlar damla kapağından yukarı taşar.
+        final compactCap = widget.theme == ThermosTheme.classic;
+        final capScale = compactCap ? .89 : .84;
+        final drop = compactCap ? -.11 : -.07;
         return SizedBox(
-          height: baseHeight,
-          child: Center(
+          height: height,
+          child: OverflowBox(
+            minHeight: baseHeight,
+            maxHeight: baseHeight,
             child: Transform.translate(
-              // Şişeyi biraz aşağı indir (Rectus, 2026-11-22).
-              offset: Offset(0, baseHeight * kThermosDrop),
+              offset: Offset(0, height * drop),
               child: Transform.scale(
-                scale: zoom,
-                alignment: Alignment.bottomCenter,
+                scale: zoom * fit * capScale,
                 child: SizedBox(
                   height: baseHeight,
                   width: constraints.maxWidth,

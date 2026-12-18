@@ -25,8 +25,8 @@ class QuickGlassButtons extends StatelessWidget {
   final void Function(int glasses) onAdd;
   final VoidCallback? onRemove;
 
-  /// Temel ölçüler (yazı ölçeği 1): yan düğme 84 x 68, "İç" dairesi 92.
-  static const _sideW = 84.0, _sideH = 68.0, _drinkD = 92.0, _gap = 14.0;
+  /// Temel ölçüler (yazı ölçeği 1): yan düğme 94 x 68, "İç" dairesi 92.
+  static const _sideW = 94.0, _sideH = 68.0, _drinkD = 92.0, _gap = 14.0;
   static const _minTouch = 48.0;
 
   @override
@@ -135,7 +135,7 @@ class _SideButton extends StatelessWidget {
         tone: outlined ? ResinTone.glass : ResinTone.secondary,
         width: width,
         height: height,
-        radius: 30,
+        radius: 23,
         onPressed: onPressed,
         builder: (context, color) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -203,7 +203,8 @@ class _DrinkButton extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.water_drop_rounded, size: 26, color: on),
+                Icon(Icons.water_drop_rounded, size: 24, color: on),
+                const SizedBox(height: 2),
                 Text(
                   context.l10n.quickDrink,
                   maxLines: 1,
@@ -213,20 +214,14 @@ class _DrinkButton extends StatelessWidget {
                     height: 1.0,
                   ),
                 ),
-                Text(
-                  context.l10n.quickAdd1,
-                  maxLines: 1,
-                  style: text.labelSmall?.copyWith(
-                    color: on,
-                    fontWeight: FontWeight.w700,
-                    height: 1.1,
-                  ),
-                ),
+                const SizedBox(height: 3),
                 Text(
                   sub,
                   maxLines: 1,
                   style: text.labelSmall?.copyWith(
                     color: on.withValues(alpha: 0.9),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                     height: 1.1,
                   ),
                 ),
