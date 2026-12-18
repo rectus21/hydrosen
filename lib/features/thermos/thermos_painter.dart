@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'art.dart';
 import 'condensation.dart';
 import 'character_reaction.dart';
+import 'panda_mood.dart';
 import 'celebrations/celebration_context.dart';
 import 'celebrations/fx_sprites.dart';
 import 'celebrations/panda_moment.dart';
@@ -85,6 +86,7 @@ class ThermosPainter extends CustomPainter {
     this.addedMl = 0,
     this.pourStrength = 1,
     this.pandaTime,
+    this.pandaMood,
     this.wave = 0,
     this.happy = false,
     this.headLift = 1,
@@ -131,6 +133,7 @@ class ThermosPainter extends CustomPainter {
 
   /// Ortası inip kalkan duran dalganın genliği (tasarım birimi).
   final double? pandaTime;
+  final PandaMood? pandaMood;
   final double wave;
 
   /// Hedefe ulaşıldı mı (kapak ifadesi; kutlama adımında kullanılacak).
@@ -287,6 +290,9 @@ class ThermosPainter extends CustomPainter {
         rect,
         Paint()..filterQuality = FilterQuality.medium,
       );
+      if (!smile && !happy && reaction.sip == null && reaction.tap == null) {
+        pandaMood?.draw(canvas, rect, blink, idleWave ? time : 0);
+      }
       if (theme.id == 'limon' && umbrellaOn) _limonUmbrella(canvas, rect);
       canvas.restore();
     } else if (shape == ThermosShape.chubby) {
@@ -498,6 +504,7 @@ class ThermosPainter extends CustomPainter {
       old.slosh != slosh ||
       old.tilt != tilt ||
       old.pandaTime != pandaTime ||
+      old.pandaMood != pandaMood ||
       old.wave != wave ||
       old.shape != shape ||
       old.theme != theme ||

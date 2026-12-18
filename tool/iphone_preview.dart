@@ -58,8 +58,11 @@ class _PreviewState extends State<Preview> {
   );
   bool? motion;
   late final badges = BadgeArt.load();
+  late final bool moodDemo = query['mood'] == '1';
   late final bool goalDemo =
-      query.containsKey('theme') || const {'1', '2'}.contains(query['panda']);
+      moodDemo ||
+      query.containsKey('theme') ||
+      const {'1', '2'}.contains(query['panda']);
   final themes = [...ThermosTheme.all]
     ..sort((a, b) => a.name.compareTo(b.name));
   late Widget app = sampleApp();
@@ -94,11 +97,12 @@ class _PreviewState extends State<Preview> {
       settingsRepository: settings,
       streakRepository: goalDemo ? _demoStreak() : null,
       repository: InMemoryWaterRepository([
-        WaterEntry(
-          id: 1,
-          amountMl: goalDemo ? 1800 : 800,
-          time: DateTime.now(),
-        ),
+        if (!moodDemo)
+          WaterEntry(
+            id: 1,
+            amountMl: goalDemo ? 1800 : 800,
+            time: DateTime.now(),
+          ),
       ]),
       prepareTheme: (id) async {
         await Future.wait([
@@ -232,14 +236,16 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              goalDemo
+              moodDemo
+                  ? '“İç” ile 200 ml, “+2 bardak” ile 400 ml ekle. Panda’nın ifadesi her çeyrekte değişir.'
+                  : goalDemo
                   ? 'Karakteri ve saati seç, sonra “İç” düğmesine dokun. Her seçimde 1800 ml ile başlarsın.'
                   : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',
               style: TextStyle(color: white, height: 1.5, fontSize: 16),
             ),
             const SizedBox(height: 24),
           ],
-          if (goalDemo) ...[
+          if (goalDemo && !moodDemo) ...[
             DropdownButtonFormField<ThermosTheme>(
               initialValue: settings.current.theme,
               isExpanded: true,
@@ -273,7 +279,7 @@ class _PreviewState extends State<Preview> {
               selected: {hour},
               onSelectionChanged: (values) => setState(() {
                 hour = values.first;
-                if (goalDemo) app = sampleApp();
+                if (goalDemo && !moodDemo) app = sampleApp();
               }),
             ),
           ),
@@ -320,7 +326,9 @@ class _PreviewState extends State<Preview> {
               onPressed: reset,
               icon: const Icon(Icons.restart_alt),
               label: Text(
-                goalDemo
+                moodDemo
+                    ? '0 ml ile yeniden başla'
+                    : goalDemo
                     ? '1800 ml ile yeniden başla'
                     : '800 ml ile yeniden başla',
               ),

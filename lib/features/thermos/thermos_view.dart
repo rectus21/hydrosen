@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:sensors_plus/sensors_plus.dart' show AccelerometerEvent;
 
 import 'character_reaction.dart';
+import 'panda_mood.dart';
 import 'device_tilt.dart';
 import 'celebration_painter.dart';
 import 'celebrations/celebration_registry.dart';
@@ -91,6 +92,7 @@ class _ThermosViewState extends State<ThermosView>
   double _time = 0;
   double? _tapStart;
   double? _sipStart;
+  PandaSip? _lastSip;
   double _tapSide = 1;
 
   CharacterReaction _reaction() {
@@ -102,6 +104,7 @@ class _ThermosViewState extends State<ThermosView>
 
     return CharacterReaction(
       tap: phase(_tapStart, 1.25),
+      pandaSip: widget.theme.id == 'panda' ? _lastSip : null,
       sip: phase(_sipStart, 1.4),
       lean: _slosh.tilt,
       side: _tapSide,
@@ -244,7 +247,13 @@ class _ThermosViewState extends State<ThermosView>
       // Eklenen miktar büyüdükçe daha güçlü (250 ml ≈ 1, 1 L ≈ 2).
       final s = math.sqrt(deltaMl / 250).clamp(0.5, 2.2);
       if (!_reduceMotion) {
-        if (!widget.happy) {
+        final repeatSip = widget.theme.id == 'panda' &&
+            old.happy && widget.celebrationT?.value == null;
+        if ((!widget.happy || repeatSip) && widget.theme == old.theme) {
+          if (widget.theme.id == 'panda') {
+            final choices = PandaSip.values.where((v) => v != _lastSip).toList();
+            _lastSip = choices[_rng.nextInt(choices.length)];
+          }
           _sipStart = _time;
           _tapStart = null;
         }
@@ -414,6 +423,9 @@ class _ThermosViewState extends State<ThermosView>
                 : _reaction();
             return CustomPaint(
               painter: ThermosPainter(
+                pandaMood: widget.theme.id == 'panda' && ct == null
+                    ? PandaMood.at(widget.progress)
+                    : null,
                 pandaTime: widget.theme.id == 'panda' && !poseOff ? ct : null,
                 reaction: reaction,
                 lemonade: lemonade,
@@ -443,7 +455,7 @@ class _ThermosViewState extends State<ThermosView>
                 sceneLuma: night
                     ? 0.15
                     : IllustratedArtwork.midLuma[widget.theme.id],
-                capPose: posePainter == null
+                capPose: posePainter == null || (reaction.sip != null && reaction.pandaSip != null)
                     ? reaction.pose(widget.theme.id)
                     : resolveCapPose(posePainter),
               ),

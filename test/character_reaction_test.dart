@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrosen/features/thermos/illustrated_artwork.dart';
 import 'package:hydrosen/features/thermos/character_reaction.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
+import 'package:hydrosen/features/thermos/panda_mood.dart';
 import 'package:hydrosen/features/thermos/thermos_view.dart';
 
 import 'thermos_slosh_test.dart' show painterOf, frames;
@@ -27,14 +28,57 @@ void main() {
       ),
     ),
   );
-  testWidgets('Panda beklerken, dokununca ve hedeften sonra göz kırpar', (
-    tester,
-  ) async {
+  Future<void> loadPanda(WidgetTester tester) async {
     await tester.runAsync(() async {
       await IllustratedArtwork.loadTheme('panda');
       expect(await BlinkArtwork.acquire('panda'), isNotNull);
     });
     addTearDown(() => BlinkArtwork.release('panda'));
+  }
+
+  testWidgets('Panda eşikleri, ardışık yudumlar ve hedef önceliği', (
+    tester,
+  ) async {
+    await loadPanda(tester);
+    PandaSip? previous;
+    for (final (ml, mood) in [
+      (0, PandaMood.thirsty),
+      (499, PandaMood.thirsty),
+      (500, PandaMood.curious),
+      (999, PandaMood.curious),
+      (1000, PandaMood.cheerful),
+      (1499, PandaMood.cheerful),
+      (1500, PandaMood.excited),
+      (1999, PandaMood.excited),
+      (2000, PandaMood.goal),
+      (2200, PandaMood.goal),
+    ]) {
+      await tester.pumpWidget(bottle(ml: ml));
+      await frames(tester, 4);
+      final p = painterOf(tester);
+      expect(p.pandaMood, mood);
+      if (ml == 0 || ml == 2000) {
+        expect(p.reaction.sip, isNull);
+      } else {
+        expect(p.reaction.sip, isNotNull);
+        expect(p.reaction.pandaSip, isNotNull);
+        expect(p.reaction.pandaSip, isNot(previous));
+        previous = p.reaction.pandaSip;
+      }
+    }
+    await tester.pumpWidget(bottle(ml: 800));
+    expect(painterOf(tester).reaction.sip, isNull);
+    expect(painterOf(tester).pandaMood, PandaMood.curious);
+    await tester.pumpWidget(bottle(ml: 1600, reduce: true));
+    expect(painterOf(tester).reaction.sip, isNull);
+    expect(painterOf(tester).pandaMood, PandaMood.excited);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Panda beklerken, dokununca ve hedeften sonra göz kırpar', (
+    tester,
+  ) async {
+    await loadPanda(tester);
     await tester.pumpWidget(bottle());
     var closed = 0;
     for (var i = 0; i < 90; i++) {
