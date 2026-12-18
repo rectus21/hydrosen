@@ -13,11 +13,13 @@ import '../features/home/home_screen.dart';
 import '../features/thermos/thermos_theme.dart';
 import '../features/settings/settings_controller.dart';
 import 'app_look.dart';
+import 'welcome.dart';
 
 class HydroSenApp extends StatefulWidget {
   const HydroSenApp({
     super.key,
     this.repository,
+    this.showWelcome = false,
     this.prepareTheme,
     this.settingsRepository,
     this.streakRepository,
@@ -27,6 +29,7 @@ class HydroSenApp extends StatefulWidget {
   });
 
   /// Verilmezse cihazda kalıcı depolama kullanılır; testler sahte bir depo verir.
+  final bool showWelcome;
   final WaterRepository? repository;
   final Future<void> Function(String id)? prepareTheme;
   final SettingsRepository? settingsRepository;
@@ -48,6 +51,7 @@ class HydroSenApp extends StatefulWidget {
 }
 
 class _HydroSenAppState extends State<HydroSenApp> {
+  late bool _welcome = widget.showWelcome;
   late final SettingsController _settings;
   late final WaterRepository _repository;
   late final StreakRepository _streakRepository;
@@ -163,7 +167,14 @@ class _HydroSenAppState extends State<HydroSenApp> {
           ActiveL10n.current = context.l10n;
           return child ?? const SizedBox.shrink();
         },
-        home: home,
+        home: !_welcome
+            ? home
+            : !_settings.loaded
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : Welcome(
+                settings: _settings,
+                onDone: () => setState(() => _welcome = false),
+              ),
       ),
       child: HomeScreen(
         repository: _repository,

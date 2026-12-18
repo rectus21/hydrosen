@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hydrosen/app/app.dart';
+import 'package:hydrosen/app/brand_motion.dart';
 import 'package:hydrosen/app/scene_light.dart';
 import 'package:hydrosen/app/font_setup.dart';
 import 'package:hydrosen/data/settings_repository.dart';
@@ -58,6 +59,7 @@ class _PreviewState extends State<Preview> {
   );
   bool? motion;
   late final badges = BadgeArt.load();
+  late final bool welcome = query['welcome'] == '1';
   late final bool moodDemo = query['mood'] == '1';
   late final bool rewardsDemo = query['rewards'] == '1';
   late final bool goalDemo =
@@ -111,59 +113,66 @@ class _PreviewState extends State<Preview> {
     );
   }
 
-  Widget sampleApp() => MotionSource(
-    samples: samples,
-    child: HydroSenApp(
-      key: UniqueKey(),
-      settingsRepository: settings,
-      streakRepository: goalDemo || rewardsDemo ? _demoStreak() : null,
-      repository: InMemoryWaterRepository([
-        if (rewardsDemo)
-          for (var i = 1; i <= 6; i++)
+  Widget sampleApp() {
+    final sample = MotionSource(
+      samples: samples,
+      child: HydroSenApp(
+        key: UniqueKey(),
+        showWelcome: welcome,
+        settingsRepository: settings,
+        streakRepository: goalDemo || rewardsDemo ? _demoStreak() : null,
+        repository: InMemoryWaterRepository([
+          if (rewardsDemo)
+            for (var i = 1; i <= 6; i++)
+              WaterEntry(
+                id: 10 + i,
+                amountMl: 2000,
+                time: DateUtils.addDaysToDate(DateTime.now(), -i),
+              )
+          else if (query['stats'] == '1')
+            for (var i = 1; i <= 60; i++)
+              WaterEntry(
+                id: 100 + i,
+                amountMl: [
+                  2100,
+                  1500,
+                  2250,
+                  1200,
+                  2000,
+                  1800,
+                  2400,
+                  950,
+                  1750,
+                ][i % 9],
+                time: DateUtils.addDaysToDate(
+                  DateTime.now(),
+                  -i,
+                ).add(const Duration(hours: 12)),
+              ),
+          if (!moodDemo && !welcome)
             WaterEntry(
-              id: 10 + i,
-              amountMl: 2000,
-              time: DateUtils.addDaysToDate(DateTime.now(), -i),
-            )
-        else if (query['stats'] == '1')
-          for (var i = 1; i <= 60; i++)
-            WaterEntry(
-              id: 100 + i,
-              amountMl: [
-                2100,
-                1500,
-                2250,
-                1200,
-                2000,
-                1800,
-                2400,
-                950,
-                1750,
-              ][i % 9],
-              time: DateUtils.addDaysToDate(
-                DateTime.now(),
-                -i,
-              ).add(const Duration(hours: 12)),
+              id: 1,
+              amountMl: goalDemo || rewardsDemo ? 1800 : 800,
+              time: DateTime.now(),
             ),
-        if (!moodDemo)
-          WaterEntry(
-            id: 1,
-            amountMl: goalDemo || rewardsDemo ? 1800 : 800,
-            time: DateTime.now(),
-          ),
-      ]),
-      prepareTheme: (id) async {
-        await Future.wait([
-          badges,
-          if (id == 'kurt')
-            WolfArtwork.load()
-          else
-            IllustratedArtwork.loadTheme(id),
-          FxSprites.loadTheme(id),
-        ]);
-      },
-    ),
-  );
+        ]),
+        prepareTheme: (id) async {
+          await Future.wait([
+            badges,
+            if (id == 'kurt')
+              WolfArtwork.load()
+            else
+              IllustratedArtwork.loadTheme(id),
+            FxSprites.loadTheme(id),
+          ]);
+        },
+      ),
+    );
+
+    return welcome || query['launch'] == '1'
+        ? HydroLaunch(key: UniqueKey(), child: sample)
+        : sample;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +293,9 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              moodDemo
+              welcome
+                  ? 'Günlük hedefini ve su içme sıklığını belirle. Sonra karakterini seç.'
+                  : moodDemo
                   ? '“İç” ile 200 ml, “+2 bardak” ile 400 ml ekle. Karakterin tepkisi her çeyrekte değişir.'
                   : goalDemo
                   ? 'Karakteri ve saati seç, sonra “İç” düğmesine dokun. Her seçimde 1800 ml ile başlarsın.'
@@ -374,7 +385,9 @@ class _PreviewState extends State<Preview> {
               onPressed: reset,
               icon: const Icon(Icons.restart_alt),
               label: Text(
-                moodDemo
+                welcome
+                    ? 'Tanıtımı yeniden başlat'
+                    : moodDemo
                     ? '0 ml ile yeniden başla'
                     : goalDemo
                     ? '1800 ml ile yeniden başla'

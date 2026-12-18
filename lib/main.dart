@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'app/app.dart';
+import 'app/brand_motion.dart';
+import 'data/settings_repository.dart';
 import 'app/font_setup.dart';
 import 'app/startup_error.dart';
 import 'features/badges/badge_medallion.dart';
@@ -42,6 +44,7 @@ class _Boot extends StatefulWidget {
 class _BootState extends State<_Boot> {
   ReminderScheduler? _scheduler;
   bool _error = false;
+  bool _welcome = false;
 
   @override
   void initState() {
@@ -52,6 +55,13 @@ class _BootState extends State<_Boot> {
   Future<void> _start() async {
     try {
       setUpBundledFonts();
+      _welcome =
+          await _guard<bool>(
+            'welcome',
+            SharedPrefsSettingsRepository.firstLaunch,
+            const Duration(seconds: 3),
+          ) ??
+          false;
       await _guard('badges', BadgeArt.load, const Duration(seconds: 5));
       // Bildirim/saat dilimi kurulumu başarısız olursa ya da takılırsa boş
       // arka uca düşer; uygulama yine açılır.
@@ -83,52 +93,31 @@ class _BootState extends State<_Boot> {
         },
       );
     }
-    if (scheduler == null) {
-      return const Directionality(
-        textDirection: TextDirection.ltr,
-        child: ColoredBox(
-          color: Color(0xFFEAF6FF),
-          child: Center(
-            child: SizedBox.square(
-              dimension: 72,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      color: Color(0xFF1888C4),
-                      backgroundColor: Color(0xFFD1E7F5),
-                    ),
-                  ),
-                  Icon(
-                    Icons.water_drop_rounded,
-                    size: 40,
-                    color: Color(0xFF1888C4),
-                  ),
-                ],
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: HydroLaunch(
+        ready: scheduler != null,
+        child: scheduler == null
+            ? const SizedBox.expand()
+            : HydroSenApp(
+                showWelcome: _welcome,
+                reminderScheduler: scheduler,
+                prepareTheme: (id) async {
+                  const limit = Duration(seconds: 8);
+                  await Future.wait([
+                    if (id == 'kurt')
+                      _guard('wolf', WolfArtwork.load, limit)
+                    else
+                      _guard(
+                        'illustrated',
+                        () => IllustratedArtwork.loadTheme(id),
+                        limit,
+                      ),
+                    _guard('fx', () => FxSprites.loadTheme(id), limit),
+                  ]);
+                },
               ),
-            ),
-          ),
-        ),
-      );
-    }
-    return HydroSenApp(
-      reminderScheduler: scheduler,
-      prepareTheme: (id) async {
-        const limit = Duration(seconds: 8);
-        await Future.wait([
-          if (id == 'kurt')
-            _guard('wolf', WolfArtwork.load, limit)
-          else
-            _guard(
-              'illustrated',
-              () => IllustratedArtwork.loadTheme(id),
-              limit,
-            ),
-          _guard('fx', () => FxSprites.loadTheme(id), limit),
-        ]);
-      },
+      ),
     );
   }
 }

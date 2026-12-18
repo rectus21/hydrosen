@@ -3,7 +3,11 @@ import '../thermos/celebrations/panda_moment.dart';
 import '../../app/scene_light.dart';
 
 import 'package:flutter/material.dart';
+
+import '../../app/brand_motion.dart';
+
 import 'package:flutter/services.dart' show HapticFeedback;
+
 import '../../services/pour_sound.dart';
 
 import '../../app/app_look.dart';
@@ -461,95 +465,101 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 Positioned.fill(
                   child: SafeArea(
-                    child: ListenableBuilder(
-                      listenable: Listenable.merge([
-                        _controller,
-                        widget.settings,
-                        _reminder,
-                      ]),
-                      builder: (context, _) =>
-                          !_controller.loaded || !widget.settings.loaded
-                          ? const Center(child: CircularProgressIndicator())
-                          : _selectedTab == 1
-                          ? RecordsSection(
-                              controller: _controller,
-                              containers: widget.settings.containers,
-                              onDelete: _deleteEntry,
-                            )
-                          : _selectedTab == 2
-                          ? ReminderSection(
-                              theme: widget.settings.theme,
-                              name: widget.settings.bottleNameL(context.l10n),
-                              controller: _reminder,
-                              webNotifier: _webNotifier,
-                              scheduler: _scheduler,
-                            )
-                          : _selectedTab == 3
-                          ? ThemeSection(
-                              settings: widget.settings,
-                              onOpenSettings: _openSettings,
-                            )
-                          : _selectedTab == 4
-                          ? ProfileSection(
-                              onCustom: _addCustom,
-                              onThemes: () => setState(() => _selectedTab = 3),
-                              settings: widget.settings,
-                              controller: _controller,
-                              onOpenSettings: _openSettings,
-                              backup: _backup,
-                              backupIo: widget.backupIo,
-                            )
-                          : Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 560,
-                                ),
-                                child: LayoutBuilder(
-                                  builder: (context, viewport) => ListView(
-                                    clipBehavior: Clip.none,
-                                    controller: _scroll,
-                                    padding: const EdgeInsets.all(16),
-                                    children: [
-                                      if (_controller.saveFailed)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            bottom: 12,
-                                          ),
-                                          child: Text(
-                                            context.l10n.recordsSaveFailed,
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              color:
-                                                  (Theme.of(context)
-                                                              .extension<
-                                                                ClayColors
-                                                              >()
-                                                              ?.look
-                                                              .scheme ??
-                                                          Theme.of(context)
-                                                              .colorScheme)
-                                                      .error,
+                    child: PageArrival(
+                      page: _selectedTab,
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([
+                          _controller,
+                          widget.settings,
+                          _reminder,
+                        ]),
+                        builder: (context, _) =>
+                            !_controller.loaded || !widget.settings.loaded
+                            ? const Center(child: CircularProgressIndicator())
+                            : _selectedTab == 1
+                            ? RecordsSection(
+                                controller: _controller,
+                                containers: widget.settings.containers,
+                                onDelete: _deleteEntry,
+                              )
+                            : _selectedTab == 2
+                            ? ReminderSection(
+                                theme: widget.settings.theme,
+                                name: widget.settings.bottleNameL(context.l10n),
+                                controller: _reminder,
+                                webNotifier: _webNotifier,
+                                scheduler: _scheduler,
+                              )
+                            : _selectedTab == 3
+                            ? ThemeSection(
+                                settings: widget.settings,
+                                onOpenSettings: _openSettings,
+                              )
+                            : _selectedTab == 4
+                            ? ProfileSection(
+                                onCustom: _addCustom,
+                                onThemes: () =>
+                                    setState(() => _selectedTab = 3),
+                                settings: widget.settings,
+                                controller: _controller,
+                                onOpenSettings: _openSettings,
+                                backup: _backup,
+                                backupIo: widget.backupIo,
+                              )
+                            : Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 560,
+                                  ),
+                                  child: LayoutBuilder(
+                                    builder: (context, viewport) => ListView(
+                                      clipBehavior: Clip.none,
+                                      controller: _scroll,
+                                      padding: const EdgeInsets.all(16),
+                                      children: [
+                                        if (_controller.saveFailed)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 12,
+                                            ),
+                                            child: Text(
+                                              context.l10n.recordsSaveFailed,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color:
+                                                    (Theme.of(context)
+                                                                .extension<
+                                                                  ClayColors
+                                                                >()
+                                                                ?.look
+                                                                .scheme ??
+                                                            Theme.of(context)
+                                                                .colorScheme)
+                                                        .error,
+                                              ),
                                             ),
                                           ),
+                                        _ThermosSection(
+                                          intro: _intro,
+                                          availableHeight:
+                                              viewport.maxHeight - 24,
+                                          thermosKey: _thermosKey,
+                                          controller: _controller,
+                                          shape: widget.settings.shape,
+                                          theme: widget.settings.theme,
+                                          animatedCelebrations: widget
+                                              .settings
+                                              .animatedCelebrations,
+                                          celebrationText:
+                                              ReminderMessages.celebration(
+                                                widget
+                                                    .settings
+                                                    .customBottleName,
+                                                l10n: context.l10n,
+                                              ),
                                         ),
-                                      _ThermosSection(
-                                        intro: _intro,
-                                        availableHeight:
-                                            viewport.maxHeight - 24,
-                                        thermosKey: _thermosKey,
-                                        controller: _controller,
-                                        shape: widget.settings.shape,
-                                        theme: widget.settings.theme,
-                                        animatedCelebrations: widget
-                                            .settings
-                                            .animatedCelebrations,
-                                        celebrationText:
-                                            ReminderMessages.celebration(
-                                              widget.settings.customBottleName,
-                                              l10n: context.l10n,
-                                            ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'water_repository.dart';
 import '../domain/app_language.dart';
 import '../domain/app_settings.dart';
 import '../domain/saved_container.dart';
@@ -14,6 +15,17 @@ abstract class SettingsRepository {
 }
 
 class SharedPrefsSettingsRepository implements SettingsRepository {
+  static Future<bool> firstLaunch() async {
+    final prefs = await SharedPreferences.getInstance();
+    return !prefs.containsKey(SharedPrefsWaterRepository.key) &&
+        !prefs.getKeys().any(
+          (key) =>
+              key.startsWith('settings_') ||
+              key.startsWith('reminder_') ||
+              key.startsWith('streak_'),
+        );
+  }
+
   static const shapeKey = 'settings_shape_v1';
   static const themeKey = 'settings_theme_v1';
   static const goalKey = 'settings_goal_ml_v1';

@@ -99,6 +99,17 @@ class ReminderController extends ChangeNotifier {
     );
   }
 
+  // Selecting a cadence never enables notifications.
+  static Future<void> saveInterval(int minutes) async {
+    if (!ReminderPlanner.intervals.contains(minutes)) {
+      throw ArgumentError.value(minutes);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setInt(_intervalKey, minutes)) {
+      throw StateError('Could not save interval');
+    }
+  }
+
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
