@@ -135,6 +135,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _reminder = ReminderController(
       onDue: _showReminder,
       contextProvider: _reminderContext,
+      historyProvider: () => _controller.reminderHistory,
     );
     _reminder.load().then((_) => _onForeground());
     if (_scheduler.supported) {

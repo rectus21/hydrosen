@@ -45,6 +45,7 @@ class ReminderSettings {
     this.endMinute = ReminderPlanner.defaultEndMinute,
     this.intervalMinute = 60,
     this.stopAtGoal = true,
+    this.adaptive = false,
     this.dailyCap = ReminderPlanner.defaultDailyCap,
     this.enabledAt,
   });
@@ -54,6 +55,7 @@ class ReminderSettings {
   final int endMinute;
   final int intervalMinute;
   final bool stopAtGoal;
+  final bool adaptive;
   final int dailyCap;
 
   /// Hatırlatıcının açıldığı an (eski yedeklerde yok). Çalışma zamanı bilgisi
@@ -66,6 +68,7 @@ class ReminderSettings {
     'endMinute': endMinute,
     'intervalMinute': intervalMinute,
     'stopAtGoal': stopAtGoal,
+    if (adaptive) 'adaptive': true,
     'dailyCap': dailyCap,
     if (enabledAt != null) 'enabledAt': enabledAt!.toIso8601String(),
   };
@@ -78,6 +81,7 @@ class ReminderSettings {
       other.endMinute == endMinute &&
       other.intervalMinute == intervalMinute &&
       other.stopAtGoal == stopAtGoal &&
+      other.adaptive == adaptive &&
       other.dailyCap == dailyCap;
 
   @override
@@ -87,6 +91,7 @@ class ReminderSettings {
     endMinute,
     intervalMinute,
     stopAtGoal,
+    adaptive,
     dailyCap,
   );
 }
@@ -384,6 +389,7 @@ abstract final class BackupCodec {
       endMinute: end,
       intervalMinute: interval,
       stopAtGoal: stop,
+      adaptive: raw['adaptive'] == true,
       dailyCap: cap,
       enabledAt: enabled ? enabledAt : null,
     );

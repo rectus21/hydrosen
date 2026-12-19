@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/backup.dart' show ReminderSettings;
 import '../../domain/reminder_planner.dart';
+import '../../domain/drinking_habits.dart';
+import '../../domain/water_entry.dart';
 
 /// Hatırlatıcının dışarıdan bilmesi gereken bugünkü durum.
 class ReminderContext {
@@ -26,8 +28,12 @@ class ReminderController extends ChangeNotifier {
     required this.onDue,
     DateTime Function()? now,
     this.contextProvider,
+    this.historyProvider,
   }) : _now = now ?? DateTime.now;
 
+  final Iterable<WaterEntry> Function()? historyProvider;
+  bool adaptive = false;
+  static const _adaptiveKey = 'reminder_adaptive_v1';
   static const _enabledKey = 'reminder_enabled_v1';
   static const _startKey = 'reminder_start_minute_v1';
   static const _endKey = 'reminder_end_minute_v1';
@@ -80,6 +86,15 @@ class ReminderController extends ChangeNotifier {
   }
 
   ReminderPlanner get planner => ReminderPlanner(
+    habits: adaptive
+        ? DrinkingHabits.learn(
+            historyProvider?.call() ?? const [],
+            now,
+            start: startMinute,
+            end: endMinute,
+            minimum: intervalMinute,
+          )
+        : null,
     startMinute: startMinute,
     endMinute: endMinute,
     intervalMinutes: intervalMinute,
@@ -89,7 +104,9 @@ class ReminderController extends ChangeNotifier {
   );
 
   /// Şu anki duruma göre plan.
-  ReminderPlan get plan {
+  ReminderPlan get plan => planWith(planner);
+
+  ReminderPlan planWith(ReminderPlanner planner) {
     final ctx = contextProvider?.call() ?? const ReminderContext();
     return planner.plan(
       now: _now(),
@@ -113,6 +130,7 @@ class ReminderController extends ChangeNotifier {
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      adaptive = prefs.get(_adaptiveKey) == true;
       enabled = prefs.getBool(_enabledKey) ?? false;
       final at = prefs.getString(_enabledAtKey);
       enabledAt = enabled && at != null ? DateTime.tryParse(at) : null;
@@ -136,6 +154,7 @@ class ReminderController extends ChangeNotifier {
       }
     } catch (_) {
       // Kısmen okunmuş/bozuk veri hatırlatıcıyı yanlışlıkla açmasın.
+      adaptive = false;
       enabled = false;
       enabledAt = null;
       startMinute = ReminderPlanner.defaultStartMinute;
@@ -152,6 +171,7 @@ class ReminderController extends ChangeNotifier {
   /// Şu anki ayarlar (yedek için).
   ReminderSettings get settings => ReminderSettings(
     enabled: enabled,
+    adaptive: adaptive,
     startMinute: startMinute,
     endMinute: endMinute,
     intervalMinute: intervalMinute,
@@ -163,6 +183,7 @@ class ReminderController extends ChangeNotifier {
   /// Yedekten gelen ayarları uygular; geçersizse false (hiçbir şey değişmez).
   Future<bool> apply(ReminderSettings s) => configure(
     active: s.enabled,
+    adaptiveValue: s.adaptive,
     start: s.startMinute,
     end: s.endMinute,
     interval: s.intervalMinute,
@@ -175,6 +196,7 @@ class ReminderController extends ChangeNotifier {
   /// hiçbir şeyi değiştirmeden false döner.
   Future<bool> configure({
     bool? active,
+    bool? adaptiveValue,
     int? start,
     int? end,
     int? interval,
@@ -192,6 +214,7 @@ class ReminderController extends ChangeNotifier {
     }
     final wasEnabled = enabled;
     enabled = active ?? enabled;
+    adaptive = adaptiveValue ?? adaptive;
     if (!enabled) {
       enabledAt = null;
     } else if (!wasEnabled) {
@@ -208,6 +231,7 @@ class ReminderController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_enabledKey, enabled);
+      await prefs.setBool(_adaptiveKey, adaptive);
       final at = enabledAt;
       if (at == null) {
         await prefs.remove(_enabledAtKey);
@@ -260,9 +284,10 @@ class ReminderController extends ChangeNotifier {
     // Planlayıcıyı kaçan hatırlatmaların kendi zamanlarından ileri sar: gerçek
     // saatle sorarsak aradaki yumuşak tekrarlar atlanırdı.
     var cursor = _state.forDay(n).lastNormalAt ?? n;
+    final snapshot = planner;
     while (count < ReminderPlanner.maxDailyCap * 3) {
       final ctx = contextProvider?.call() ?? const ReminderContext();
-      final p = planner.plan(
+      final p = snapshot.plan(
         now: cursor,
         lastDrink: ctx.lastDrink,
         goalReached: ctx.goalReached,

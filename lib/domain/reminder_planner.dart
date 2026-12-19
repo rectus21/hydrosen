@@ -12,6 +12,7 @@
 library;
 
 import '../l10n/l10n.dart';
+import 'drinking_habits.dart';
 
 enum ReminderKind {
   /// Aralığı dolunca gelen normal hatırlatma.
@@ -129,6 +130,7 @@ class ReminderPlanner {
     this.dailyCap = defaultDailyCap,
     this.stopAtGoal = true,
     this.retryAfterMinutes = defaultRetryMinutes,
+    this.habits,
     this.enabledAt,
   });
 
@@ -150,6 +152,7 @@ class ReminderPlanner {
   /// Seçilebilir aralıklar (dakika).
   static const intervals = [30, 60, 90, 120, 180];
 
+  final DrinkingHabits? habits;
   final int startMinute;
   final int endMinute;
   final int intervalMinutes;
@@ -196,10 +199,19 @@ class ReminderPlanner {
     final start = _at(today, startMinute);
     final end = _at(today, endMinute);
     final sleep = _at(today, sleepMinute);
-    final tomorrow = _at(
+    DateTime nextAfter(DateTime anchor) {
+      final delay = habits?.after(anchor) ?? intervalMinutes;
+      return anchor.add(Duration(minutes: delay));
+    }
+
+    final tomorrowStart = _at(
       DateTime(now.year, now.month, now.day + 1),
       startMinute,
-    ).add(Duration(minutes: intervalMinutes));
+    );
+    final tomorrow = nextAfter(tomorrowStart);
+    if (habits != null && !tomorrow.isBefore(_at(tomorrowStart, endMinute))) {
+      return const ReminderPlan(quiet: ReminderQuiet.invalidWindow);
+    }
 
     ReminderPlan quietUntilTomorrow(ReminderQuiet why) =>
         ReminderPlan(at: tomorrow, quiet: why);
@@ -212,7 +224,8 @@ class ReminderPlanner {
     // Gün içinde açıldıysa ilk hatırlatma uyku saatine kadar bugün gelebilir.
     final openedDuringDay =
         en != null && !en.isBefore(start) && en.isBefore(sleep);
-    final limit = openedDuringDay && day.sent == 0 && sleep.isAfter(end)
+    final limit =
+        habits == null && openedDuringDay && day.sent == 0 && sleep.isAfter(end)
         ? sleep
         : end;
 
@@ -232,11 +245,14 @@ class ReminderPlanner {
     if (drink != null && drink.isAfter(anchor)) anchor = drink;
     final lastNormal = day.lastNormalAt;
     if (lastNormal != null && lastNormal.isAfter(anchor)) anchor = lastNormal;
-    final normal = anchor.add(Duration(minutes: intervalMinutes));
+    final normal = nextAfter(anchor);
 
     // Yumuşak tekrar: son normal hatırlatmadan beri hiçbir şey içilmediyse,
     // normal aralık dolmadan, yalnızca bir kez.
-    if (lastNormal != null && !day.retryUsed && retryAfterMinutes > 0) {
+    if (habits == null &&
+        lastNormal != null &&
+        !day.retryUsed &&
+        retryAfterMinutes > 0) {
       final drankSince = drink != null && drink.isAfter(lastNormal);
       final retryAt = lastNormal.add(Duration(minutes: retryAfterMinutes));
       if (!drankSince &&

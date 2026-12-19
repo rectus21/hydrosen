@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -230,6 +231,8 @@ class WaterController extends ChangeNotifier {
   /// Bugünün kayıtları, en yeni önde.
   List<WaterEntry> get todayEntries =>
       _entries.where((e) => _isToday(e.time)).toList()..sort(_newestFirst);
+
+  Iterable<WaterEntry> get reminderHistory => UnmodifiableListView(_entries);
 
   /// Tüm kayıtlar, en yeni önce. Geçmiş günler Kayıtlar sekmesinde gösterilir.
   List<WaterEntry> get allEntries => [..._entries]..sort(_newestFirst);

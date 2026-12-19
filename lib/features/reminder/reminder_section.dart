@@ -9,6 +9,7 @@ import '../home/reminder_controller.dart';
 import 'reminder_notifier.dart';
 import '../thermos/thermos_theme.dart';
 import 'message_preview.dart';
+import 'habit_card.dart';
 
 /// Hatırlatıcı sekmesi: açma/kapama, uyanık saatler, aralık, akıllı ayarlar
 /// ve tarayıcı bildirimi izni.
@@ -139,7 +140,8 @@ class _ReminderSectionState extends State<ReminderSection> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final plan = c.plan;
+    final planner = c.planner;
+    final plan = c.planWith(planner);
     final perm = _permission;
     return Center(
       child: ConstrainedBox(
@@ -171,7 +173,11 @@ class _ReminderSectionState extends State<ReminderSection> {
                     value: c.enabled,
                     onChanged: _toggle,
                   ),
-                  const Divider(),
+                  HabitCard(
+                    habits: planner.habits,
+                    onChanged: (value) => c.configure(adaptiveValue: value),
+                  ),
+                  const SizedBox(height: 6),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.wb_sunny_outlined),
@@ -191,7 +197,11 @@ class _ReminderSectionState extends State<ReminderSection> {
                     isExpanded: true,
                     initialValue: c.intervalMinute,
                     decoration: InputDecoration(
-                      labelText: l.reminderInterval,
+                      labelText: c.adaptive
+                          ? (l.localeName.startsWith('tr')
+                                ? 'En kısa aralık'
+                                : 'Minimum interval')
+                          : l.reminderInterval,
                       prefixIcon: const Icon(Icons.schedule_outlined),
                     ),
                     items: [

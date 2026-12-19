@@ -143,11 +143,23 @@ class _PreviewState extends State<Preview> {
         key: UniqueKey(),
         showWelcome: welcome,
         settingsRepository: settings,
-        streakRepository: goalDemo || rewardsDemo || styleDemo
+        streakRepository:
+            goalDemo || rewardsDemo || styleDemo || query['habits'] == '1'
             ? _demoStreak()
             : null,
         repository: InMemoryWaterRepository([
-          if (rewardsDemo || styleDemo)
+          if (query['habits'] == '1')
+            for (var day = 1; day <= 8; day++)
+              for (final minute in [490, 555, 620, 750, 845, 940, 1110, 1190])
+                WaterEntry(
+                  id: day * 2000 + minute,
+                  amountMl: 175,
+                  time: DateUtils.addDaysToDate(
+                    DateTime.now(),
+                    -day,
+                  ).add(Duration(minutes: minute)),
+                )
+          else if (rewardsDemo || styleDemo)
             for (var i = 1; i <= (styleDemo ? 8 : 6); i++)
               WaterEntry(
                 id: 10 + i,
@@ -319,7 +331,9 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              query['play'] == '1'
+              query['habits'] == '1'
+                  ? 'Hatırlatıcı sekmesinde Akıllı aralık seçeneğini aç. Sekiz günlük örnek kayıtlarla planı inceleyebilirsin. Bildirimleri açman gerekmez.'
+                  : query['play'] == '1'
                   ? 'Karaktere dokun. Başını yatay okşa veya gövdesinde hızlıca sağa, sola ve tekrar sağa sürükle. Fareyle denerken sol tuşu basılı tut.'
                   : styleDemo
                   ? "Profil → Aksesuarlar bölümünden dört aksesuarı takabilir, buz kristalini deneyebilirsin."

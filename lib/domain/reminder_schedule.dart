@@ -68,6 +68,13 @@ class ReminderScheduleBuilder {
       if (previous != null && !at.isAfter(previous)) break;
       // Zamanı gelmiş (gecikmiş) hatırlatma hemen kurulur.
       final when = at.isAfter(now) ? at : now.add(dueDelay);
+      // The backend delay must not put an overdue smart reminder in quiet hours.
+      if (planner.habits != null &&
+          !at.isAfter(now) &&
+          when.hour * 60 + when.minute >= planner.endMinute) {
+        simNow = when;
+        continue;
+      }
       out.add(
         PlannedReminder(
           id: out.length + 1,
