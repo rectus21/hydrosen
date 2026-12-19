@@ -33,6 +33,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
   static const soundKey = 'settings_water_sound_v1';
   static const animatedKey = 'settings_animated_celebrations_v1';
   static const containersKey = 'settings_containers_v1';
+  static const accessoriesKey = 'settings_accessories_v1';
   static const bottleNamesKey = 'settings_bottle_names_v1';
   static const favoriteThemesKey = 'settings_favorite_themes_v1';
   static const localeKey = 'settings_locale_v1';
@@ -67,6 +68,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       waterSound: prefs.get(soundKey) != false,
       animatedCelebrations: animated is bool ? animated : true,
       containers: _decodeContainers(containers),
+      accessories: _decodeAccessories(prefs.get(accessoriesKey)),
       bottleNames: _decodeBottleNames(bottleNames),
       favoriteThemes: _decodeFavorites(favorites),
       language: AppLanguage.fromCode(locale),
@@ -74,6 +76,15 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
   }
 
   /// Eksik (eski sürüm) ya da bozuk veri boş listeye döner.
+  static Map<String, String> _decodeAccessories(Object? raw) {
+    if (raw is! String) return const {};
+    try {
+      return AppSettings.sanitizeAccessories(jsonDecode(raw));
+    } on FormatException {
+      return const {};
+    }
+  }
+
   static List<String> _decodeFavorites(Object? raw) {
     if (raw is! String) return const [];
     try {
@@ -142,6 +153,10 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         await prefs.setString(
           containersKey,
           jsonEncode([for (final c in settings.containers) c.toJson()]),
+        ) &&
+        await prefs.setString(
+          accessoriesKey,
+          jsonEncode(settings.accessories),
         ) &&
         await prefs.setString(
           bottleNamesKey,

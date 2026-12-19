@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
+import '../../domain/accessory.dart';
 import '../../domain/badges.dart';
+import '../thermos/accessory_art.dart';
 import '../../l10n/l10n.dart';
 import '../home/water_controller.dart';
 import 'badge_medallion.dart';
@@ -80,6 +82,20 @@ class NewBadgeCelebration extends StatelessWidget {
                             ),
                           ),
                           BadgeMedallion(badge: badge, size: 168, shine: shine),
+                          for (final item in Accessory.values)
+                            if (item.badgeId == badge.id)
+                              Positioned(
+                                bottom: 12,
+                                left: 16,
+                                right: 16,
+                                child: Opacity(
+                                  opacity: textIn,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: _UnlockedAccessory(item),
+                                  ),
+                                ),
+                              ),
                         ],
                       ),
                     ),
@@ -293,6 +309,41 @@ class _BadgePopupHostState extends State<BadgePopupHost>
             progress: ms / _life.inMilliseconds,
           );
         },
+      ),
+    );
+  }
+}
+
+
+class _UnlockedAccessory extends StatelessWidget {
+  const _UnlockedAccessory(this.item);
+  final Accessory item;
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = context.l10n.localeName.startsWith('tr');
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xffe6fff7),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomPaint(size: const Size(52, 32), painter: AccessoryArt(item)),
+            const SizedBox(width: 8),
+            Text(
+              tr ? '${item.tr} açıldı!' : '${item.en} unlocked!',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                color: Color(0xff103951),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

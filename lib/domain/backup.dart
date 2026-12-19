@@ -204,6 +204,7 @@ abstract final class BackupCodec {
           'animatedCelebrations': s.animatedCelebrations,
           'containers': [for (final c in s.containers) c.toJson()],
           'bottleNames': s.bottleNames,
+          if (s.accessories.isNotEmpty) 'accessories': s.accessories,
           'favoriteThemes': s.favoriteThemes,
           'language': s.language.code,
         },
@@ -347,6 +348,7 @@ abstract final class BackupCodec {
           ? AppSettings.defaultContainers
           : containers,
       bottleNames: names,
+      accessories: AppSettings.sanitizeAccessories(raw['accessories']),
       favoriteThemes: favorites,
       language: AppLanguage.fromCode(raw['language']),
     );

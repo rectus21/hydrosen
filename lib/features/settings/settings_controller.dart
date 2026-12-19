@@ -1,3 +1,4 @@
+import '../../domain/accessory.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -52,6 +53,20 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setLanguage(AppLanguage language) =>
       _update(_settings.copyWith(language: language));
+
+  Future<bool> equip(Accessory? item, Map<String, DateTime> badges) async {
+    if (item != null && !item.unlocked(badges)) return false;
+    final items = {..._settings.accessories}..remove(theme.id);
+    if (item != null) items[theme.id] = item.name;
+    final previous = _settings.accessories;
+    final next = _settings.copyWith(accessories: items);
+    await _update(next);
+    if (saveFailed && identical(_settings, next)) {
+      _settings = next.copyWith(accessories: previous);
+      notifyListeners();
+    }
+    return !saveFailed;
+  }
 
   bool isFavorite(ThermosTheme t) => _settings.isFavorite(t);
 

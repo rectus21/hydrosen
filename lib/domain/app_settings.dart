@@ -1,3 +1,4 @@
+import 'accessory.dart';
 import '../features/thermos/thermos_theme.dart';
 import '../l10n/l10n.dart';
 import 'app_language.dart';
@@ -14,6 +15,7 @@ class AppSettings {
     this.animatedCelebrations = true,
     this.waterSound = true,
     this.containers = defaultContainers,
+    this.accessories = const {},
     this.bottleNames = const {},
     this.favoriteThemes = const [],
     this.language = AppLanguage.system,
@@ -70,6 +72,21 @@ class AppSettings {
   /// Tema kimliği -> kullanıcının verdiği matara/karakter adı. Yalnız özel
   /// adlar saklanır; yoksa tema adı kullanılır.
   final Map<String, String> bottleNames;
+  final Map<String, String> accessories;
+
+  Accessory? accessoryFor(String id, Map<String, DateTime> badges) {
+    final item = Accessory.fromId(accessories[id]);
+    return item != null && item.unlocked(badges) ? item : null;
+  }
+
+  static Map<String, String> sanitizeAccessories(Object? raw) {
+    if (raw is! Map) return const {};
+    return {
+      for (final theme in ThermosTheme.all)
+        if (Accessory.fromId(raw[theme.id]) case final item?)
+          theme.id: item.name,
+    };
+  }
 
   /// Favori tema kimlikleri (kullanıcının eklediği sırayla). Yalnız bilinen
   /// temalar tutulur; bkz. [sanitizeFavorites].
@@ -135,6 +152,7 @@ class AppSettings {
     bool? animatedCelebrations,
     bool? waterSound,
     List<SavedContainer>? containers,
+    Map<String, String>? accessories,
     Map<String, String>? bottleNames,
     List<String>? favoriteThemes,
     AppLanguage? language,
@@ -146,6 +164,7 @@ class AppSettings {
     animatedCelebrations: animatedCelebrations ?? this.animatedCelebrations,
     waterSound: waterSound ?? this.waterSound,
     containers: containers ?? this.containers,
+    accessories: accessories ?? this.accessories,
     bottleNames: bottleNames ?? this.bottleNames,
     favoriteThemes: favoriteThemes ?? this.favoriteThemes,
     language: language ?? this.language,

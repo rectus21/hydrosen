@@ -57,8 +57,10 @@ class _PreviewState extends State<Preview> {
     () {
       if (mounted) setState(() {});
     },
+    styled: styleDemo,
   );
   bool? motion;
+  late final bool styleDemo = query['style'] == '1';
   late final badges = BadgeArt.load();
   late final bool welcome = query['welcome'] == '1';
   late final bool moodDemo = query['mood'] == '1';
@@ -102,21 +104,23 @@ class _PreviewState extends State<Preview> {
 
   InMemoryStreakRepository _demoStreak() {
     final today = dayOf(DateTime.now());
-    if (rewardsDemo) {
+    if (rewardsDemo || styleDemo) {
       final days = [
-        for (var i = 6; i > 0; i--) DateUtils.addDaysToDate(today, -i),
+        for (var i = styleDemo ? 8 : 6; i > 0; i--)
+          DateUtils.addDaysToDate(today, -i),
       ];
       final badges = {
         Badges.firstEntryId: days.first,
         Badges.firstGoalId: days.first,
         's3': days[2],
+        if (styleDemo) 's7': days[6],
       };
       return InMemoryStreakRepository(
         StreakData(
           start: days.first,
           through: days.last,
           goalDays: days.toSet(),
-          best: 6,
+          best: days.length,
           badges: badges,
           celebrated: badges.keys.toSet(),
         ),
@@ -139,10 +143,12 @@ class _PreviewState extends State<Preview> {
         key: UniqueKey(),
         showWelcome: welcome,
         settingsRepository: settings,
-        streakRepository: goalDemo || rewardsDemo ? _demoStreak() : null,
+        streakRepository: goalDemo || rewardsDemo || styleDemo
+            ? _demoStreak()
+            : null,
         repository: InMemoryWaterRepository([
-          if (rewardsDemo)
-            for (var i = 1; i <= 6; i++)
+          if (rewardsDemo || styleDemo)
+            for (var i = 1; i <= (styleDemo ? 8 : 6); i++)
               WaterEntry(
                 id: 10 + i,
                 amountMl: 2000,
@@ -313,7 +319,9 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              missions
+              styleDemo
+                  ? "Profil → Aksesuarlar bölümünden dört aksesuarı takabilir, buz kristalini deneyebilirsin."
+                  : missions
                   ? 'Sol üstteki yıldıza dokun. Termosa dönüp +2 bardak ekle, ardından görevlerini tekrar aç.'
                   : weekly
                   ? 'Son tamamlanan haftanın örnek özeti. Bir güne dokunarak miktarı gör. Tekrar oynatmak için sağ üstteki oka dokun.'
@@ -480,8 +488,15 @@ class _PreviewState extends State<Preview> {
 // The phone's Theme tab and the preview controls share one selection.
 // Recreating the demo water log must not reload the character from the URL.
 class _PreviewSettings implements SettingsRepository {
-  _PreviewSettings(ThermosTheme theme, this.onThemeChanged)
-    : current = AppSettings(theme: theme, language: AppLanguage.tr);
+  _PreviewSettings(
+    ThermosTheme theme,
+    this.onThemeChanged, {
+    bool styled = false,
+  }) : current = AppSettings(
+         accessories: styled ? {theme.id: 'bow'} : const {},
+         theme: theme,
+         language: AppLanguage.tr,
+       );
 
   AppSettings current;
   final VoidCallback onThemeChanged;

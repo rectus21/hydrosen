@@ -1,3 +1,4 @@
+import '../../domain/accessory.dart';
 import 'dart:async';
 
 import 'daily_missions.dart';
@@ -584,6 +585,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                             ),
                                           ),
                                         _ThermosSection(
+                                          accessory: widget.settings.settings.accessoryFor(
+                                            widget.settings.theme.id,
+                                            _controller.earnedBadges,
+                                          ),
                                           intro: _intro,
                                           availableHeight:
                                               viewport.maxHeight - 24,
@@ -1072,6 +1077,7 @@ class _ThermosSection extends StatefulWidget {
     required this.controller,
     required this.shape,
     required this.theme,
+    this.accessory,
     required this.animatedCelebrations,
     required this.celebrationText,
   });
@@ -1083,6 +1089,7 @@ class _ThermosSection extends StatefulWidget {
   final WaterController controller;
   final ThermosShape shape;
   final ThermosTheme theme;
+  final Accessory? accessory;
 
   @override
   State<_ThermosSection> createState() => _ThermosSectionState();
@@ -1171,6 +1178,7 @@ class _ThermosSectionState extends State<_ThermosSection> {
       children: [
         ThermosView(
           key: widget.thermosKey,
+          accessory: widget.accessory,
           motion:
               context
                   .dependOnInheritedWidgetOfExactType<MotionSource>()

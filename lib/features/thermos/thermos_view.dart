@@ -1,3 +1,4 @@
+import '../../domain/accessory.dart';
 import '../../app/scene_light.dart';
 import '../../l10n/l10n.dart';
 
@@ -42,6 +43,7 @@ class ThermosView extends StatefulWidget {
     this.celebrations = 0,
     this.shape = ThermosShape.chubby,
     this.theme = ThermosTheme.classic,
+    this.accessory,
     this.happy = false,
     this.celebrationT,
     this.celebrationLoop,
@@ -67,6 +69,7 @@ class ThermosView extends StatefulWidget {
   final int celebrations;
   final ThermosShape shape;
   final ThermosTheme theme;
+  final Accessory? accessory;
 
   /// Hedefe ulaşıldı: kapaktaki karakter mutlu ifadeye geçer.
   final bool happy;
@@ -421,6 +424,7 @@ class _ThermosViewState extends State<ThermosView>
             final mood = ct == null ? HydrationMood.at(widget.progress) : null;
             return CustomPaint(
               painter: ThermosPainter(
+                accessory: widget.accessory,
                 night: night,
                 mood: mood,
                 pandaTime: widget.theme.id == 'panda' && !poseOff ? ct : null,

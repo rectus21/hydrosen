@@ -1,3 +1,5 @@
+import '../../domain/accessory.dart';
+import 'accessory_art.dart';
 import '../../app/app_look.dart';
 import '../../l10n/l10n.dart';
 
@@ -77,6 +79,7 @@ class ThermosPainter extends CustomPainter {
   ThermosPainter({
     required this.shape,
     required this.theme,
+    this.accessory,
     required this.level,
     required this.goalMl,
     required this.time,
@@ -112,6 +115,7 @@ class ThermosPainter extends CustomPainter {
 
   final ThermosShape shape;
   final ThermosTheme theme;
+  final Accessory? accessory;
 
   /// 0..1 arası doluluk.
   final double level;
@@ -319,6 +323,12 @@ class ThermosPainter extends CustomPainter {
     }
     if (posed) canvas.restore();
     final pivot = shape == ThermosShape.chubby ? 208.0 : 178.0;
+    if (accessory case final item?) {
+      canvas.save();
+      canvas.translate(304, pivot - 23);
+      AccessoryArt(item).paint(canvas, const Size(72, 43.2));
+      canvas.restore();
+    }
     if (companion && reaction.tap == null &&
         (idle || reaction.sip != null)) {
       SceneMotifs(canvas,theme,reaction.sip ?? .65,night).companion(
@@ -513,6 +523,7 @@ class ThermosPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(ThermosPainter old) =>
+      old.accessory != accessory ||
       old.decimalSeparator != decimalSeparator ||
       old.level != level ||
       old.time != time ||
