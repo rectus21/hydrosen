@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hydrosen/app/app.dart';
+import 'package:hydrosen/features/home/records_section.dart';
 import 'package:hydrosen/app/brand_motion.dart';
 import 'package:hydrosen/app/scene_light.dart';
 import 'package:hydrosen/app/font_setup.dart';
@@ -68,6 +69,24 @@ class _PreviewState extends State<Preview> {
       const {'1', '2'}.contains(query['panda']);
   final themes = [...ThermosTheme.all]
     ..sort((a, b) => a.name.compareTo(b.name));
+  static const demoMl = [2100, 1500, 2250, 1200, 2000, 1800, 2400, 950, 1750];
+  late final bool missions = query['missions'] == '1';
+  late final bool weekly = query['weekly'] == '1';
+  late bool showingWeek = weekly;
+  WeekReport demoWeek() {
+    final now = DateTime.now();
+    final monday = DateUtils.addDaysToDate(now, 1 - now.weekday - 7);
+    return WeekReport(
+      monday,
+      {
+        for (int i = 1; i <= 60; i++)
+          DateUtils.addDaysToDate(now, -i): demoMl[i % demoMl.length],
+      },
+      2000,
+      now,
+    );
+  }
+
   late Widget app = sampleApp();
 
   Stream<AccelerometerEvent> samples() =>
@@ -129,21 +148,11 @@ class _PreviewState extends State<Preview> {
                 amountMl: 2000,
                 time: DateUtils.addDaysToDate(DateTime.now(), -i),
               )
-          else if (query['stats'] == '1')
+          else if (query['stats'] == '1' || weekly)
             for (var i = 1; i <= 60; i++)
               WaterEntry(
                 id: 100 + i,
-                amountMl: [
-                  2100,
-                  1500,
-                  2250,
-                  1200,
-                  2000,
-                  1800,
-                  2400,
-                  950,
-                  1750,
-                ][i % 9],
+                amountMl: demoMl[i % demoMl.length],
                 time: DateUtils.addDaysToDate(
                   DateTime.now(),
                   -i,
@@ -152,8 +161,14 @@ class _PreviewState extends State<Preview> {
           if (!moodDemo && !welcome)
             WaterEntry(
               id: 1,
-              amountMl: goalDemo || rewardsDemo ? 1800 : 800,
-              time: DateTime.now(),
+              amountMl: missions
+                  ? 1600
+                  : goalDemo || rewardsDemo
+                  ? 1800
+                  : 800,
+              time: missions && DateTime.now().hour >= 1
+                  ? DateTime.now().subtract(const Duration(hours: 1))
+                  : DateTime.now(),
             ),
         ]),
         prepareTheme: (id) async {
@@ -204,7 +219,12 @@ class _PreviewState extends State<Preview> {
                   viewPadding: safe,
                   disableAnimations: !enabled,
                 ),
-                child: SceneLight(hour: hour, child: app),
+                child: showingWeek
+                    ? WeeklyReview(
+                        report: demoWeek(),
+                        onClose: () => setState(() => showingWeek = false),
+                      )
+                    : SceneLight(hour: hour, child: app),
               ),
               Positioned(
                 top: 11,
@@ -293,7 +313,11 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              welcome
+              missions
+                  ? 'Sol üstteki yıldıza dokun. Termosa dönüp +2 bardak ekle, ardından görevlerini tekrar aç.'
+                  : weekly
+                  ? 'Son tamamlanan haftanın örnek özeti. Bir güne dokunarak miktarı gör. Tekrar oynatmak için sağ üstteki oka dokun.'
+                  : welcome
                   ? 'Günlük hedefini ve su içme sıklığını belirle. Sonra karakterini seç.'
                   : moodDemo
                   ? '“İç” ile 200 ml, “+2 bardak” ile 400 ml ekle. Karakterin tepkisi her çeyrekte değişir.'
@@ -385,7 +409,11 @@ class _PreviewState extends State<Preview> {
               onPressed: reset,
               icon: const Icon(Icons.restart_alt),
               label: Text(
-                welcome
+                missions
+                    ? 'Görevleri yeniden başlat'
+                    : weekly
+                    ? 'Haftalık özete dön'
+                    : welcome
                     ? 'Tanıtımı yeniden başlat'
                     : moodDemo
                     ? '0 ml ile yeniden başla'
@@ -440,6 +468,7 @@ class _PreviewState extends State<Preview> {
 
   void reset() => setState(() {
     angle = 0;
+    showingWeek = weekly;
     app = sampleApp();
   });
   void toggle(bool value) => setState(() {

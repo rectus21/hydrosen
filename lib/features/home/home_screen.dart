@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'daily_missions.dart';
 import '../thermos/celebrations/scene_motifs.dart';
 import '../thermos/celebrations/panda_moment.dart';
 import '../../app/scene_light.dart';
@@ -100,6 +103,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _intro = ValueNotifier<double?>(null);
   final _thermosKey = GlobalKey();
   int _selectedTab = 0;
+  Timer? _midnight;
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = _controller.now;
+    _midnight = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      () {
+        if (!mounted) return;
+        _controller.refresh();
+        _scheduleMidnight();
+      },
+    );
+  }
 
   @override
   void initState() {
@@ -109,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       goalMl: widget.settings.goalMl,
       streakRepository: widget.streakRepository,
     )..load();
+    _scheduleMidnight();
     WidgetsBinding.instance.addObserver(this);
     _delivery = ReminderDelivery([
       InAppReminderNotifier(_showBanner),
@@ -187,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Gece yarısı geçmiş olabilir: seriyi yeni güne getir.
     if (state == AppLifecycleState.resumed) {
       _controller.refresh();
+      _scheduleMidnight();
       _nativeWidget?.checkPending();
       _onForeground();
     } else if (state != AppLifecycleState.inactive) {
@@ -269,6 +287,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       widget.settings.removeListener(_syncNotifications);
     }
     _pourSound.dispose();
+    _midnight?.cancel();
     _intro.dispose();
     _controller.removeListener(_connectWidget);
     widget.settings.removeListener(_connectWidget);
@@ -412,55 +431,52 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   );
                 },
               ),
-              title: ListenableBuilder(
-                listenable: widget.settings,
-                builder: (context, _) {
-                  final fg = _barForeground(context);
-                  final iconOnly =
-                      _selectedTab == 0 &&
-                      MediaQuery.sizeOf(context).width < 600;
-                  return DecoratedBox(
-                    decoration: _glass(fg, 24),
-                    child: Padding(
-                      padding: iconOnly
-                          ? const EdgeInsets.all(8)
-                          : const EdgeInsets.fromLTRB(11, 6, 15, 6),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.water_drop_rounded,
-                            semanticLabel: iconOnly ? 'HydroSen' : null,
-                            size: 21,
-                            color: fg == Colors.white
-                                ? Theme.of(context).colorScheme.primary
-                                : const Color(0xFF0678AD),
-                          ),
-                          if (!iconOnly) ...[
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  'HydroSen',
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(
-                                        fontSize: 20,
-                                        height: 1.22,
-                                        letterSpacing: -0.65,
-                                        fontWeight: FontWeight.w900,
-                                        color: fg,
-                                      ),
+              centerTitle: _selectedTab == 0 ? false : null,
+              title: _selectedTab == 0
+                  ? MissionButton(water: _controller, settings: widget.settings)
+                  : ListenableBuilder(
+                      listenable: widget.settings,
+                      builder: (context, _) {
+                        final fg = _barForeground(context);
+                        return DecoratedBox(
+                          decoration: _glass(fg, 24),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(11, 6, 15, 6),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.water_drop_rounded,
+                                  size: 21,
+                                  color: fg == Colors.white
+                                      ? Theme.of(context).colorScheme.primary
+                                      : const Color(0xFF0678AD),
                                 ),
-                              ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'HydroSen',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(
+                                            fontSize: 20,
+                                            height: 1.22,
+                                            letterSpacing: -0.65,
+                                            fontWeight: FontWeight.w900,
+                                            color: fg,
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ],
-                      ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
               actions: [
                 ListenableBuilder(
                   listenable: widget.settings,

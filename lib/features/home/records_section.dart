@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/app_look.dart';
+import '../../app/clock_mascot.dart';
 import '../../app/rolling_number.dart';
 import '../../app/frosted_panel.dart';
 import '../../domain/app_settings.dart';
@@ -12,6 +13,8 @@ import '../../l10n/l10n.dart';
 import 'drink_widgets.dart';
 import 'entry_sheet.dart';
 import 'water_controller.dart';
+
+part 'weekly_review.dart';
 
 enum _RecordsPeriod { week, month }
 
@@ -424,6 +427,55 @@ class _WeeklyChart extends StatelessWidget {
                 ),
                 _TotalBadge(label: context.l10n.mlValue(summary.total)),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const ValueKey('weekly-review-open'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  backgroundColor: const Color(0xff0c4459),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(
+                  Icons.play_circle_fill_rounded,
+                  color: Color(0xff90ffdf),
+                ),
+                label: Text(
+                  context.l10n.localeName.startsWith('tr')
+                      ? 'Haftanın özetini izle'
+                      : 'Watch weekly recap',
+                ),
+                onPressed: () {
+                  final report = WeekReport(
+                    weekStart,
+                    totals,
+                    goalMl,
+                    DateTime.now(),
+                  );
+                  Navigator.of(context).push(
+                    PageRouteBuilder<void>(
+                      transitionDuration:
+                          MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 280),
+                      reverseTransitionDuration:
+                          MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      pageBuilder: (ctx, _, _) => WeeklyReview(
+                        report: report,
+                        onClose: () => Navigator.of(ctx).pop(),
+                      ),
+                      transitionsBuilder: (_, a, _, child) =>
+                          FadeTransition(opacity: a, child: child),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           Padding(padding: edge, child: _Insights(summary)),
