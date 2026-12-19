@@ -268,6 +268,8 @@ class ThermosPainter extends CustomPainter {
       canvas.saveLayer(head, Paint());
       final lift = blink
           ? 0.0
+          : reaction.tap != null
+          ? math.sin(math.pi * reaction.tap!)
           : happy
           ? headLift.clamp(0.0, 1.0)
           : joyful
@@ -329,7 +331,12 @@ class ThermosPainter extends CustomPainter {
       AccessoryArt(item).paint(canvas, const Size(72, 43.2));
       canvas.restore();
     }
-    if (companion && reaction.tap == null &&
+    if (theme.id != 'panda' && reaction.tap != null && reaction.touch == TouchStyle.tap) {
+      SceneMotifs(canvas, theme, reaction.tap!, night).companion(
+        mood: mood ?? HydrationMood.curious, pivot: pivot, time: time,
+        style: night ? SipStyle.bounce : SipStyle.twirl,
+      );
+    } else if (companion && reaction.tap == null &&
         (idle || reaction.sip != null)) {
       SceneMotifs(canvas,theme,reaction.sip ?? .65,night).companion(
         mood: mood!, pivot: pivot, time: idleWave ? time : 0,

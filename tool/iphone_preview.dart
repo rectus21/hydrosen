@@ -319,7 +319,9 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              styleDemo
+              query['play'] == '1'
+                  ? 'Karaktere dokun. Başını yatay okşa veya gövdesinde hızlıca sağa, sola ve tekrar sağa sürükle. Fareyle denerken sol tuşu basılı tut.'
+                  : styleDemo
                   ? "Profil → Aksesuarlar bölümünden dört aksesuarı takabilir, buz kristalini deneyebilirsin."
                   : missions
                   ? 'Sol üstteki yıldıza dokun. Termosa dönüp +2 bardak ekle, ardından görevlerini tekrar aç.'
@@ -328,7 +330,7 @@ class _PreviewState extends State<Preview> {
                   : welcome
                   ? 'Günlük hedefini ve su içme sıklığını belirle. Sonra karakterini seç.'
                   : moodDemo
-                  ? '“İç” ile 200 ml, “+2 bardak” ile 400 ml ekle. Karakterin tepkisi her çeyrekte değişir.'
+                  ? '“+2 bardak” ile 400 ml ekle. Yudumdan sonra ifade 3 saniye kalır. Hedefe ulaşınca sevinç devam eder.'
                   : goalDemo
                   ? 'Karakteri ve saati seç, sonra “İç” düğmesine dokun. Her seçimde 1800 ml ile başlarsın.'
                   : 'Gündüz yaprakları ve bulutları izle. Kayan yıldızlar için Gece’yi seç.',

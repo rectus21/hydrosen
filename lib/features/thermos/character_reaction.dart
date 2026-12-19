@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'celebrations/celebration_context.dart';
 import 'hydration_mood.dart';
 
+enum TouchStyle { tap, pet, tickle }
+
 enum SipStyle { hearts, twirl, bounce }
 
 /// Kısa tepkiler hedef kutlamasından bağımsızdır. Zamanı termosun mevcut
@@ -11,6 +13,7 @@ enum SipStyle { hearts, twirl, bounce }
 class CharacterReaction {
   const CharacterReaction({
     this.tap,
+    this.touch = TouchStyle.tap,
     this.sip,
     this.sipStyle,
     this.lean = 0,
@@ -18,11 +21,23 @@ class CharacterReaction {
   });
   static const still = CharacterReaction();
   final double? tap, sip;
+  final TouchStyle touch;
+
+  bool get eyesClosed {
+    final t = tap!;
+    return switch (touch) {
+      TouchStyle.tap => t < .22,
+      TouchStyle.pet => t < .68,
+      TouchStyle.tickle =>
+        t < .10 || (t > .31 && t < .40) || (t > .61 && t < .70),
+    };
+  }
+
   final SipStyle? sipStyle;
   final double lean, side;
 
   bool get smiling =>
-      (tap != null && tap! >= .22 && tap! < .84) ||
+      (tap != null && !eyesClosed && tap! < .90) ||
       (sip != null && sip! >= .14 && sip! < .89);
 
   CapPose pose(String id, {HydrationMood? mood, double time = 0}) {
@@ -77,6 +92,22 @@ class CharacterReaction {
       }
     }
     if (tap case final t?) {
+      final pulse = math.sin(math.pi * t);
+      if (touch == TouchStyle.pet) {
+        return CapPose(
+          rotation: (.15 * side + .045 * math.sin(4 * math.pi * t)) * pulse,
+          scale: 1 - .055 * pulse,
+          dy: 3 * pulse,
+        );
+      }
+      if (touch == TouchStyle.tickle) {
+        final laugh = math.sin(8 * math.pi * t);
+        return CapPose(
+          rotation: .13 * side * gain * laugh * pulse,
+          dy: -10 * pulse * laugh.abs(),
+          scale: 1 + .05 * pulse * math.cos(8 * math.pi * t),
+        );
+      }
       final swing = math.sin(math.pi * t) * math.sin(math.pi * 2 * t);
       angle += side * .26 * gain * swing;
       scale += .095 * math.sin(math.pi * t);
@@ -142,8 +173,36 @@ class CharacterReaction {
   void paint(Canvas canvas, double pivot) {
     final t = tap ?? sip;
     if (t == null || t <= 0 || t >= 1) return;
-    final hearts = tap != null || sipStyle == SipStyle.hearts;
-    final swirl = !hearts && sipStyle == SipStyle.twirl;
+    final laughing = tap != null && touch == TouchStyle.tickle;
+    final hearts = tap != null ? !laughing : sipStyle == SipStyle.hearts;
+    if (laughing) {
+      final pulse = math.sin(math.pi * t);
+      final pen = Paint()..strokeCap = StrokeCap.round;
+      for (final sign in [-1, 1]) {
+        for (var i = -1; i <= 1; i++) {
+          final d = Offset(sign * math.cos(i * .46), math.sin(i * .46));
+          final base =
+              Offset(340, pivot - 88) +
+              d * (103 + 5 * math.sin(8 * math.pi * t));
+          final tip = base + d * ((i == 0 ? 29 : 18) * pulse);
+          canvas.drawLine(
+            base,
+            tip,
+            pen
+              ..strokeWidth = 10 * pulse
+              ..color = const Color(0xeeffffff),
+          );
+          canvas.drawLine(
+            base,
+            tip,
+            pen
+              ..strokeWidth = 6 * pulse
+              ..color = const Color(0xffff982e),
+          );
+        }
+      }
+    }
+    final swirl = tap == null && !hearts && sipStyle == SipStyle.twirl;
     final paint = Paint();
     for (var i = 0; i < 4; i++) {
       final u = (t - i * .06) / .82;
@@ -156,8 +215,11 @@ class CharacterReaction {
               (swirl
                   ? 104 + 18 * math.sin(u * 6 + i)
                   : 80 + u * 32 + math.sin(6 * u + i) * 5);
-      final y = pivot - 32 - (i ~/ 2) * 27 - 48 * u;
-      final r = (i < 2 ? 14.0 : 9.0) * wave;
+      final y = pivot - (laughing ? 56 : 32) - (i ~/ 2) * 27 - 48 * u;
+      final r =
+          (i < 2 ? 14.0 : 9.0) *
+          wave *
+          (tap != null && touch == TouchStyle.pet ? 1.35 : 1);
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(dir * (hearts ? 0.24 : u * 1.4));
