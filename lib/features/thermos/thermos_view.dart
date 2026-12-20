@@ -491,6 +491,7 @@ class _ThermosViewState extends State<ThermosView>
                 : null;
             return CustomPaint(
               painter: ThermosPainter(
+                goalPhase: ct == null ? null : (poseOff ? .5 : ct),
                 accessory: widget.accessory,
                 night: night,
                 mood: mood,

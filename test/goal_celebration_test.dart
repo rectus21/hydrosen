@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart' show MaterialApp, Scaffold, SizedBox;
 import 'package:hydrosen/features/thermos/celebration_overlay.dart';
+import 'package:hydrosen/features/thermos/celebrations/goal_finale.dart';
 
 import 'package:flutter/widgets.dart'
     show CustomPaint, Text, TextPainter, TextSpan, TextStyle, FontWeight, TextDirection, StateSetter, StatefulBuilder, MediaQuery, MediaQueryData;
@@ -281,15 +282,23 @@ void main() {
             ),
           ),
         );
+        final ribbon = find.byType(GoalRibbon);
+        expect(ribbon, findsNothing);
         set(() => trigger++);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
         final text = find.text(CelebrationOverlay.message);
+        expect(ribbon, findsOneWidget);
+        final phase = tester.widget<GoalRibbon>(ribbon).phase;
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(tester.widget<GoalRibbon>(ribbon).phase,
+            reduce ? equals(phase) : greaterThan(phase));
         expect(text, findsOneWidget);
         final style = tester.widget<Text>(text).style!;
         expect(style.color!.computeLuminance(), lessThan(0.3),
             reason: 'beyaz zeminde açık renk yazı okunmaz');
         await tester.pumpAndSettle(const Duration(seconds: 3));
+        expect(ribbon, findsNothing);
       });
     }
 

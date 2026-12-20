@@ -16,6 +16,7 @@ import 'celebrations/scene_motifs.dart';
 import 'celebrations/celebration_context.dart';
 import 'celebrations/fx_sprites.dart';
 import 'celebrations/panda_moment.dart';
+import 'celebrations/goal_finale.dart';
 import 'svg_path.dart';
 import 'thermos_theme.dart';
 import 'wolf_artwork.dart';
@@ -92,6 +93,7 @@ class ThermosPainter extends CustomPainter {
     this.pandaTime,
     this.mood,
     this.night = false,
+    this.goalPhase,
     this.wave = 0,
     this.happy = false,
     this.headLift = 1,
@@ -141,6 +143,7 @@ class ThermosPainter extends CustomPainter {
   final double? pandaTime;
   final HydrationMood? mood;
   final bool night;
+  final double? goalPhase;
   final double wave;
 
   /// Hedefe ulaşıldı mı (kapak ifadesi; kutlama adımında kullanılacak).
@@ -198,6 +201,9 @@ class ThermosPainter extends CustomPainter {
     final body = _p(geo.body);
     final fill = Paint()..style = PaintingStyle.fill;
 
+    if (goalPhase case final phase?) {
+      drawGoalLight(canvas, theme, night, phase);
+    }
     _contact(canvas, geo);
     if (pandaTime != null) {
       canvas.translate(0, -PandaMoment.lift(pandaTime!));
@@ -543,6 +549,7 @@ class ThermosPainter extends CustomPainter {
       old.pandaTime != pandaTime ||
       old.mood != mood ||
       old.night != night ||
+      old.goalPhase != goalPhase ||
       old.wave != wave ||
       old.shape != shape ||
       old.theme != theme ||

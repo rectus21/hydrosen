@@ -7,7 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'celebration_painter.dart';
 import 'scene_geometry.dart';
 import 'celebrations/panda_moment.dart';
-import 'celebrations/scene_motifs.dart';
+import 'celebrations/goal_finale.dart';
 import 'thermos_theme.dart';
 
 /// Termosun üstüne yerleşen kutlama katmanı. [trigger] her değiştiğinde bir kez
@@ -232,7 +232,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
               Align(
                 alignment: widget.theme.id == 'yesilelma'
                     ? const Alignment(0, .39)
-                    : const Alignment(0, .65),
+                    : const Alignment(0, .56),
                 child: Opacity(
                   opacity: reduceMotion ? 1 : _bannerOpacity(reveal),
                   child: Transform.scale(
@@ -241,7 +241,9 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                         : widget.theme.id == 'panda'
                         ? _bannerScale(reveal).clamp(.7, 1.035)
                         : _bannerScale(reveal),
-                    child: _Banner(
+                    child: GoalRibbon(
+                      phase: reduceMotion ? .55 : reveal,
+                      night: night,
                       theme: widget.theme,
                       text:
                           widget.bannerText ?? context.l10n.celebrationDefault,
@@ -264,83 +266,4 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
 
   static double _bannerScale(double t) =>
       0.7 + 0.3 * Curves.elasticOut.transform((t / 0.35).clamp(0.0, 1.0));
-}
-
-class _Banner extends StatelessWidget {
-  const _Banner({required this.theme, required this.text});
-
-  final String text;
-
-  final ThermosTheme theme;
-
-  @override
-  Widget build(BuildContext context) {
-    // Astronot gibi koyu temalarda label açık renk; beyaz zeminde görünmez
-    // olurdu. Okunaklı değilse (kontrast < 4.5) koyu mürekkep kullanılır.
-    if (theme.id == 'panda') {
-      final night = SceneLight.isNight(context);
-      return Semantics(
-        liveRegion: true,
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 264),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: night ? const Color(0xf2123847) : const Color(0xfafffce3),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(
-              color: night ? const Color(0xff87efdc) : const Color(0xff5e8d43),
-              width: 1.5,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x380B3129),
-                blurRadius: 12,
-                offset: Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: night ? const Color(0xffc8fff1) : const Color(0xff19452b),
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      );
-    }
-    final night = SceneLight.isNight(context);
-    final accent = sceneAccent(theme, night);
-    final bg = night ? const Color(0xf50d253b) : const Color(0xf7ffffff);
-    final ink = night
-        ? Colors.white
-        : _contrast(theme.label, Colors.white) >= 4.5
-        ? theme.label
-        : const Color(0xFF0B1F3A);
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: night ? accent : theme.edge, width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8)],
-        ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(color: ink, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
-}
-
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance(), lb = b.computeLuminance();
-  final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
-  return (hi + 0.05) / (lo + 0.05);
 }
