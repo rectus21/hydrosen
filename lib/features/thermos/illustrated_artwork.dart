@@ -58,6 +58,20 @@ class IllustratedArtwork {
     return sum / (w * h * 255);
   }
 
+  // Bu iki PNG'nin dış kenarlarında yarı saydam çerçeve var.
+  // Kaynak ve hedefi aynı oranda kırp; başın ölçeği ve boynu sabit kalsın.
+  static const _cleanFrames = {
+    'kopek': ui.Rect.fromLTRB(5, 24, 507, 505),
+    'astronot': ui.Rect.fromLTRB(6, 64, 506, 430),
+  };
+
+  static ui.Rect _mapFrame(ui.Rect frame, ui.Rect bounds) => ui.Rect.fromLTRB(
+    bounds.left + frame.left * bounds.width / 512,
+    bounds.top + frame.top * bounds.height / 512,
+    bounds.left + frame.right * bounds.width / 512,
+    bounds.top + frame.bottom * bounds.height / 512,
+  );
+
   /// Some generated caps have much wider transparent margins than the others.
   /// Crop those margins while keeping the collar at the same bottle position.
   static ui.Rect capSourceRect(
@@ -87,18 +101,14 @@ class IllustratedArtwork {
         side,
       );
     }
-    if (id == 'astronot') {
-      // Kaskın PNG'sinde kenarlarda (x=0 sütunu, son satır) yarı saydam bir
-      // çerçeve izi ve çenenin altında boş pay var; yalnız kask gövdesini al.
-      final k = image.width / 512;
-      return ui.Rect.fromLTWH(6 * k, 0, 500 * k, 430 * k);
-    }
-    return ui.Rect.fromLTWH(
+    final full = ui.Rect.fromLTWH(
       0,
       0,
       image.width.toDouble(),
       image.height.toDouble(),
     );
+    final frame = _cleanFrames[id];
+    return frame == null ? full : _mapFrame(frame, full);
   }
 
   /// Bazı kapak çizimleri ekrana sığması ya da termosa oranı için kare
@@ -159,22 +169,11 @@ class IllustratedArtwork {
       );
     }
 
-    if (id == 'astronot') {
-      // Kaynak: kask gövdesi (6..506 x 0..430); görünür alt sınır y=421.
-      final k = base.width / 512;
-      final r = ui.Rect.fromLTWH(
-        base.left + 6 * k,
-        base.bottom - 421 * k,
-        500 * k,
-        430 * k,
-      );
-      return fit(r);
-    }
-
     // Kapaksız görsellerin görünür alt sınırları farklı yüksekliklerde. Görseli
     // esnetmeden bu sınırı termos boynuna sabitle; tüm başlar Tilki ile aynı
     // doğal birleşim çizgisinde otursun.
     const opaqueBottom = <String, (double, double)>{
+      'astronot': (421, 421),
       // Balina ve Tekboynuz artık ayrı bir kapak halkası taşımaz. Görünür
       // çene altını termos boynunun üst çizgisine sabitle; iki ifade arasında
       // başın zıplamasını ve boyunla arada boşluk oluşmasını engelle.
@@ -235,7 +234,9 @@ class IllustratedArtwork {
     final bottom = happy ? bottoms.$2 : bottoms.$1;
     final transparentBottom = image.height - image.height * (bottom / 512);
     final dy = base.height * transparentBottom / image.height;
-    return fit(base.shift(ui.Offset(0, dy)));
+    final full = base.shift(ui.Offset(0, dy));
+    final frame = _cleanFrames[id];
+    return fit(frame == null ? full : _mapFrame(frame, full));
   }
 
   static final _pending = <String, Future<void>>{};
