@@ -26,6 +26,7 @@ class CelebrationOverlay extends StatefulWidget {
     this.loopProgress,
     this.animated = false,
     this.bannerText,
+    this.bannerScale = 1,
   });
 
   /// Hedef aşılmış durumda mı: true oldukça giriş bittikten sonra (ya da
@@ -65,6 +66,7 @@ class CelebrationOverlay extends StatefulWidget {
   /// Gösterilen tebrik yazısı (karaktere ad verildiyse adı içerir); verilmezse
   /// seçili dilin varsayılan yazısı.
   final String? bannerText;
+  final double bannerScale;
 
   @override
   State<CelebrationOverlay> createState() => _CelebrationOverlayState();
@@ -236,11 +238,13 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                 child: Opacity(
                   opacity: reduceMotion ? 1 : _bannerOpacity(reveal),
                   child: Transform.scale(
-                    scale: reduceMotion
-                        ? 1
-                        : widget.theme.id == 'panda'
-                        ? _bannerScale(reveal).clamp(.7, 1.035)
-                        : _bannerScale(reveal),
+                    scale:
+                        widget.bannerScale *
+                        (reduceMotion
+                            ? 1
+                            : widget.theme.id == 'panda'
+                            ? _bannerScale(reveal).clamp(.7, 1.035)
+                            : _bannerScale(reveal)),
                     child: GoalRibbon(
                       phase: reduceMotion ? .55 : reveal,
                       night: night,

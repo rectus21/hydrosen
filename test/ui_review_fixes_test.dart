@@ -262,6 +262,8 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.text('Kayıtlar'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byTooltip('Kaydı sil').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Kaydı sil').first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

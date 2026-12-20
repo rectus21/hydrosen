@@ -5,6 +5,8 @@ import 'package:hydrosen/app/app_look.dart';
 import 'package:hydrosen/data/settings_repository.dart';
 import 'package:hydrosen/data/water_repository.dart';
 import 'package:hydrosen/features/home/home_screen.dart';
+
+import 'settings_navigation.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
 
 String _id(AppFont f) => f.family.replaceAll(' ', '');
@@ -124,8 +126,7 @@ void main() {
     // arka plan şemasında (look.scheme) durur.
     expect(home().extension<ClayColors>()!.look.isDark, isFalse);
 
-    await tester.tap(find.byTooltip('Ayarlar'));
-    await tester.pumpAndSettle();
+    await openProfileSettings(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('theme-robot')),
       200,
@@ -133,9 +134,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('theme-robot')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
+    await returnToDaily(tester);
 
     final robot = AppLook.of(ThermosTheme.byId('robot'));
     expect(home().extension<ClayColors>()!.look.isDark, isTrue);

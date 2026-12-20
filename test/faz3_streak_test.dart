@@ -599,8 +599,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('daily-amount')));
+      await tester.pumpAndSettle();
       expect(find.text('Bugün hedefe ulaşırsan 4. gün olur'), findsOneWidget);
       expect(find.text('Günlük hedefin %0’i'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();

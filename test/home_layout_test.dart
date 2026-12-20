@@ -36,7 +36,9 @@ void main() {
     );
     expect(thermos.bottom, lessThanOrEqualTo(controls.top));
     expect(firstQuick.dy, greaterThan(controls.top));
-    expect(find.text('0 / 2000 ml'), findsOneWidget);
+    expect(find.text('/ 2000 ml'), findsOneWidget);
+    expect(find.text('%0'), findsOneWidget);
+    expect(find.byKey(const ValueKey('daily-amount')).hitTestable(), findsOneWidget);
     expect(find.text('0 / 10'), findsNothing);
     expect(find.text('bardak'), findsNothing);
     expect(tester.takeException(), isNull);

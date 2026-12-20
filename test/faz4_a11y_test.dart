@@ -15,6 +15,8 @@ import 'package:hydrosen/domain/streak.dart';
 import 'package:hydrosen/domain/water_entry.dart';
 import 'package:hydrosen/features/backup/backup_io.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
+
+import 'settings_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoIO implements BackupFileIO {
@@ -130,6 +132,8 @@ void main() {
       expect(find.bySemanticsLabel('+2 bardak, 400 ml'), findsOneWidget);
       expect(find.bySemanticsLabel('−1 bardak, 200 ml'), findsOneWidget);
       expect(find.bySemanticsLabel('Özel miktar'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('daily-amount')));
+      await tester.pumpAndSettle();
       expect(find.bySemanticsLabel(RegExp(r'^Seri: ')), findsOneWidget);
       h.dispose();
     });
@@ -302,8 +306,7 @@ void main() {
 
     testWidgets('Ayarlar', (tester) async {
       final h = await pumpApp(tester);
-      await tester.tap(find.byTooltip('Ayarlar'));
-      await tester.pumpAndSettle();
+      await openProfileSettings(tester);
       await guidelines(tester);
       h.dispose();
     });

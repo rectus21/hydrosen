@@ -7,6 +7,8 @@ import 'package:hydrosen/domain/app_settings.dart';
 import 'package:hydrosen/features/settings/settings_controller.dart';
 import 'package:hydrosen/features/thermos/thermos_theme.dart';
 import 'package:hydrosen/features/thermos/thermos_view.dart';
+
+import 'settings_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -152,8 +154,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Ayarlar'));
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Ayarlar'), findsNothing);
+      expect(find.byKey(const ValueKey('missions-open')), findsOneWidget);
+      await openProfileSettings(tester);
       for (final t in ThermosTheme.all) {
         await tester.scrollUntilVisible(
           find.byKey(ValueKey('theme-${t.id}')),
@@ -178,8 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('quick-theme-panda')), findsNothing);
       expect(find.byKey(const ValueKey('quick-shape')), findsNothing);
-      await tester.tap(find.byTooltip('Ayarlar'));
-      await tester.pumpAndSettle();
+      await openProfileSettings(tester);
       await tester.scrollUntilVisible(
         find.text('İnce'),
         100,
@@ -194,9 +196,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('theme-panda')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
+      await returnToDaily(tester);
       expect(thermos(tester).theme, ThermosTheme.panda);
       expect(thermos(tester).shape, ThermosShape.slim);
       expect(tester.takeException(), isNull);
@@ -215,8 +215,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(thermos(tester).goalMl, 2000);
 
-        await tester.tap(find.byTooltip('Ayarlar'));
-        await tester.pumpAndSettle();
+        await openProfileSettings(tester);
         expect(find.text('Ayarlar'), findsOneWidget);
 
         await tester.tap(find.text('İnce'));
@@ -227,9 +226,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('500 ml'), findsOneWidget);
 
-        await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-        await tester.pumpAndSettle();
+        await returnToDaily(tester);
         expect(thermos(tester).shape, ThermosShape.slim);
         expect(thermos(tester).theme, ThermosTheme.panda);
         expect(thermos(tester).goalMl, 500);
@@ -255,8 +252,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Ayarlar'));
-      await tester.pumpAndSettle();
+      await openProfileSettings(tester);
       final tile = find.byKey(const ValueKey('settings-privacy-policy'));
       await tester.scrollUntilVisible(
         tile,
@@ -280,8 +276,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Ayarlar'));
-      await tester.pumpAndSettle();
+      await openProfileSettings(tester);
 
       final card = find.byKey(const ValueKey('theme-panda'));
       await tester.scrollUntilVisible(

@@ -54,7 +54,13 @@ void main() {
     );
     final canvas = tester.getRect(find.byType(ThermosView));
     // Ressamın 504 birimlik tuvalinde taban 470. birimde biter.
-    expect(canvas.top + canvas.height * 470 / 504, lessThan(panel.top));
+    final paintedBase = canvas.top + canvas.height * 470 / 504;
+    final ears = canvas.top + canvas.height * 57 / 504;
+    expect(paintedBase, lessThan(panel.top));
+    expect(paintedBase - ears, greaterThan(852 * .67));
+    expect(ears, greaterThan(59));
+    expect(find.text('%90'), findsOneWidget);
+    expect(find.byKey(const ValueKey('missions-open')).hitTestable(), findsOneWidget);
     await tester.tap(quickAddOne);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1850));
@@ -367,8 +373,8 @@ void quickGlassTests() {
     tester,
   ) async {
     await boot(tester);
-    expect(find.text('+2 bardak'), findsOneWidget);
-    expect(find.text('400 ml'), findsOneWidget);
+    expect(find.text('+2'), findsOneWidget);
+    expect(tester.widget<ResinButton>(add2).label, '+2 bardak, 400 ml');
     await tester.tap(add1);
     await tester.pumpAndSettle();
     expect(totalMlOf(tester), 200);
@@ -385,7 +391,7 @@ void quickGlassTests() {
     expect(
       tester
           .widget<ResinButton>(
-            find.descendant(of: rem1, matching: find.byType(ResinButton)),
+            rem1,
           )
           .onPressed,
       isNull,
@@ -395,7 +401,7 @@ void quickGlassTests() {
     expect(
       tester
           .widget<ResinButton>(
-            find.descendant(of: rem1, matching: find.byType(ResinButton)),
+            rem1,
           )
           .onPressed,
       isNotNull,

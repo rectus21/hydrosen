@@ -58,45 +58,54 @@ class NewBadgeCelebration extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Transform.scale(
-                      scale: 0.2 + 0.8 * pop,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        clipBehavior: Clip.none,
-                        children: [
-                          // Yumuşak altın hale (kenarsız radyal geçiş).
-                          SizedBox(
-                            width: 360,
-                            height: 360,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: RadialGradient(
-                                  colors: [
-                                    const Color(0xFFFFE08A)
-                                        .withValues(alpha: 0.9),
-                                    const Color(0xFFFFE08A)
-                                        .withValues(alpha: 0.0),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          BadgeMedallion(badge: badge, size: 168, shine: shine),
-                          for (final item in Accessory.values)
-                            if (item.badgeId == badge.id)
-                              Positioned(
-                                bottom: 12,
-                                left: 16,
-                                right: 16,
-                                child: Opacity(
-                                  opacity: textIn,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: _UnlockedAccessory(item),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Transform.scale(
+                          scale: 0.2 + 0.8 * pop,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            clipBehavior: Clip.none,
+                            children: [
+                              // Yumuşak altın hale (kenarsız radyal geçiş).
+                              SizedBox(
+                                width: 360,
+                                height: 360,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        const Color(0xFFFFE08A)
+                                            .withValues(alpha: 0.9),
+                                        const Color(0xFFFFE08A)
+                                            .withValues(alpha: 0.0),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                        ],
+                              BadgeMedallion(
+                                badge: badge,
+                                size: 168,
+                                shine: shine,
+                              ),
+                              for (final item in Accessory.values)
+                                if (item.badgeId == badge.id)
+                                  Positioned(
+                                    bottom: 12,
+                                    left: 16,
+                                    right: 16,
+                                    child: Opacity(
+                                      opacity: textIn,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: _UnlockedAccessory(item),
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -313,7 +322,6 @@ class _BadgePopupHostState extends State<BadgePopupHost>
     );
   }
 }
-
 
 class _UnlockedAccessory extends StatelessWidget {
   const _UnlockedAccessory(this.item);

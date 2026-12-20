@@ -208,13 +208,16 @@ void main() {
       await tester.tap(button);
       await frames(tester, 10);
       expect(tester.widget<ThermosView>(find.byType(ThermosView)).totalMl, 200);
-      // Liste ekrandan taşsın diye birkaç kayıt daha.
+      // Önce dikey ekranda tüm termos kaydırmadan görünmeli.
+      expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
       for (var i = 0; i < 4; i++) {
         await tester.tap(button);
         await frames(tester, 3);
       }
 
-      // Termos üstünden dikey sürükleme listeyi kaydırmaya devam eder.
+      // Kısa yatay pencerede termos üstünden sürükleme ekranı kaydırır.
+      tester.view.physicalSize = const Size(800, 400);
+      await frames(tester, 5);
       final list = find.byType(Scrollable).first;
       final scrollPosition = tester.state<ScrollableState>(list).position;
       scrollPosition.jumpTo(0);

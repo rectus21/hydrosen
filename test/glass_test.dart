@@ -7,6 +7,8 @@ import 'package:hydrosen/domain/app_settings.dart';
 import 'package:hydrosen/domain/glass_math.dart';
 import 'package:hydrosen/features/home/water_controller.dart';
 import 'package:hydrosen/features/thermos/thermos_view.dart';
+
+import 'settings_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final quickAddOne = find.byKey(const ValueKey('quick-add-1'));
@@ -167,17 +169,14 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byTooltip('Ayarlar'));
-        await tester.pumpAndSettle();
+        await openProfileSettings(tester);
         await tester.drag(
           find.byKey(const ValueKey('glass-slider')),
           const Offset(2000, 0),
         );
         await tester.pumpAndSettle();
         expect(find.text('500 ml'), findsOneWidget);
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
-        await tester.pumpAndSettle();
+        await returnToDaily(tester);
         expect(
           find.descendant(of: quickAddOne, matching: find.text('500 ml')),
           findsOneWidget,

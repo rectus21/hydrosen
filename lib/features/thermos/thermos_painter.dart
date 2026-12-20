@@ -492,13 +492,17 @@ class ThermosPainter extends CustomPainter {
     for (var ml = 250; ml <= goalMl; ml += 250) {
       final y = geo.bottom - (ml / goalMl) * (geo.bottom - geo.top);
       final big = ml % 500 == 0;
+      // Leave a clear column for the percentage on both bottle shapes.
+      final length = shape == ThermosShape.chubby
+          ? (big ? 19.0 : 10.0)
+          : (big ? 13.0 : 7.0);
       canvas.drawLine(
-        Offset(geo.markRight - (big ? 26 : 14), y + 1),
+        Offset(geo.markRight - length, y + 1),
         Offset(geo.markRight, y + 1),
         lineShadow..strokeWidth = big ? 2 : 1.2,
       );
       canvas.drawLine(
-        Offset(geo.markRight - (big ? 26 : 14), y),
+        Offset(geo.markRight - length, y),
         Offset(geo.markRight, y),
         line..strokeWidth = big ? 2 : 1.2,
       );

@@ -1,5 +1,6 @@
 import 'occasion_scene.dart';
 import '../../domain/accessory.dart';
+
 import 'dart:async';
 
 import 'daily_missions.dart';
@@ -26,7 +27,9 @@ import '../../domain/saved_container.dart';
 import '../../l10n/l10n.dart';
 import '../badges/badge_popup.dart';
 import '../badges/streak_line.dart';
-import '../../domain/streak.dart';
+
+import 'dart:math' as math;
+
 import '../settings/settings_controller.dart';
 import '../settings/settings_screen.dart';
 import '../thermos/celebration_overlay.dart';
@@ -382,9 +385,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (_selectedTab == 0)
             Positioned.fill(
               child: ListenableBuilder(
-                listenable: Listenable.merge([widget.settings, _controller, _intro]),
+                listenable: Listenable.merge([
+                  widget.settings,
+                  _controller,
+                  _intro,
+                ]),
                 builder: (context, _) {
-                  final event = widget.settings.settings.occasions.on(_controller.now);
+                  final event = widget.settings.settings.occasions.on(
+                    _controller.now,
+                  );
                   if (event == null || _intro.value != null) {
                     return const SizedBox.shrink();
                   }
@@ -421,36 +430,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: AppBar(
-              flexibleSpace: ListenableBuilder(
-                listenable: widget.settings,
-                builder: (context, _) {
-                  final luma =
-                      IllustratedArtwork.topLuma[widget.settings.theme.id];
-                  if (luma == null) return const SizedBox.shrink();
-                  // Başlığın arkasına zıt renkli yumuşak perde: orta tonlu
-                  // sahnelerde de okunur kalır.
-                  final scrim = SceneLight.isNight(context) || luma < 0.45
-                      ? 0xFF000000
-                      : 0xFFFFFFFF;
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(scrim).withValues(alpha: 0.5),
-                          Color(scrim).withValues(alpha: 0),
-                        ],
-                      ),
+            appBar: _selectedTab == 0
+                ? null
+                : AppBar(
+                    flexibleSpace: ListenableBuilder(
+                      listenable: widget.settings,
+                      builder: (context, _) {
+                        final luma = IllustratedArtwork
+                            .topLuma[widget.settings.theme.id];
+                        if (luma == null) return const SizedBox.shrink();
+                        // Başlığın arkasına zıt renkli yumuşak perde: orta tonlu
+                        // sahnelerde de okunur kalır.
+                        final scrim = SceneLight.isNight(context) || luma < 0.45
+                            ? 0xFF000000
+                            : 0xFFFFFFFF;
+                        return DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(scrim).withValues(alpha: 0.5),
+                                Color(scrim).withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
-              centerTitle: _selectedTab == 0 ? false : null,
-              title: _selectedTab == 0
-                  ? MissionButton(water: _controller, settings: widget.settings)
-                  : ListenableBuilder(
+                    title: ListenableBuilder(
                       listenable: widget.settings,
                       builder: (context, _) {
                         final fg = _barForeground(context);
@@ -493,33 +501,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         );
                       },
                     ),
-              actions: [
-                ListenableBuilder(
-                  listenable: widget.settings,
-                  builder: (context, _) {
-                    final fg = _barForeground(context);
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: IconButton(
-                        tooltip: context.l10n.tooltipSettings,
-                        icon: DecoratedBox(
-                          decoration: _glass(fg, 24),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Icon(
-                              Icons.settings_outlined,
-                              color: fg,
-                              size: 21,
+                    actions: [
+                      ListenableBuilder(
+                        listenable: widget.settings,
+                        builder: (context, _) {
+                          final fg = _barForeground(context);
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: IconButton(
+                              tooltip: context.l10n.tooltipSettings,
+                              icon: DecoratedBox(
+                                decoration: _glass(fg, 24),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Icon(
+                                    Icons.settings_outlined,
+                                    color: fg,
+                                    size: 21,
+                                  ),
+                                ),
+                              ),
+                              onPressed: _openSettings,
                             ),
-                          ),
-                        ),
-                        onPressed: _openSettings,
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
-              ],
-            ),
+                    ],
+                  ),
             body: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -575,7 +583,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     builder: (context, viewport) => ListView(
                                       clipBehavior: Clip.none,
                                       controller: _scroll,
-                                      padding: const EdgeInsets.all(16),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
                                       children: [
                                         if (_controller.saveFailed)
                                           Padding(
@@ -600,13 +610,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                             ),
                                           ),
                                         _ThermosSection(
-                                          accessory: widget.settings.settings.accessoryFor(
-                                            widget.settings.theme.id,
-                                            _controller.earnedBadges,
-                                          ),
+                                          accessory: widget.settings.settings
+                                              .accessoryFor(
+                                                widget.settings.theme.id,
+                                                _controller.earnedBadges,
+                                              ),
                                           intro: _intro,
-                                          availableHeight:
-                                              viewport.maxHeight - 24,
+                                          availableHeight: viewport.maxHeight,
                                           thermosKey: _thermosKey,
                                           controller: _controller,
                                           shape: widget.settings.shape,
@@ -631,6 +641,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+                if (_selectedTab == 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(9, 6, 9, 0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            ListenableBuilder(
+                              listenable: Listenable.merge([
+                                _controller,
+                                widget.settings,
+                              ]),
+                              builder: (context, _) => _DailyAmount(
+                                controller: _controller,
+                                ink: _barForeground(context),
+                              ),
+                            ),
+                            MissionButton(
+                              water: _controller,
+                              settings: widget.settings,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
             bottomNavigationBar: ListenableBuilder(
@@ -646,11 +688,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 560),
-                          child: _DailyControlCard(
-                            controller: _controller,
-                            themeId: widget.settings.theme.id,
+                          child: QuickGlassButtons(
+                            key: const ValueKey('daily-control-card'),
+                            foreground: SceneLight.isNight(context)
+                                ? Colors.white
+                                : const Color(0xff103944),
                             glassMl: widget.settings.glassMl,
-                            streak: _controller.streak,
                             onAdd: _addGlasses,
                             onRemove: _controller.totalMl > 0
                                 ? _removeGlass
@@ -700,166 +743,94 @@ BoxDecoration _glass(Color foreground, double radius) {
   );
 }
 
-class _DailyControlCard extends StatelessWidget {
-  const _DailyControlCard({
-    required this.controller,
-    required this.themeId,
-    required this.glassMl,
-    required this.streak,
-    required this.onAdd,
-    required this.onRemove,
-  });
-
-  final StreakStatus streak;
-
+class _DailyAmount extends StatelessWidget {
+  const _DailyAmount({required this.controller, required this.ink});
   final WaterController controller;
-  final String themeId;
-  final int glassMl;
-  final void Function(int glasses) onAdd;
-  final VoidCallback? onRemove;
+  final Color ink;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final rawPercent = controller.goalMl == 0
-        ? 0
-        : (controller.totalMl / controller.goalMl * 100).round();
-    final divisions = glassMl > 0 ? controller.goalMl / glassMl : 0.0;
-    final dark =
-        SceneLight.isNight(context) ||
-        (IllustratedArtwork.bottomLuma[themeId] ?? .8) < .45;
-    final fg = dark ? Colors.white : const Color(0xFF102B40);
-    final water = ResinColors.of(context, ResinTone.primary);
-    final accent = dark ? const Color(0xFFE3F6FF) : water.bottom;
-    final fill = dark ? const Color(0xFF92E4FF) : water.top;
-    return Container(
-      key: const ValueKey('daily-control-card'),
-      decoration: _glass(fg, 28),
-      padding: const EdgeInsets.fromLTRB(12, 13, 12, 0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 6,
-                      child: FittedBox(
-                        alignment: Alignment.centerLeft,
-                        fit: BoxFit.scaleDown,
-                        child: AnimatedIntText(
-                          value: controller.totalMl,
-                          format: (ml) => l.amountOfGoal(ml, controller.goalMl),
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                fontSize: 23,
-                                height: 1.16,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -.6,
-                                color: fg,
-                              ),
+    final total = controller.totalMl;
+    final goal = controller.goalMl;
+    final label = l.amountOfGoal(total, goal);
+    return Semantics(
+      label: label,
+      hint: l.streakSemantics(streakLineText(controller.streak, l)),
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: _glass(ink, 21),
+          child: InkWell(
+            key: const ValueKey('daily-amount'),
+            borderRadius: BorderRadius.circular(21),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (context) => SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      Text(
+                        l.goalPercentText(
+                          goal == 0 ? 0 : (total * 100 / goal).round(),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      flex: 5,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: AnimatedIntText(
-                            value: rawPercent,
-                            format: (p) => l.goalPercentText(p),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: accent,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                        ),
+                      const SizedBox(height: 12),
+                      StreakLine(
+                        status: controller.streak,
+                        fg: Theme.of(context).colorScheme.onSurface,
+                        shadows: const [],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 7),
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(end: controller.progress),
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 280),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, val, _) => ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: Stack(
-                      alignment: Alignment.centerLeft,
+              ),
+            ),
+            child: ExcludeSemantics(
+              child: SizedBox(
+                width: 62,
+                height: 61,
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        LinearProgressIndicator(
-                          value: val,
-                          minHeight: 9,
-                          color: Colors.transparent,
-                          backgroundColor: fg.withValues(alpha: .13),
-                          stopIndicatorRadius: 0,
-                          trackGap: 0,
-                        ),
-                        FractionallySizedBox(
-                          widthFactor: val,
-                          child: Container(
-                            height: 9,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(99),
-                              gradient: LinearGradient(
-                                colors: [
-                                  fill,
-                                  dark
-                                      ? Colors.white
-                                      : Color.lerp(
-                                          fill,
-                                          const Color(0xFF19D9FC),
-                                          .64,
-                                        )!,
-                                ],
-                              ),
-                            ),
+                        AnimatedIntText(
+                          value: total,
+                          format: (v) => '$v',
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900,
+                            height: 1.15,
                           ),
                         ),
-                        // Bardak çizgileri gerçek ml oranındadır. Örneğin
-                        // 300 ml bardakta hedefin son bölümü daha kısa olabilir.
-                        if (divisions > 1 && divisions <= 20)
-                          for (var i = 1; i < divisions; i++)
-                            Positioned.fill(
-                              child: Align(
-                                alignment: Alignment(2 * i / divisions - 1, 0),
-                                child: Container(
-                                  width: 1.5,
-                                  color: (dark ? Colors.black : Colors.white)
-                                      .withValues(alpha: .65),
-                                ),
-                              ),
-                            ),
+                        Text(
+                          '/ ${l.mlValue(goal)}',
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                StreakLine(status: streak, fg: fg, shadows: const []),
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          QuickGlassButtons(
-            foreground: fg,
-            glassMl: glassMl,
-            onAdd: onAdd,
-            onRemove: onRemove,
-          ),
-          const SizedBox(height: 10),
-        ],
+        ),
       ),
     );
   }
@@ -953,14 +924,20 @@ class _BottomTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: DecoratedBox(
+        decoration: _glass(_ink(context), 24).copyWith(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
         child: Container(
           key: const ValueKey('bottom-tabs'),
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-          decoration: _glass(_ink(context), 24),
+          padding: EdgeInsets.fromLTRB(
+            5,
+            5,
+            5,
+            5 + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Row(
             children: [
               for (var i = 0; i < _icons.length; i++)
@@ -1131,49 +1108,40 @@ class _ThermosSectionState extends State<_ThermosSection> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Geniş ekranda termos önceki sürümden belirgin biçimde daha büyük;
-        // telefonda ise sabit 600 px boşluk bırakmadan mevcut genişliği tam
-        // kullanır. Tasarım oranı ressamın gerçek tuvaliyle aynı kalır.
-        final naturalHeight =
-            constraints.maxWidth * designRect.height / designRect.width;
-        final baseHeight = naturalHeight.clamp(0.0, 600.0);
-        // Gövde ve kutlamalar aynı tuvalde kalır. Kısa ekranda yalnız
-        // görüntüyü küçült, çok kısa pencerede kaydırmaya izin ver.
-        final zoom = widget.theme.id == 'zurafa'
-            ? kZurafaThermosZoom
-            : kThermosZoom;
-        final height = widget.availableHeight.clamp(
-          baseHeight * .5,
-          baseHeight * 1.16,
+        // Fit the visible cap and base rather than the transparent painter margins.
+        final baseHeight = math.min(
+          600.0,
+          constraints.maxWidth * designRect.height / designRect.width,
         );
-        final fit = baseHeight == 0 ? 1.0 : height / baseHeight;
-        // Alt satırdan kazanılan alanı kullan. Uzun kulaklar ve ince
-        // gövdenin daha yüksek kapağı için üstte hareket payı bırak.
-        final compactCap = widget.theme == ThermosTheme.classic;
-        final capScale = switch (widget.theme.id) {
-          'klasik' => .96,
-          'panda' when shape == ThermosShape.chubby => 1.028,
-          'tavsan' || 'geyik' || 'fil' || 'kardanadam' => .81,
-          _ => shape == ThermosShape.slim ? .82 : .86,
+        final height = math.max(baseHeight * .50, widget.availableHeight);
+        if (baseHeight == 0) return const SizedBox.shrink();
+        final capTop = switch (theme.id) {
+          'zurafa' => -62.0,
+          'panda' when shape == ThermosShape.chubby => 42.0,
+          'klasik' => 38.0,
+          _ => shape == ThermosShape.slim ? 0.0 : 16.0,
         };
-        final drop = capScale > 1
-            ? -.103
-            : compactCap
-            ? -.06
-            : -.04;
+        const base = 470.0;
+        final unit = math.min(
+          math.max(1.0, height - 8) / (base - capTop),
+          (constraints.maxWidth + 8) / 252,
+        );
+        final scale = unit * designRect.height / baseHeight;
+        final shift = (designRect.height - capTop - base) * unit / 2;
         return SizedBox(
           height: height,
           child: OverflowBox(
             minHeight: baseHeight,
             maxHeight: baseHeight,
+            minWidth: 0,
             child: Transform.translate(
-              offset: Offset(0, height * drop),
+              offset: Offset(0, shift),
               child: Transform.scale(
-                scale: zoom * fit * capScale,
+                scale: scale,
                 child: SizedBox(
                   height: baseHeight,
-                  width: constraints.maxWidth,
-                  child: _thermosStack(),
+                  width: baseHeight * designRect.width / designRect.height,
+                  child: _thermosStack(scale),
                 ),
               ),
             ),
@@ -1183,7 +1151,7 @@ class _ThermosSectionState extends State<_ThermosSection> {
     );
   }
 
-  Widget _thermosStack() {
+  Widget _thermosStack(double scale) {
     final controller = widget.controller;
     final shape = widget.shape;
     final theme = widget.theme;
@@ -1211,6 +1179,48 @@ class _ThermosSectionState extends State<_ThermosSection> {
           animatedCelebrations: widget.animatedCelebrations,
         ),
         Positioned.fill(
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: ValueListenableBuilder<double?>(
+                valueListenable: _celebrationT,
+                builder: (context, phase, child) =>
+                    phase == null ? child! : const SizedBox.shrink(),
+                child: Align(
+                  alignment: const Alignment(-.052, .37),
+                  child: FractionallySizedBox(
+                    widthFactor: shape == ThermosShape.chubby ? .15 : .11,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AnimatedIntText(
+                        value: controller.goalMl == 0
+                            ? 0
+                            : (controller.totalMl * 100 / controller.goalMl)
+                                  .round(),
+                        format: context.l10n.percentValue,
+                        style: TextStyle(
+                          color: SceneLight.isNight(context)
+                              ? Colors.white
+                              : const Color(0xff073959),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 27,
+                          shadows: [
+                            Shadow(
+                              color: SceneLight.isNight(context)
+                                  ? Colors.black87
+                                  : Colors.white,
+                              blurRadius: 5,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
           child: CelebrationOverlay(
             trigger: controller.celebrations,
             theme: theme,
@@ -1220,6 +1230,10 @@ class _ThermosSectionState extends State<_ThermosSection> {
             loopProgress: _celebrationLoop,
             animated: widget.animatedCelebrations,
             bannerText: widget.celebrationText,
+            bannerScale: math.min(
+              1.0,
+              (MediaQuery.sizeOf(context).width - 32) / (268 * scale),
+            ),
           ),
         ),
       ],

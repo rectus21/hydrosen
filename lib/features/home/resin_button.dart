@@ -233,7 +233,7 @@ class _ResinButtonState extends State<ResinButton>
     final reduced = MediaQuery.disableAnimationsOf(context);
     final dark = widget.foreground == Colors.white;
     final color = primary ? c.text : widget.foreground;
-    final radius = BorderRadius.circular(primary ? widget.width / 2 : 22);
+    final radius = BorderRadius.circular(widget.height / 2);
     final down = enabled && _down;
     return Semantics(
       label: widget.label,
@@ -334,23 +334,23 @@ class _WaterEdge extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    final r = w * .5;
+    final h = size.height;
     final bounds = (Offset.zero & size).deflate(3);
     canvas.save();
-    canvas.clipPath(Path()..addOval(bounds));
+    canvas.clipRRect(RRect.fromRectAndRadius(bounds, Radius.circular(h / 2)));
     for (final flip in [false, true]) {
       final line = Path()
-        ..moveTo(0, w * (flip ? .76 : .86))
+        ..moveTo(0, h * (flip ? .76 : .86))
         ..cubicTo(
           w * .32,
-          w * (flip ? 1 : .65),
+          h * (flip ? 1 : .65),
           w * .68,
-          w * (flip ? .63 : .94),
+          h * (flip ? .63 : .94),
           w,
-          w * .73,
+          h * .73,
         )
-        ..lineTo(w, w)
-        ..lineTo(0, w)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
         ..close();
       canvas.drawPath(line, Paint()..color = const Color(0x2454EAFF));
     }
@@ -370,7 +370,7 @@ class _WaterEdge extends CustomPainter {
             Color(0xBBFFFFFF),
             Color(0x00FFFFFF),
           ],
-        ).createShader(Rect.fromLTWH(0, 0, w, r)),
+        ).createShader(Rect.fromLTWH(0, 0, w, h / 2)),
     );
   }
 
