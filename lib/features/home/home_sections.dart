@@ -1,3 +1,4 @@
+import 'occasion_picker.dart';
 import 'accessory_wardrobe.dart';
 import 'package:flutter/material.dart';
 
@@ -184,6 +185,8 @@ class ProfileSection extends StatelessWidget {
           const SizedBox(height: 12),
           if (controller != null) ...[
             AccessoryTile(settings: settings, water: controller!),
+            const SizedBox(height: 12),
+            OccasionTile(settings: settings),
             const SizedBox(height: 12),
             ListenableBuilder(
               listenable: controller!,

@@ -4,6 +4,7 @@ import '../features/thermos/thermos_theme.dart';
 import '../l10n/l10n.dart';
 import 'app_language.dart';
 import 'app_settings.dart';
+import 'occasion.dart';
 import 'bottle_name.dart';
 import 'badges.dart';
 import 'reminder_planner.dart';
@@ -209,6 +210,8 @@ abstract final class BackupCodec {
           'animatedCelebrations': s.animatedCelebrations,
           'containers': [for (final c in s.containers) c.toJson()],
           'bottleNames': s.bottleNames,
+          if (s.occasions.mode != Occasion.auto || s.occasions.birthday != 0)
+            'occasions': s.occasions.toJson(),
           if (s.accessories.isNotEmpty) 'accessories': s.accessories,
           'favoriteThemes': s.favoriteThemes,
           'language': s.language.code,
@@ -353,6 +356,7 @@ abstract final class BackupCodec {
           ? AppSettings.defaultContainers
           : containers,
       bottleNames: names,
+      occasions: OccasionSettings.decode(raw['occasions']),
       accessories: AppSettings.sanitizeAccessories(raw['accessories']),
       favoriteThemes: favorites,
       language: AppLanguage.fromCode(raw['language']),

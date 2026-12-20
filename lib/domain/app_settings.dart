@@ -1,3 +1,4 @@
+import 'occasion.dart';
 import 'accessory.dart';
 import '../features/thermos/thermos_theme.dart';
 import '../l10n/l10n.dart';
@@ -15,6 +16,7 @@ class AppSettings {
     this.animatedCelebrations = true,
     this.waterSound = true,
     this.containers = defaultContainers,
+    this.occasions = const OccasionSettings(),
     this.accessories = const {},
     this.bottleNames = const {},
     this.favoriteThemes = const [],
@@ -72,6 +74,7 @@ class AppSettings {
   /// Tema kimliği -> kullanıcının verdiği matara/karakter adı. Yalnız özel
   /// adlar saklanır; yoksa tema adı kullanılır.
   final Map<String, String> bottleNames;
+  final OccasionSettings occasions;
   final Map<String, String> accessories;
 
   Accessory? accessoryFor(String id, Map<String, DateTime> badges) {
@@ -152,6 +155,7 @@ class AppSettings {
     bool? animatedCelebrations,
     bool? waterSound,
     List<SavedContainer>? containers,
+    OccasionSettings? occasions,
     Map<String, String>? accessories,
     Map<String, String>? bottleNames,
     List<String>? favoriteThemes,
@@ -164,6 +168,7 @@ class AppSettings {
     animatedCelebrations: animatedCelebrations ?? this.animatedCelebrations,
     waterSound: waterSound ?? this.waterSound,
     containers: containers ?? this.containers,
+    occasions: occasions ?? this.occasions,
     accessories: accessories ?? this.accessories,
     bottleNames: bottleNames ?? this.bottleNames,
     favoriteThemes: favoriteThemes ?? this.favoriteThemes,

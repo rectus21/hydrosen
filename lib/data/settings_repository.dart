@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'water_repository.dart';
 import '../domain/app_language.dart';
 import '../domain/app_settings.dart';
+import '../domain/occasion.dart';
 import '../domain/saved_container.dart';
 import '../features/thermos/thermos_theme.dart';
 
@@ -33,6 +34,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
   static const soundKey = 'settings_water_sound_v1';
   static const animatedKey = 'settings_animated_celebrations_v1';
   static const containersKey = 'settings_containers_v1';
+  static const occasionsKey = 'settings_occasions_v1';
   static const accessoriesKey = 'settings_accessories_v1';
   static const bottleNamesKey = 'settings_bottle_names_v1';
   static const favoriteThemesKey = 'settings_favorite_themes_v1';
@@ -68,6 +70,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       waterSound: prefs.get(soundKey) != false,
       animatedCelebrations: animated is bool ? animated : true,
       containers: _decodeContainers(containers),
+      occasions: _decodeOccasions(prefs.get(occasionsKey)),
       accessories: _decodeAccessories(prefs.get(accessoriesKey)),
       bottleNames: _decodeBottleNames(bottleNames),
       favoriteThemes: _decodeFavorites(favorites),
@@ -76,6 +79,15 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
   }
 
   /// Eksik (eski sürüm) ya da bozuk veri boş listeye döner.
+  static OccasionSettings _decodeOccasions(Object? raw) {
+    if (raw is! String) return const OccasionSettings();
+    try {
+      return OccasionSettings.decode(jsonDecode(raw));
+    } on FormatException {
+      return const OccasionSettings();
+    }
+  }
+
   static Map<String, String> _decodeAccessories(Object? raw) {
     if (raw is! String) return const {};
     try {
@@ -153,6 +165,10 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
         await prefs.setString(
           containersKey,
           jsonEncode([for (final c in settings.containers) c.toJson()]),
+        ) &&
+        await prefs.setString(
+          occasionsKey,
+          jsonEncode(settings.occasions.toJson()),
         ) &&
         await prefs.setString(
           accessoriesKey,

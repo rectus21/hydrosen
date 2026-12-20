@@ -1,3 +1,4 @@
+import '../../domain/occasion.dart';
 import '../../domain/accessory.dart';
 import 'dart:math' as math;
 
@@ -53,6 +54,17 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setLanguage(AppLanguage language) =>
       _update(_settings.copyWith(language: language));
+
+  Future<bool> setOccasions(OccasionSettings value) async {
+    final previous = _settings;
+    final next = previous.copyWith(occasions: value);
+    await _update(next);
+    if (saveFailed && identical(next, _settings)) {
+      _settings = previous;
+      notifyListeners();
+    }
+    return !saveFailed;
+  }
 
   Future<bool> equip(Accessory? item, Map<String, DateTime> badges) async {
     if (item != null && !item.unlocked(badges)) return false;

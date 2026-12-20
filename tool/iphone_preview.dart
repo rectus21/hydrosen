@@ -1,4 +1,6 @@
 // flutter run -d chrome -t tool/iphone_preview.dart
+import 'package:hydrosen/domain/occasion.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -58,6 +60,7 @@ class _PreviewState extends State<Preview> {
       if (mounted) setState(() {});
     },
     styled: styleDemo,
+    occasion: Occasion.decode(query['event']),
   );
   bool? motion;
   late final bool styleDemo = query['style'] == '1';
@@ -331,7 +334,9 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              query['habits'] == '1'
+              query.containsKey('event')
+                  ? 'Profil → Özel günler bölümünden diğer sahneleri dene. Kaydet ve Günlük sekmesine dön.'
+                  : query['habits'] == '1'
                   ? 'Hatırlatıcı sekmesinde Akıllı aralık seçeneğini aç. Sekiz günlük örnek kayıtlarla planı inceleyebilirsin. Bildirimleri açman gerekmez.'
                   : query['play'] == '1'
                   ? 'Karaktere dokun. Başını yatay okşa veya gövdesinde hızlıca sağa, sola ve tekrar sağa sürükle. Fareyle denerken sol tuşu basılı tut.'
@@ -508,7 +513,9 @@ class _PreviewSettings implements SettingsRepository {
     ThermosTheme theme,
     this.onThemeChanged, {
     bool styled = false,
+    Occasion occasion = Occasion.auto,
   }) : current = AppSettings(
+         occasions: OccasionSettings(mode: occasion),
          accessories: styled ? {theme.id: 'bow'} : const {},
          theme: theme,
          language: AppLanguage.tr,

@@ -1,3 +1,4 @@
+import 'occasion_scene.dart';
 import '../../domain/accessory.dart';
 import 'dart:async';
 
@@ -378,6 +379,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       scroll: _scroll,
       child: Stack(
         children: [
+          if (_selectedTab == 0)
+            Positioned.fill(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([widget.settings, _controller, _intro]),
+                builder: (context, _) {
+                  final event = widget.settings.settings.occasions.on(_controller.now);
+                  if (event == null || _intro.value != null) {
+                    return const SizedBox.shrink();
+                  }
+                  return OccasionScene(event);
+                },
+              ),
+            ),
           Positioned.fill(
             child: IgnorePointer(
               child: ValueListenableBuilder<double?>(
