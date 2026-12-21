@@ -1909,11 +1909,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyTitle => 'Privacy Policy';
 
   @override
-  String get privacySubtitle => '100% offline, ad-free, no data collected';
+  String get privacySubtitle => 'Offline tracking, optional weather';
 
   @override
   String get privacyBody =>
-      'HydroSen runs completely on your device. There are no accounts, ads, or analytics trackers; your hydration logs and settings stay strictly on your phone.\n\nPublished URL:\nhttps://rectus21.github.io/hydrosen/privacy.html';
+      'Hydration tracking works offline. Live weather is optional. No GPS is used. If you select a city and enable weather, Open-Meteo receives the city centre coordinates and sees your IP address. Drink logs are never sent. You can disable weather in Profile → Weather.\n\nPublished URL:\nhttps://rectus21.github.io/hydrosen/privacy.html';
 
   @override
   String get privacyCopyUrl => 'Copy link';

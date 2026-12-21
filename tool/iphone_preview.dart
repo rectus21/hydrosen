@@ -1,3 +1,4 @@
+import 'package:hydrosen/domain/weather.dart';
 // flutter run -d chrome -t tool/iphone_preview.dart
 import 'package:hydrosen/domain/occasion.dart';
 
@@ -143,6 +144,9 @@ class _PreviewState extends State<Preview> {
     final sample = MotionSource(
       samples: samples,
       child: HydroSenApp(
+        weatherDemo: SkyWeather.values
+            .where((w) => w.name == query['weather'])
+            .firstOrNull,
         key: UniqueKey(),
         showWelcome: welcome,
         settingsRepository: settings,
@@ -151,7 +155,33 @@ class _PreviewState extends State<Preview> {
             ? _demoStreak()
             : null,
         repository: InMemoryWaterRepository([
-          if (query['habits'] == '1')
+          if (query['overview'] == '1') ...[
+            for (int day = 1; day <= 7; day++)
+              for (int hour = 0; hour < 24; hour += 4)
+                WaterEntry(
+                  id: day * 100 + hour,
+                  amountMl: 150 + day * 15,
+                  time: DateTime(
+                    DateTime.now().year,
+                    DateTime.now().month,
+                    DateTime.now().day - day,
+                    hour,
+                  ),
+                ),
+            for (int i = 0; i < 4; i++)
+              WaterEntry(
+                id: 10 + i,
+                amountMl: [300, 400, 250, 400][i],
+                time: DateTime.now().subtract(
+                  Duration(
+                    minutes:
+                        (DateTime.now().hour * 60 + DateTime.now().minute) *
+                        (3 - i) ~/
+                        4,
+                  ),
+                ),
+              ),
+          ] else if (query['habits'] == '1')
             for (var day = 1; day <= 8; day++)
               for (final minute in [490, 555, 620, 750, 845, 940, 1110, 1190])
                 WaterEntry(
@@ -179,7 +209,7 @@ class _PreviewState extends State<Preview> {
                   -i,
                 ).add(const Duration(hours: 12)),
               ),
-          if (!moodDemo && !welcome)
+          if (!moodDemo && !welcome && query['overview'] != '1')
             WaterEntry(
               id: 1,
               amountMl: missions
@@ -334,7 +364,13 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              query.containsKey('event')
+              query.containsKey('weather')
+                  ? 'Örnek hava efekti gösteriliyor. Canlı hava durumu için Profil → Hava durumu bölümünden şehir seç. GPS kullanılmaz.'
+                  : query['idle'] == '1'
+                  ? 'Karakteri seç ve birkaç saniye dokunmadan izle. İlk hareketten sonra başka bir tepki için bekleyebilir veya karakteri değiştirebilirsin.'
+                  : query['overview'] == '1'
+                  ? 'Günlük özeti görmek için telefonun sol üstündeki 1350 ml alanına dokun. Kayıtlar sekmesinde geçmiş bir haftaya geçip Bugün düğmesini deneyebilirsin.'
+                  : query.containsKey('event')
                   ? 'Profil → Özel günler bölümünden diğer sahneleri dene. Kaydet ve Günlük sekmesine dön.'
                   : query['habits'] == '1'
                   ? 'Hatırlatıcı sekmesinde Akıllı aralık seçeneğini aç. Sekiz günlük örnek kayıtlarla planı inceleyebilirsin. Bildirimleri açman gerekmez.'

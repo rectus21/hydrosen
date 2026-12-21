@@ -1,5 +1,8 @@
+import 'celebrations/match.dart';
+import 'celebrations/nature.dart';
 import 'celebrations/scene_motifs.dart';
 import '../../l10n/l10n.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
@@ -183,7 +186,11 @@ class CelebrationPainter extends CustomPainter {
         RRect.fromRectAndRadius(designRect, const Radius.circular(24)),
       );
     }
-    if (!looping) SceneMotifs(canvas, theme, t, night).draw();
+    if (!looping &&
+        !matchIds.contains(theme.id) &&
+        !natureScenes.containsKey(theme.id)) {
+      SceneMotifs(canvas, theme, t, night).draw();
+    }
     final signature =
         (looping ? signatureLoops[theme.id] : null) ??
         signatureCelebrations[theme.id];
@@ -538,8 +545,7 @@ class CelebrationPainter extends CustomPainter {
   }
 
   static String get visorMessage => ActiveL10n.current.celebrationVisorLong;
-  static String get visorStaticText =>
-      ActiveL10n.current.celebrationVisorShort;
+  static String get visorStaticText => ActiveL10n.current.celebrationVisorShort;
 
   void _visorText(Canvas canvas) {
     canvas.save();

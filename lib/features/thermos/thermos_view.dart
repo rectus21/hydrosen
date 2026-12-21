@@ -12,6 +12,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:sensors_plus/sensors_plus.dart' show AccelerometerEvent;
 
 import 'character_reaction.dart';
+import 'character_idle.dart';
 import 'character_stroke.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'hydration_mood.dart';
@@ -95,6 +96,26 @@ class _ThermosViewState extends State<ThermosView>
   final _slosh = SloshModel();
   Duration _last = Duration.zero;
   double _time = 0;
+  final _sequence = IdleSequence();
+  IdleMoment? _moment;
+
+  bool _dragging = false;
+
+  void _interruptIdle({bool afterDrag = false}) {
+    _moment = null;
+    _sequence.reset(_time, afterDrag: afterDrag);
+  }
+
+  void _advanceIdle() {
+    if (!_visible || !_active || widget.happy ||
+        widget.celebrationT?.value != null ||
+        widget.celebrationLoop?.value != null ||
+        _dragging || _moodTimer != null || _pourStart != null) {
+      _interruptIdle();
+      return;
+    }
+    _moment = _sequence.sample(widget.theme.id, _time);
+  }
   double? _tapStart;
   TouchStyle _touch = TouchStyle.tap;
   CharacterStroke? _stroke;
@@ -158,6 +179,7 @@ class _ThermosViewState extends State<ThermosView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _active = state == AppLifecycleState.resumed;
+    _interruptIdle();
     _syncMotion();
   }
 
@@ -203,6 +225,7 @@ class _ThermosViewState extends State<ThermosView>
     _landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     _syncMotion();
     _syncBlinkArt();
+    if (!_visible || _reduceMotion) _interruptIdle();
     if (_reduceMotion) {
       _tapStart = _sipStart = null;
       _pourStart = null;
@@ -269,6 +292,7 @@ class _ThermosViewState extends State<ThermosView>
         : ((widget.progress - old.progress) * widget.goalMl).round();
     if (widget.theme != old.theme || widget.shape != old.shape || deltaMl != 0) {
       _stroke = null;
+      _interruptIdle();
     }
     if (widget.theme != old.theme || widget.happy != old.happy ||
         widget.goalMl != old.goalMl || deltaMl < 0) {
@@ -315,6 +339,7 @@ class _ThermosViewState extends State<ThermosView>
   void _respond(TouchStyle style, double side) {
     if (_reduceMotion || widget.celebrationT?.value != null) return;
     _clearMood();
+    _interruptIdle();
     _touch = style;
     _tapStart = _time;
     _tapSide = side;
@@ -333,6 +358,8 @@ class _ThermosViewState extends State<ThermosView>
   }
 
   void _onDragStart(DragStartDetails d) {
+    _interruptIdle();
+    _dragging = true;
     _dragDx = 0;
     _wake();
     final start = _designPoint(d.localPosition);
@@ -358,6 +385,8 @@ class _ThermosViewState extends State<ThermosView>
   }
 
   void _onDragEnd(DragEndDetails d) {
+    _dragging = false;
+    _interruptIdle(afterDrag: true);
     final head = _stroke?.head ?? false;
     _stroke = null;
     if (head) return;
@@ -370,6 +399,8 @@ class _ThermosViewState extends State<ThermosView>
   }
 
   void _onDragCancel() {
+    _dragging = false;
+    _interruptIdle(afterDrag: true);
     _stroke = null;
     _slosh.release();
   }
@@ -383,6 +414,7 @@ class _ThermosViewState extends State<ThermosView>
         _shown = widget.progress; // sürekli yüzey titreşimi yok
       } else {
         _time += math.min(.10, frameTime);
+        _advanceIdle();
         if (_time >= _nextBlink + .60) {
           _nextBlink = _time + 1.8 + _rng.nextDouble() * 1.7;
           _doubleBlink = _rng.nextInt(5) == 0;
@@ -489,8 +521,14 @@ class _ThermosViewState extends State<ThermosView>
             final mood = ct == null && (widget.happy || _moodTimer != null)
                 ? HydrationMood.at(widget.progress)
                 : null;
+            final moment = _reduceMotion || !_active || !_visible ||
+                    ct != null || lp != null || widget.happy ||
+                    reaction.tap != null || reaction.sip != null || mood != null
+                ? null
+                : _moment;
             return CustomPaint(
               painter: ThermosPainter(
+                moment: moment,
                 goalPhase: ct == null ? null : (poseOff ? .5 : ct),
                 accessory: widget.accessory,
                 night: night,
@@ -503,7 +541,7 @@ class _ThermosViewState extends State<ThermosView>
                 idleWave: !_reduceMotion,
                 blink: widget.theme.id == 'panda' && ct != null && !poseOff
                     ? PandaMoment.blink(ct, night: night) && BlinkArtwork.imageFor('panda') != null
-                    : _blinkFrame(reaction, ct != null),
+                    : (moment?.closed ?? false) || _blinkFrame(reaction, ct != null),
                 shape: widget.shape,
                 theme: widget.theme,
                 level: _shown,
@@ -524,7 +562,9 @@ class _ThermosViewState extends State<ThermosView>
                 sceneLuma: night
                     ? 0.15
                     : IllustratedArtwork.midLuma[widget.theme.id],
-                capPose: posePainter == null || reaction.sip != null || reaction.tap != null
+                capPose: moment != null && widget.theme.id != 'kurt'
+                    ? moment.pose(reaction.lean)
+                    : posePainter == null || reaction.sip != null || reaction.tap != null
                     ? reaction.pose(widget.theme.id,
                         mood: mood, time: _reduceMotion ? 0 : _time)
                     : resolveCapPose(posePainter),

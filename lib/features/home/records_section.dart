@@ -58,6 +58,7 @@ class RecordsSection extends StatefulWidget {
 }
 
 class _RecordsSectionState extends State<RecordsSection> {
+  late DateTime _lastToday;
   late DateTime _weekAnchor;
   late DateTime _monthAnchor;
   late DateTime _selectedDay;
@@ -66,15 +67,30 @@ class _RecordsSectionState extends State<RecordsSection> {
   @override
   void initState() {
     super.initState();
-    final today = _dateOnly(DateTime.now());
+    _lastToday = _dateOnly(widget.controller.now);
+    _focusToday(_lastToday);
+  }
+
+  void _focusToday(DateTime today) {
     _weekAnchor = _startOfWeek(today);
     _monthAnchor = DateTime(today.year, today.month);
     _selectedDay = today;
   }
 
+  @override
+  void didUpdateWidget(covariant RecordsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final today = _dateOnly(widget.controller.now);
+    if (today != _lastToday &&
+        (_selectedDay == _lastToday || _selectedDay.isAfter(today))) {
+      _focusToday(today);
+    }
+    _lastToday = today;
+  }
+
   Map<DateTime, int> get _dailyTotals {
     final totals = <DateTime, int>{};
-    for (final entry in widget.controller.allEntries) {
+    for (final entry in widget.controller.reminderHistory) {
       final day = _dateOnly(entry.time);
       totals.update(
         day,
@@ -85,13 +101,12 @@ class _RecordsSectionState extends State<RecordsSection> {
     return totals;
   }
 
-  List<WaterEntry> get _selectedEntries => widget.controller.allEntries
-      .where((entry) => DateUtils.isSameDay(entry.time, _selectedDay))
-      .toList();
+  List<WaterEntry> get _selectedEntries =>
+      widget.controller.entriesForDay(_selectedDay);
 
   void _selectPeriod(_RecordsPeriod period) {
     if (_period == period) return;
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(widget.controller.now);
     setState(() {
       _period = period;
       if (period == _RecordsPeriod.week) {
@@ -105,7 +120,7 @@ class _RecordsSectionState extends State<RecordsSection> {
   }
 
   void _movePeriod(int amount) {
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(widget.controller.now);
     setState(() {
       if (_period == _RecordsPeriod.week) {
         _weekAnchor = DateUtils.addDaysToDate(_weekAnchor, amount * 7);
@@ -121,15 +136,32 @@ class _RecordsSectionState extends State<RecordsSection> {
 
   @override
   Widget build(BuildContext context) {
+    final today = _dateOnly(widget.controller.now);
     final totals = _dailyTotals;
     final protectedDays = widget.controller.streak.protectedDays;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          padding:
+              EdgeInsets.symmetric(
+                horizontal: ((MediaQuery.sizeOf(context).width - 344) / 2)
+                    .clamp(2.0, 16.0),
+              ) +
+              const EdgeInsets.only(top: 16, bottom: 24),
           children: [
-            SceneTitle(context.l10n.recordsTitle),
+            Row(
+              children: [
+                Expanded(child: SceneTitle(context.l10n.recordsTitle)),
+                if (_selectedDay != today)
+                  TextButton.icon(
+                    key: const ValueKey('records-today'),
+                    onPressed: () => setState(() => _focusToday(today)),
+                    icon: const Icon(Icons.today_rounded),
+                    label: Text(context.l10n.today),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             SegmentedButton<_RecordsPeriod>(
               key: const ValueKey('records-period-selector'),
@@ -160,6 +192,7 @@ class _RecordsSectionState extends State<RecordsSection> {
             const SizedBox(height: 12),
             if (_period == _RecordsPeriod.week)
               _WeeklyChart(
+                today: today,
                 weekStart: _weekAnchor,
                 selectedDay: _selectedDay,
                 totals: totals,
@@ -169,6 +202,7 @@ class _RecordsSectionState extends State<RecordsSection> {
               )
             else
               _MonthlyCalendar(
+                today: today,
                 month: _monthAnchor,
                 selectedDay: _selectedDay,
                 totals: totals,
@@ -178,6 +212,7 @@ class _RecordsSectionState extends State<RecordsSection> {
               ),
             const SizedBox(height: 12),
             _DayRecords(
+              today: today,
               day: _selectedDay,
               entries: _selectedEntries,
               isProtected: protectedDays.contains(_dateOnly(_selectedDay)),
@@ -204,7 +239,7 @@ class _RecordsSectionState extends State<RecordsSection> {
   }
 
   bool get _canMoveForward {
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(widget.controller.now);
     if (_period == _RecordsPeriod.week) {
       return _weekAnchor.isBefore(_startOfWeek(today));
     }
@@ -367,7 +402,9 @@ class _Insights extends StatelessWidget {
 }
 
 class _WeeklyChart extends StatelessWidget {
+  final DateTime today;
   const _WeeklyChart({
+    required this.today,
     required this.weekStart,
     required this.selectedDay,
     required this.totals,
@@ -391,7 +428,7 @@ class _WeeklyChart extends StatelessWidget {
     );
     final values = [for (final day in days) totals[_dateOnly(day)] ?? 0];
 
-    final summary = PeriodSummary(days, totals, goalMl, DateTime.now());
+    final summary = PeriodSummary(days, totals, goalMl, today);
     final maxValue = math.max(goalMl, values.fold(0, math.max));
     final scheme = Theme.of(context).colorScheme;
 
@@ -450,12 +487,7 @@ class _WeeklyChart extends StatelessWidget {
                       : 'Watch weekly recap',
                 ),
                 onPressed: () {
-                  final report = WeekReport(
-                    weekStart,
-                    totals,
-                    goalMl,
-                    DateTime.now(),
-                  );
+                  final report = WeekReport(weekStart, totals, goalMl, today);
                   Navigator.of(context).push(
                     PageRouteBuilder<void>(
                       transitionDuration:
@@ -492,7 +524,9 @@ class _WeeklyChart extends StatelessWidget {
                       heightFactor: maxValue == 0 ? 0 : values[i] / maxValue,
                       selected: DateUtils.isSameDay(days[i], selectedDay),
                       isProtected: protectedDays.contains(_dateOnly(days[i])),
-                      onTap: () => onSelect(days[i]),
+                      onTap: days[i].isAfter(today)
+                          ? null
+                          : () => onSelect(days[i]),
                     ),
                   ),
               ],
@@ -544,7 +578,7 @@ class _DayBar extends StatelessWidget {
 
   /// Kaçırma hakkıyla korunan gün.
   final bool isProtected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -553,6 +587,8 @@ class _DayBar extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      enabled: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
       label:
           '${context.l10n.weekdayShort(day.weekday)} ${day.day}, '
@@ -656,7 +692,9 @@ class _DayBar extends StatelessWidget {
 }
 
 class _MonthlyCalendar extends StatelessWidget {
+  final DateTime today;
   const _MonthlyCalendar({
+    required this.today,
     required this.month,
     required this.selectedDay,
     required this.totals,
@@ -680,8 +718,9 @@ class _MonthlyCalendar extends StatelessWidget {
       dayCount,
       (index) => DateTime(month.year, month.month, index + 1),
     );
-    final summary = PeriodSummary(monthDays, totals, goalMl, DateTime.now());
+    final summary = PeriodSummary(monthDays, totals, goalMl, today);
     return FrostedPanel(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -723,7 +762,8 @@ class _MonthlyCalendar extends StatelessWidget {
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
               mainAxisSpacing: 5,
-              crossAxisSpacing: 5,
+              // Keep the gap inside the tappable area.
+              crossAxisSpacing: 0,
               // 12 sp amount label needs a bit more room; big system text
               // grows the cells instead of overflowing.
               childAspectRatio:
@@ -741,7 +781,7 @@ class _MonthlyCalendar extends StatelessWidget {
                 goalMl: goalMl,
                 selected: DateUtils.isSameDay(day, selectedDay),
                 isProtected: protectedDays.contains(_dateOnly(day)),
-                onTap: () => onSelect(day),
+                onTap: day.isAfter(today) ? null : () => onSelect(day),
               );
             },
           ),
@@ -766,7 +806,7 @@ class _MonthDay extends StatelessWidget {
   final int goalMl;
   final bool selected;
   final bool isProtected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -775,6 +815,8 @@ class _MonthDay extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      enabled: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
       label:
           '${context.l10n.dayMonth(day)}, ${context.l10n.mlValue(amountMl)}'
@@ -783,7 +825,10 @@ class _MonthDay extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
           padding: const EdgeInsets.fromLTRB(3, 5, 3, 4),
           decoration: BoxDecoration(
             color: selected
@@ -861,7 +906,9 @@ class _MonthDay extends StatelessWidget {
 }
 
 class _DayRecords extends StatelessWidget {
+  final DateTime today;
   const _DayRecords({
+    required this.today,
     required this.day,
     required this.entries,
     required this.isProtected,
@@ -896,7 +943,7 @@ class _DayRecords extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _dateLabel(context.l10n, day),
+                      _dateLabel(context.l10n, day, today),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 2),
@@ -1039,10 +1086,9 @@ String _weekLabel(AppLocalizations l, DateTime start) {
 String _monthLabel(AppLocalizations l, DateTime month) =>
     l.monthYear(l.monthName(month.month), month.year);
 
-String _dateLabel(AppLocalizations l, DateTime date) {
-  final today = _dateOnly(DateTime.now());
+String _dateLabel(AppLocalizations l, DateTime date, DateTime today) {
   if (DateUtils.isSameDay(date, today)) return l.today;
-  if (DateUtils.isSameDay(date, today.subtract(const Duration(days: 1)))) {
+  if (DateUtils.isSameDay(date, DateUtils.addDaysToDate(today, -1))) {
     return l.yesterday;
   }
   return l.dateFull(date);

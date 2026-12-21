@@ -395,9 +395,9 @@ CapPose _penguenLoopPose(CelebrationContext c) => CapPose(
 void _aurora(_Fx f, double op, double wave) {
   f.spr(
     'penguen_aurora',
-    Offset(340 + 12 * math.sin(wave), 62 + 5 * math.sin(wave * 1.7)),
+    Offset(340 + 12 * math.sin(wave), 49 + 5 * math.sin(wave * 1.7)),
     540,
-    h: 100 + 8 * math.sin(wave * 1.3),
+    h: 74 + 8 * math.sin(wave * 1.3),
     op: op * (0.82 + 0.1 * math.sin(wave * 1.1)),
   );
 }
@@ -448,6 +448,7 @@ void _penguen(Canvas cv, CelebrationContext c) {
         rot: i * 0.7,
       );
     }
+    c.drawCapOver(cv);
     return;
   }
   final t = c.t;
@@ -461,12 +462,14 @@ void _penguen(Canvas cv, CelebrationContext c) {
     if (k2 > 0 && k2 < 1) _penguinSlide(f, k2, false, lanesR[i], endR);
   }
   _snow(f, 16, 0.95, from: 0.08);
+  c.drawCapOver(cv);
 }
 
 void _penguenLoop(Canvas cv, CelebrationContext c) {
   final f = _Fx(cv, c);
   _aurora(f, 0.8, f.ph(1));
   _snow(f, 7, 0.85);
+  c.drawCapOver(cv);
 }
 
 // ================================================================ KOALA ===

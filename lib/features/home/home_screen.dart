@@ -4,6 +4,10 @@ import '../../domain/accessory.dart';
 import 'dart:async';
 
 import 'daily_missions.dart';
+import 'daily_overview.dart';
+import '../../services/weather_controller.dart';
+import '../../domain/weather.dart';
+import '../../app/hydro_sheet.dart';
 import '../thermos/celebrations/scene_motifs.dart';
 import '../thermos/celebrations/panda_moment.dart';
 import '../../app/scene_light.dart';
@@ -61,12 +65,14 @@ class HomeScreen extends StatefulWidget {
     required this.repository,
     required this.settings,
     this.streakRepository,
+    this.weatherDemo,
     this.widgetBridge,
     this.backupIo,
     this.reminderScheduler,
   });
 
   final WaterRepository repository;
+  final SkyWeather? weatherDemo;
   final StreakRepository? streakRepository;
   final SettingsController settings;
 
@@ -84,6 +90,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _pourSound = PourSound();
+  late final _weather = WeatherController(
+    remember: widget.repository is SharedPrefsWaterRepository,
+    demo: widget.weatherDemo,
+  );
+
   late final WaterController _controller;
   late final ReminderController _reminder;
   late final ReminderNotifier _webNotifier = createWebNotifier();
@@ -125,6 +136,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    final state = WidgetsBinding.instance.lifecycleState;
+    _weather.setActive(state == null || state == AppLifecycleState.resumed);
+    unawaited(_weather.load());
     _controller = WaterController(
       repository: widget.repository,
       goalMl: widget.settings.goalMl,
@@ -207,6 +221,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _weather.setActive(state == AppLifecycleState.resumed);
     // Gece yarısı geçmiş olabilir: seriyi yeni güne getir.
     if (state == AppLifecycleState.resumed) {
       _controller.refresh();
@@ -292,6 +307,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _controller.removeListener(_syncNotifications);
       widget.settings.removeListener(_syncNotifications);
     }
+    _weather.dispose();
     _pourSound.dispose();
     _midnight?.cancel();
     _intro.dispose();
@@ -377,9 +393,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return ThemeBackdrop(
-      thermosKey: _thermosKey,
-      scroll: _scroll,
+    return ListenableBuilder(
+      listenable: _weather,
+      builder: (context, child) => ThemeBackdrop(
+        weather: _selectedTab == 0 ? _weather.sky : null,
+        thermosKey: _thermosKey,
+        scroll: _scroll,
+        child: child!,
+      ),
       child: Stack(
         children: [
           if (_selectedTab == 0)
@@ -565,6 +586,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               )
                             : _selectedTab == 4
                             ? ProfileSection(
+                                weather: _weather,
                                 onCustom: _addCustom,
                                 onThemes: () =>
                                     setState(() => _selectedTab = 3),
@@ -592,21 +614,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                             padding: const EdgeInsets.only(
                                               bottom: 12,
                                             ),
-                                            child: Text(
-                                              context.l10n.recordsSaveFailed,
-                                              textAlign: TextAlign.center,
-                                              style: TextStyle(
-                                                color:
-                                                    (Theme.of(context)
-                                                                .extension<
-                                                                  ClayColors
-                                                                >()
-                                                                ?.look
-                                                                .scheme ??
-                                                            Theme.of(context)
-                                                                .colorScheme)
-                                                        .error,
-                                              ),
+                                            child: Column(
+                                              children: [
+                                                Text(
+                                                  context
+                                                      .l10n
+                                                      .recordsSaveFailed,
+                                                  textAlign: TextAlign.center,
+                                                  style: TextStyle(
+                                                    color:
+                                                        (Theme.of(context)
+                                                                    .extension<
+                                                                      ClayColors
+                                                                    >()
+                                                                    ?.look
+                                                                    .scheme ??
+                                                                Theme.of(
+                                                                  context,
+                                                                ).colorScheme)
+                                                            .error,
+                                                  ),
+                                                ),
+                                                if (_controller.canRetrySave)
+                                                  TextButton.icon(
+                                                    key: const ValueKey(
+                                                      'retry-water-save',
+                                                    ),
+                                                    icon: const Icon(
+                                                      Icons.refresh_rounded,
+                                                    ),
+                                                    onPressed:
+                                                        _controller.retrySave,
+                                                    label: Text(
+                                                      context
+                                                          .l10n
+                                                          .startupErrorRetry,
+                                                    ),
+                                                  ),
+                                              ],
                                             ),
                                           ),
                                         _ThermosSection(
@@ -660,6 +705,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 widget.settings,
                               ]),
                               builder: (context, _) => _DailyAmount(
+                                glassMl: widget.settings.glassMl,
                                 controller: _controller,
                                 ink: _barForeground(context),
                               ),
@@ -744,7 +790,12 @@ BoxDecoration _glass(Color foreground, double radius) {
 }
 
 class _DailyAmount extends StatelessWidget {
-  const _DailyAmount({required this.controller, required this.ink});
+  const _DailyAmount({
+    required this.controller,
+    required this.ink,
+    required this.glassMl,
+  });
+  final int glassMl;
   final WaterController controller;
   final Color ink;
 
@@ -765,34 +816,10 @@ class _DailyAmount extends StatelessWidget {
           child: InkWell(
             key: const ValueKey('daily-amount'),
             borderRadius: BorderRadius.circular(21),
-            onTap: () => showModalBottomSheet<void>(
+            onTap: () => HydroSheet.show<void>(
               context: context,
-              showDragHandle: true,
-              builder: (context) => SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Text(
-                        l.goalPercentText(
-                          goal == 0 ? 0 : (total * 100 / goal).round(),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      StreakLine(
-                        status: controller.streak,
-                        fg: Theme.of(context).colorScheme.onSurface,
-                        shadows: const [],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              builder: (_) =>
+                  DailyOverviewSheet(water: controller, glassMl: glassMl),
             ),
             child: ExcludeSemantics(
               child: SizedBox(

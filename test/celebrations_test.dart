@@ -1,3 +1,4 @@
+import 'package:hydrosen/features/thermos/celebrations/nature.dart';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,7 @@ void main() {
     ...g4Celebrations,
     ...sportsCelebrations,
     ...catsCelebrations,
+    ...natureScenes,
   };
 
   test('kayit tum grup haritalarini birlestirir ve temalar gecerli', () {

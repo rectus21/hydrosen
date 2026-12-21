@@ -14,12 +14,14 @@ import '../features/thermos/thermos_theme.dart';
 import '../features/settings/settings_controller.dart';
 import 'app_look.dart';
 import 'welcome.dart';
+import '../domain/weather.dart';
 
 class HydroSenApp extends StatefulWidget {
   const HydroSenApp({
     super.key,
     this.repository,
     this.showWelcome = false,
+    this.weatherDemo,
     this.prepareTheme,
     this.settingsRepository,
     this.streakRepository,
@@ -30,6 +32,7 @@ class HydroSenApp extends StatefulWidget {
 
   /// Verilmezse cihazda kalıcı depolama kullanılır; testler sahte bir depo verir.
   final bool showWelcome;
+  final SkyWeather? weatherDemo;
   final WaterRepository? repository;
   final Future<void> Function(String id)? prepareTheme;
   final SettingsRepository? settingsRepository;
@@ -177,6 +180,7 @@ class _HydroSenAppState extends State<HydroSenApp> {
               ),
       ),
       child: HomeScreen(
+        weatherDemo: widget.weatherDemo,
         repository: _repository,
         streakRepository: _streakRepository,
         settings: _settings,

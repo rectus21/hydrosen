@@ -1,3 +1,4 @@
+import 'nature.dart';
 import '../celebration_painter.dart';
 import 'celebration_context.dart';
 import 'celebrations_g1.dart';
@@ -20,6 +21,7 @@ final Map<String, SignatureCelebration> signatureCelebrations = {
   ...sportsCelebrations,
   ...catsCelebrations,
   ...fxCelebrations,
+  ...natureScenes,
 };
 
 /// İsteğe bağlı kapak hareketleri (tema id -> poz).
@@ -44,6 +46,7 @@ final Map<String, SignatureCelebration> signatureLoops = {
   ...sportsLoops,
   ...catsLoops,
   ...fxLoops,
+  ...natureScenes,
 };
 
 /// Döngü evresi için isteğe bağlı kapak pozları (yoksa [signatureCapPoses]

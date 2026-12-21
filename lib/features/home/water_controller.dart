@@ -107,6 +107,8 @@ class WaterController extends ChangeNotifier {
     StreakData? streak,
     int? goalMl,
   }) async {
+    await _writes;
+    await _streakWrites;
     final oldEntries = _entries;
     final oldStreak = _streakData;
     final oldGoal = _goalMl;
@@ -134,6 +136,7 @@ class WaterController extends ChangeNotifier {
         rethrow;
       }
     }
+    _writeFailed = false;
     _saveFailed = false;
     _observeGoal();
     notifyListeners();
@@ -172,7 +175,11 @@ class WaterController extends ChangeNotifier {
     _currentStreakJson = jsonEncode(result.data.toJson());
   }
 
-  Future<void> _flushStreak() async {
+  Future<void> _streakWrites = Future.value();
+  Future<void> _flushStreak() =>
+      _streakWrites = _streakWrites.then((_) => _writeStreak());
+
+  Future<void> _writeStreak() async {
     final data = _streakData;
     final json = _currentStreakJson;
     if (data == null || json == null || json == _savedStreakJson) return;
@@ -217,11 +224,6 @@ class WaterController extends ChangeNotifier {
     await _flushStreak();
   }
 
-  bool _isToday(DateTime t) {
-    final n = _now();
-    return t.year == n.year && t.month == n.month && t.day == n.day;
-  }
-
   // En yeni önce: önce saat, eşitse sonradan eklenen (büyük kimlik).
   static int _newestFirst(WaterEntry a, WaterEntry b) {
     final c = b.time.compareTo(a.time);
@@ -229,8 +231,14 @@ class WaterController extends ChangeNotifier {
   }
 
   /// Bugünün kayıtları, en yeni önde.
-  List<WaterEntry> get todayEntries =>
-      _entries.where((e) => _isToday(e.time)).toList()..sort(_newestFirst);
+  List<WaterEntry> get todayEntries => entriesForDay(now);
+
+  List<WaterEntry> entriesForDay(DateTime date) =>
+      _entries.where((e) => _sameDay(e.time, date)).toList()
+        ..sort(_newestFirst);
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   Iterable<WaterEntry> get reminderHistory => UnmodifiableListView(_entries);
 
@@ -238,7 +246,14 @@ class WaterController extends ChangeNotifier {
   List<WaterEntry> get allEntries => [..._entries]..sort(_newestFirst);
 
   /// Bugünün hedefe sayılan toplamı (içecek oranlarıyla).
-  int get totalMl => todayEntries.fold(0, (sum, e) => sum + e.countedMl);
+  int get totalMl {
+    final date = now;
+    var total = 0;
+    for (final entry in _entries) {
+      if (_sameDay(entry.time, date)) total += entry.countedMl;
+    }
+    return total;
+  }
 
   double get progress => goalMl == 0 ? 0 : (totalMl / goalMl).clamp(0.0, 1.0);
 
@@ -403,13 +418,27 @@ class WaterController extends ChangeNotifier {
     return true;
   }
 
-  Future<void> _persist() async {
+  // Serialize snapshots so slow writes cannot overwrite newer drinks.
+  Future<void> _writes = Future.value();
+  bool _writeFailed = false;
+  bool get canRetrySave => _writeFailed;
+  Future<void> retrySave() async {
+    if (_writeFailed) await _persist();
+  }
+
+  Future<void> _persist() {
+    final snapshot = _entries;
+    return _writes = _writes.then((_) => _saveSnapshot(snapshot));
+  }
+
+  Future<void> _saveSnapshot(List<WaterEntry> snapshot) async {
     try {
-      await _repository.save(_entries);
+      await _repository.save(snapshot);
       _saveFailed = false;
     } catch (_) {
       _saveFailed = true;
     }
+    _writeFailed = _saveFailed;
     notifyListeners();
     await _flushStreak();
   }

@@ -11,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'art.dart';
 import 'condensation.dart';
 import 'character_reaction.dart';
+import 'character_idle.dart';
 import 'hydration_mood.dart';
 import 'celebrations/scene_motifs.dart';
 import 'celebrations/celebration_context.dart';
@@ -87,6 +88,7 @@ class ThermosPainter extends CustomPainter {
     required this.slosh,
     this.tilt = 0,
     this.reaction = CharacterReaction.still,
+    this.moment,
     this.pourAge,
     this.addedMl = 0,
     this.pourStrength = 1,
@@ -129,6 +131,7 @@ class ThermosPainter extends CustomPainter {
   /// Yalnız su eklenince çalışan kısa kabarcık ve sıçrama efekti.
   static const pourDuration = 1.8;
   final CharacterReaction reaction;
+  final IdleMoment? moment;
   final int addedMl;
   final double? pourAge;
   final double pourStrength;
@@ -231,7 +234,7 @@ class ThermosPainter extends CustomPainter {
     final idle = reaction.sip == null && reaction.tap == null && !happy;
     final joyful = companion && idle &&
         (mood == HydrationMood.cheerful || mood == HydrationMood.excited);
-    final grinning = happy || reaction.smiling || joyful;
+    final grinning = happy || reaction.smiling || joyful || moment?.smile == true;
     final posed = !capPose.isIdentity;
     if (posed) {
       final pivotY = shape == ThermosShape.chubby ? 208.0 : 178.0;
@@ -287,6 +290,7 @@ class ThermosPainter extends CustomPainter {
       if (lift > 0) draw(artwork.howl, lift, add: true);
       canvas.restore();
       canvas.restore();
+      moment?.paint(canvas, rect, theme.id);
       canvas.restore();
     } else if (IllustratedArtwork.byId[theme.id] case final illustrated?) {
       canvas.save();
@@ -306,12 +310,13 @@ class ThermosPainter extends CustomPainter {
         happy: smile,
         image: image,
       );
-      canvas.drawImageRect(
-        image,
-        IllustratedArtwork.capSourceRect(theme.id, image, happy: smile),
-        rect,
-        Paint()..filterQuality = FilterQuality.medium,
-      );
+      final src = IllustratedArtwork.capSourceRect(theme.id, image, happy: smile);
+      if (moment?.action == IdleAction.listen) {
+        moment!.drawListening(canvas, theme.id, image, src, rect);
+      } else {
+        canvas.drawImageRect(image, src, rect, Paint()..filterQuality = FilterQuality.medium);
+      }
+      moment?.paint(canvas, rect, theme.id);
       if (theme.id == 'panda' && idle) {
         mood?.draw(canvas, rect, blink, idleWave ? time : 0);
       }
@@ -545,6 +550,7 @@ class ThermosPainter extends CustomPainter {
       old.level != level ||
       old.time != time ||
       old.reaction != reaction ||
+      old.moment != moment ||
       old.addedMl != addedMl ||
       old.pourAge != pourAge ||
       old.pourStrength != pourStrength ||

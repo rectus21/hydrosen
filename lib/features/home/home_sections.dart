@@ -1,5 +1,8 @@
 import 'occasion_picker.dart';
+import 'weather_picker.dart';
+import '../../services/weather_controller.dart';
 import 'accessory_wardrobe.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/frosted_panel.dart';
@@ -132,7 +135,9 @@ class _HydrationSummary extends StatelessWidget {
 }
 
 class ProfileSection extends StatelessWidget {
+  final WeatherController? weather;
   const ProfileSection({
+    this.weather,
     super.key,
     required this.settings,
     required this.onOpenSettings,
@@ -187,6 +192,10 @@ class ProfileSection extends StatelessWidget {
             AccessoryTile(settings: settings, water: controller!),
             const SizedBox(height: 12),
             OccasionTile(settings: settings),
+            if (weather case final controller?) ...[
+              const SizedBox(height: 12),
+              WeatherTile(controller),
+            ],
             const SizedBox(height: 12),
             ListenableBuilder(
               listenable: controller!,

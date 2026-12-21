@@ -1855,11 +1855,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get privacyTitle => 'Gizlilik Politikası';
 
   @override
-  String get privacySubtitle => 'Çevrimdışı, reklamsız, veri toplamaz';
+  String get privacySubtitle =>
+      'Çevrimdışı su takibi, isteğe bağlı hava durumu';
 
   @override
   String get privacyBody =>
-      'HydroSen tamamen cihazınızda çalışır. Hesap, reklam veya takip kodu yoktur; su kayıtlarınız ve ayarlarınız yalnızca telefonunuzda saklanır.\n\nYayın adresi:\nhttps://rectus21.github.io/hydrosen/privacy.html';
+      'Su takibi çevrimdışı çalışır. Canlı hava durumu isteğe bağlıdır. GPS kullanılmaz. Bir şehir seçip özelliği açarsan Open-Meteo seçilen şehrin merkez koordinatlarını ve IP adresini görür. Su kayıtların paylaşılmaz. Profil → Hava durumu bölümünden kapatabilirsin.\n\nYayın adresi:\nhttps://rectus21.github.io/hydrosen/privacy.html';
 
   @override
   String get privacyCopyUrl => 'Bağlantıyı kopyala';

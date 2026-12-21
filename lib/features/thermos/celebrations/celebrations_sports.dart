@@ -1,3 +1,4 @@
+import 'match.dart';
 import '../../../l10n/l10n.dart';
 
 import 'dart:math' as math;
@@ -8,26 +9,23 @@ import 'package:flutter/rendering.dart';
 import '../celebration_style.dart';
 import 'celebration_context.dart';
 
-// Yeşil Elma ve spor temalarının (futbol, basketbol, voleybol) kutlamaları.
-// Hepsi kodla çizilir; topu/elmayı sahnenin zeminine (y~458) ve hedefe
-// (kale, pota, kum) yerleştirir. Giriş ~2.5 sn sürer ve sonunda her şey bir
-// yerde durur; döngü evresi sakin, tam periyodiktir (loop 0..1). Hareket
-// azaltılmışken sabit, bitmiş bir kare çizilir.
+// Spor temalarında top ve hedef aynı sahnede, tebrik şeridinin üzerinde
+// çizilir. Kapak hareketleri bu dosyada, saha ve top çizimi match.dart'ta.
 
 const Map<String, SignatureCelebration> sportsCelebrations = {
   'yesilelma': _elma,
-  'futbol': _futbol,
-  'basketbol': _basket,
-  'voleybol': _voley,
+  'futbol': drawMatch,
+  'basketbol': drawMatch,
+  'voleybol': drawMatch,
   'karaejderha': _kara,
   'yarisarabasi': _yaris,
 };
 
 const Map<String, SignatureCelebration> sportsLoops = {
   'yesilelma': _elmaLoop,
-  'futbol': _futbolLoop,
-  'basketbol': _basketLoop,
-  'voleybol': _voleyLoop,
+  'futbol': drawMatch,
+  'basketbol': drawMatch,
+  'voleybol': drawMatch,
   'karaejderha': _karaLoop,
   'yarisarabasi': _yarisLoop,
 };
@@ -66,6 +64,7 @@ class _G {
 
 const _minX = 168.0, _maxX = 512.0, _minY = 76.0;
 
+double _back(double x) => Curves.easeOutBack.transform(x.clamp(0.0, 1.0));
 double _sp(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
 double _eo(double x) => Curves.easeOutCubic.transform(x.clamp(0.0, 1.0));
 double _hump(double x) => math.sin(x.clamp(0.0, 1.0) * math.pi);
@@ -89,101 +88,6 @@ Paint _line(CelebrationContext c, int hex, double w, [double op = 1]) =>
       ..strokeJoin = StrokeJoin.round;
 
 // --- Ortak çizimler ----------------------------------------------------------
-
-enum _Ball { soccer, basket, volley }
-
-void _ball(
-  Canvas cv,
-  CelebrationContext c,
-  _Ball kind,
-  Offset p,
-  double r, {
-  double rot = 0,
-  double op = 1,
-}) {
-  cv.save();
-  cv.translate(p.dx, p.dy);
-  cv.rotate(rot);
-  // Gölge yok: top zeminde dururken hafif koyu halka yeterli.
-  final base = switch (kind) {
-    _Ball.soccer => 0xFFFFFF,
-    _Ball.basket => 0xF28A2E,
-    _Ball.volley => 0xFFFFFF,
-  };
-  cv.drawCircle(Offset.zero, r, _fill(c, base, op));
-  cv.save();
-  cv.clipPath(Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: r)));
-  switch (kind) {
-    case _Ball.soccer:
-      final pent = Path();
-      for (var i = 0; i < 5; i++) {
-        final a = -math.pi / 2 + i * _tau / 5;
-        final q = Offset(math.cos(a), math.sin(a)) * (r * 0.36);
-        i == 0 ? pent.moveTo(q.dx, q.dy) : pent.lineTo(q.dx, q.dy);
-      }
-      pent.close();
-      cv.drawPath(pent, _fill(c, 0x2C2C2A, op));
-      for (var i = 0; i < 5; i++) {
-        final a = -math.pi / 2 + i * _tau / 5;
-        final d = Offset(math.cos(a), math.sin(a));
-        cv.drawLine(
-          d * (r * 0.4),
-          d * (r * 0.72),
-          _line(c, 0x2C2C2A, r * 0.08, op),
-        );
-        final a2 = a + _tau / 10;
-        cv.drawCircle(
-          Offset(math.cos(a2), math.sin(a2)) * (r * 1.0),
-          r * 0.26,
-          _fill(c, 0x2C2C2A, op),
-        );
-      }
-    case _Ball.basket:
-      final s = _line(c, 0x3A2412, r * 0.12, op);
-      cv.drawLine(Offset(-r, 0), Offset(r, 0), s);
-      cv.drawLine(Offset(0, -r), Offset(0, r), s);
-      cv.drawArc(
-        Rect.fromCenter(
-          center: Offset(-r * 1.15, 0),
-          width: r * 1.6,
-          height: r * 2.4,
-        ),
-        -1.1,
-        2.2,
-        false,
-        s,
-      );
-      cv.drawArc(
-        Rect.fromCenter(
-          center: Offset(r * 1.15, 0),
-          width: r * 1.6,
-          height: r * 2.4,
-        ),
-        math.pi - 1.1,
-        2.2,
-        false,
-        s,
-      );
-    case _Ball.volley:
-      final blue = _line(c, 0x3DB3E8, r * 0.55, op);
-      final yellow = _line(c, 0xF7C93A, r * 0.55, op);
-      cv.drawPath(
-        Path()
-          ..moveTo(-r, -r * 0.45)
-          ..quadraticBezierTo(0, -r * 1.25, r, -r * 0.1),
-        blue,
-      );
-      cv.drawPath(
-        Path()
-          ..moveTo(-r, r * 0.55)
-          ..quadraticBezierTo(0, -r * 0.35, r, r * 0.6),
-        yellow,
-      );
-  }
-  cv.restore();
-  cv.drawCircle(Offset.zero, r, _line(c, 0x2C2C2A, r * 0.13, op));
-  cv.restore();
-}
 
 final _tpCache = <String, TextPainter>{};
 
@@ -238,58 +142,6 @@ void _bubble(
   // Kuyruğun gövdeyle birleşen çizgisini sil.
   cv.drawLine(Offset(-6, h / 2), Offset(6, h / 2), _line(c, fillHex, 4));
   tp.paint(cv, Offset(-tp.width / 2, -tp.height / 2));
-  cv.restore();
-}
-
-/// Işın patlaması (vuruş/smaç anı).
-void _burst(
-  Canvas cv,
-  CelebrationContext c,
-  Offset at,
-  double k,
-  int a,
-  int b,
-  double size,
-) {
-  if (k <= 0 || k >= 1) return;
-  final e = _eo(k);
-  for (var i = 0; i < 12; i++) {
-    final ang = i * _tau / 12 + 0.2;
-    final d = Offset(math.cos(ang), math.sin(ang));
-    cv.drawLine(
-      at + d * (size * 0.35 + size * 0.5 * e),
-      at + d * (size * 0.35 + size * (0.5 + 0.35 * (1 - k)) * e),
-      _line(c, i.isEven ? a : b, 4, 1 - k),
-    );
-  }
-  cv.drawCircle(
-    at,
-    size * 0.6 * e,
-    _line(c, 0xFFFFFF, 4 * (1 - k), 0.9 * (1 - k)),
-  );
-}
-
-void _glint(
-  Canvas cv,
-  CelebrationContext c,
-  Offset p,
-  double r,
-  int hex,
-  double op,
-) {
-  if (op <= 0.03 || r <= 0.5) return;
-  final q = r * 0.16;
-  final path = Path()
-    ..moveTo(0, -r)
-    ..quadraticBezierTo(q, -q, r, 0)
-    ..quadraticBezierTo(q, q, 0, r)
-    ..quadraticBezierTo(-q, q, -r, 0)
-    ..quadraticBezierTo(-q, -q, 0, -r)
-    ..close();
-  cv.save();
-  cv.translate(p.dx, p.dy);
-  cv.drawPath(path, _fill(c, hex, op));
-  cv.drawCircle(Offset.zero, r * 0.18, _fill(c, 0xFFFFFF, op));
   cv.restore();
 }
 
@@ -542,71 +394,6 @@ CapPose _futbolPose(CelebrationContext c) {
 
 CapPose _futbolLoopPose(CelebrationContext c) => _loopBounce(c, 3, 15, 0.05);
 
-void _futbol(Canvas cv, CelebrationContext c) {
-  final g = _G(c);
-  final t = _ti(c);
-  final hitP = Offset(
-    g.head.dx - g.w * 0.5 - g.r * 0.5,
-    g.head.dy + g.w * 0.05,
-  );
-  const restX = 215.0;
-  Offset p;
-  var rot = 0.0;
-  if (t < 0.3) {
-    final u = _sp(t, 0.04, 0.3);
-    p = Offset(
-      _lerp(200, hitP.dx, u),
-      _lerp(g.ground, hitP.dy, _eo(u)) - 40 * 4 * u * (1 - u),
-    );
-    rot = u * 6;
-  } else {
-    final u = _sp(t, 0.3, 0.7);
-    double y;
-    if (u < 0.55) {
-      final v = u / 0.55;
-      y = _lerp(hitP.dy, g.ground, v * v);
-    } else if (u < 0.85) {
-      final v = (u - 0.55) / 0.3;
-      y = g.ground - 50 * 4 * v * (1 - v);
-    } else {
-      y = g.ground;
-    }
-    p = Offset(_lerp(hitP.dx, restX, _eo(u)), y);
-    rot = 6 - u * 8;
-  }
-  _burst(cv, c, hitP, _sp(t, 0.3, 0.45), 0xFFFFFF, 0x3FAE4A, g.r * 2);
-  _ball(cv, c, _Ball.soccer, p, g.r, rot: rot);
-  _bubble(
-    cv,
-    c,
-    ActiveL10n.current.sfxGoal,
-    Offset(g.head.dx + g.w * 0.62, g.head.dy - g.w * 0.12),
-    _back(_sp(t, 0.32, 0.46)),
-    0x1F7A2E,
-    tailDx: -22,
-  );
-  if (!c.reduceMotion) {
-    c.kind(cv, CelebrationKind.confetti, const [0x3FAE4A, 0xFFFFFF, 0x1F7A2E]);
-  }
-}
-
-void _futbolLoop(Canvas cv, CelebrationContext c) {
-  final g = _G(c);
-  final b = _bounceH(_lp(c) * 3);
-  _ball(
-    cv,
-    c,
-    _Ball.soccer,
-    Offset(215, g.ground - 150 * b),
-    g.r,
-    rot: _lp(c) * _tau * 3,
-  );
-}
-
-double _back(double x) => Curves.easeOutBack.transform(x.clamp(0.0, 1.0));
-
-// =============================================================== BASKETBOL ===
-
 CapPose _basketPose(CelebrationContext c) {
   final a = _hump(_sp(c.t, 0.4, 0.56));
   final b = _hump(_sp(c.t, 0.54, 0.7));
@@ -615,184 +402,12 @@ CapPose _basketPose(CelebrationContext c) {
 
 CapPose _basketLoopPose(CelebrationContext c) => _loopBounce(c, 2, 14, 0.03);
 
-void _basket(Canvas cv, CelebrationContext c) {
-  final g = _G(c);
-  final t = _ti(c);
-  const dropX = 470.0;
-  final passY = g.head.dy + g.w * 0.4;
-  Offset p;
-  var rot = 0.0;
-  if (t < 0.42) {
-    final u = _sp(t, 0.04, 0.42);
-    final baseMid = (g.ground + passY) / 2;
-    final h = math.max(60.0, baseMid - 112);
-    p = Offset(
-      _lerp(200, dropX, u),
-      _lerp(g.ground, passY, u) - h * 4 * u * (1 - u),
-    );
-    rot = u * 9;
-  } else {
-    final u = _sp(t, 0.42, 0.78);
-    double y;
-    if (u < 0.5) {
-      final v = u / 0.5;
-      y = _lerp(passY, g.ground, v * v);
-    } else if (u < 0.8) {
-      final v = (u - 0.5) / 0.3;
-      y = g.ground - 36 * 4 * v * (1 - v);
-    } else {
-      y = g.ground;
-    }
-    p = Offset(dropX + 4 * u, y);
-    rot = 9 + u * 3;
-  }
-  // Swish halkaları.
-  final k = _sp(t, 0.4, 0.7);
-  if (k > 0 && k < 1 && !c.reduceMotion) {
-    for (var i = 0; i < 3; i++) {
-      final kk = (k - i * 0.14).clamp(0.0, 1.0);
-      if (kk <= 0 || kk >= 1) continue;
-      cv.drawOval(
-        Rect.fromCenter(
-          center: Offset(dropX, passY + 4),
-          width: g.r * 2 + 80 * _eo(kk),
-          height: g.r * 0.9 + 28 * _eo(kk),
-        ),
-        _line(c, i.isEven ? 0xFFC145 : 0xFFFFFF, 4, 1 - kk),
-      );
-    }
-  }
-  _ball(cv, c, _Ball.basket, p, g.r, rot: rot);
-  _bubble(
-    cv,
-    c,
-    ActiveL10n.current.sfxSlam,
-    Offset(g.head.dx - g.w * 0.66, g.head.dy - g.w * 0.1),
-    _back(_sp(t, 0.44, 0.58)),
-    0xC25A12,
-    tailDx: 24,
-  );
-  if (!c.reduceMotion) {
-    c.kind(cv, CelebrationKind.embers, const [0xF28A2E, 0xFFC145, 0x26407F]);
-  }
-}
-
-void _basketLoop(Canvas cv, CelebrationContext c) {
-  final g = _G(c);
-  final l = _lp(c);
-  final b = _bounceH(l * 2);
-  _ball(
-    cv,
-    c,
-    _Ball.basket,
-    Offset(220, g.ground - 140 * b),
-    g.r * 1.05,
-    rot: l * _tau * 2,
-  );
-}
-
-// =============================================================== VOLEYBOL ===
-
 CapPose _voleyPose(CelebrationContext c) {
   final a = _hump(_sp(c.t, 0.44, 0.6));
   return CapPose(dy: -11 * a, scale: 1 + 0.03 * a, rotation: -0.04 * a);
 }
 
 CapPose _voleyLoopPose(CelebrationContext c) => _loopBounce(c, 2, 8, 0.025);
-
-void _voley(Canvas cv, CelebrationContext c) {
-  final g = _G(c);
-  final t = _ti(c);
-  const setX = 215.0;
-  const landX = 452.0;
-  final setY = g.head.dy + g.w * 0.45;
-  Offset p;
-  var rot = 0.0;
-  if (t < 0.26) {
-    final u = _sp(t, 0.02, 0.26);
-    p = Offset(setX, _lerp(g.ground, setY, _eo(u)));
-    rot = u * 5;
-  } else if (t < 0.46) {
-    final u = _sp(t, 0.26, 0.46);
-    p = Offset(_lerp(setX, landX, u), _lerp(setY, g.ground, u * u));
-    rot = 5 + u * 14;
-  } else {
-    final u = _sp(t, 0.46, 0.8);
-    double y;
-    if (u < 0.45) {
-      final v = u / 0.45;
-      y = g.ground - 50 * 4 * v * (1 - v);
-    } else if (u < 0.75) {
-      final v = (u - 0.45) / 0.3;
-      y = g.ground - 16 * 4 * v * (1 - v);
-    } else {
-      y = g.ground;
-    }
-    p = Offset(landX + 14 * _eo(u), y);
-    rot = 19 - 6 * u;
-  }
-  if (!c.reduceMotion) {
-    final k = _sp(t, 0.46, 0.8);
-    if (k > 0 && k < 1) {
-      for (var i = 0; i < 10; i++) {
-        final dir = i.isEven ? -1.0 : 1.0;
-        final sp = 20 + 40 * c.rand(i, 2);
-        final x = (landX + dir * sp * _eo(k)).clamp(_minX, _maxX);
-        final y = 470 - (8 + 28 * c.rand(i, 3)) * _eo(k);
-        cv.drawCircle(
-          Offset(x, y),
-          7 + 9 * c.rand(i, 4) * _eo(k),
-          _fill(c, i % 3 == 0 ? 0xE9CF8A : 0xF3DDA0, 0.85 * (1 - k)),
-        );
-      }
-    }
-  }
-  _burst(
-    cv,
-    c,
-    Offset(landX, g.ground),
-    _sp(t, 0.46, 0.64),
-    0xF7C93A,
-    0x3DB3E8,
-    g.r * 2.4,
-  );
-  _ball(cv, c, _Ball.volley, p, g.r, rot: rot);
-  _bubble(
-    cv,
-    c,
-    ActiveL10n.current.sfxSlam,
-    Offset(g.head.dx - g.w * 0.66, g.head.dy - g.w * 0.1),
-    _back(_sp(t, 0.48, 0.6)),
-    0x1A78B5,
-    tailDx: 24,
-  );
-}
-
-void _voleyLoop(Canvas cv, CelebrationContext c) {
-  final g = _G(c);
-  final l = _lp(c);
-  _ball(cv, c, _Ball.volley, Offset(466, g.ground), g.r, rot: 0.2);
-  const spots = [
-    [-0.6, -0.3, 1.0],
-    [0.6, -0.36, 0.8],
-    [-0.52, 0.3, 0.7],
-    [0.56, 0.26, 0.9],
-  ];
-  for (var i = 0; i < spots.length; i++) {
-    final s = spots[i];
-    final tw = 0.5 + 0.5 * math.sin(l * _tau + i * 1.7);
-    final x = (g.head.dx + s[0] * g.w).clamp(_minX + 10, _maxX - 10);
-    final y = math.max(_minY + 14, g.head.dy + s[1] * g.w);
-    _glint(
-      cv,
-      c,
-      Offset(x, y),
-      9 + 6 * s[2] * tw,
-      i.isEven ? 0xF7C93A : 0xFFFFFF,
-      0.35 + 0.65 * tw,
-    );
-  }
-}
 
 // =========================================================== KARA EJDERHA ===
 

@@ -3000,13 +3000,13 @@ abstract class AppLocalizations {
   /// No description provided for @privacySubtitle.
   ///
   /// In tr, this message translates to:
-  /// **'Çevrimdışı, reklamsız, veri toplamaz'**
+  /// **'Çevrimdışı su takibi, isteğe bağlı hava durumu'**
   String get privacySubtitle;
 
   /// No description provided for @privacyBody.
   ///
   /// In tr, this message translates to:
-  /// **'HydroSen tamamen cihazınızda çalışır. Hesap, reklam veya takip kodu yoktur; su kayıtlarınız ve ayarlarınız yalnızca telefonunuzda saklanır.\n\nYayın adresi:\nhttps://rectus21.github.io/hydrosen/privacy.html'**
+  /// **'Su takibi çevrimdışı çalışır. Canlı hava durumu isteğe bağlıdır. GPS kullanılmaz. Bir şehir seçip özelliği açarsan Open-Meteo seçilen şehrin merkez koordinatlarını ve IP adresini görür. Su kayıtların paylaşılmaz. Profil → Hava durumu bölümünden kapatabilirsin.\n\nYayın adresi:\nhttps://rectus21.github.io/hydrosen/privacy.html'**
   String get privacyBody;
 
   /// No description provided for @privacyCopyUrl.

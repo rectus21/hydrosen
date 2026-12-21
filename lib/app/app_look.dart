@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../features/thermos/art.dart';
 import '../features/thermos/thermos_theme.dart';
 import 'theme_scene.dart';
+import '../domain/weather.dart';
 
 /// Türkçe karakterleri (ç ğ ı İ ö ş ü) içeren (latin-ext) Google yazı
 /// tipleri. Paketin indirdiği dosyaların cmap tablosu tek tek denetlendi
@@ -700,6 +701,7 @@ class ThemeBackdrop extends StatelessWidget {
     super.key,
     required this.child,
     this.thermosKey,
+    this.weather,
     this.scroll,
   });
 
@@ -708,6 +710,7 @@ class ThemeBackdrop extends StatelessWidget {
   /// Termosun bulunduğu widget; sahne zeminini termosun durduğu yere hizalar.
   /// Verilmezse sahne sabit bir konuma oturur (ayarlar ekranı).
   final GlobalKey? thermosKey;
+  final SkyWeather? weather;
 
   /// Sahne içerikle birlikte kayıyorsa kaydırma denetleyicisi.
   final Listenable? scroll;
@@ -721,6 +724,7 @@ class ThemeBackdrop extends StatelessWidget {
       return ThemeScene(
         theme: scene,
         thermosKey: thermosKey,
+        weather: weather,
         scroll: scroll,
         child: child,
       );

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'scene_light.dart';
 import 'live_sky.dart';
+import 'weather_sky.dart';
+import '../domain/weather.dart';
 
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -26,10 +28,12 @@ class ThemeScene extends StatefulWidget {
     required this.child,
     this.thermosKey,
     this.scroll,
+    this.weather,
   });
 
   final ThermosTheme theme;
   final Widget child;
+  final SkyWeather? weather;
 
   /// Termosun bulunduğu widget; yoksa sahne sabit bir konuma oturur.
   final GlobalKey? thermosKey;
@@ -85,7 +89,9 @@ class _ThemeSceneState extends State<ThemeScene>
   void _syncAmbient() {
     final active =
         _active &&
-        (LiveSky.supports(widget.theme.id) || widget.theme.id == 'ejderha') &&
+        (widget.weather != null ||
+            LiveSky.supports(widget.theme.id) ||
+            widget.theme.id == 'ejderha') &&
         !MediaQuery.disableAnimationsOf(context) &&
         TickerMode.valuesOf(context).enabled;
     if (active && !_ambient.isAnimating) {
@@ -132,6 +138,7 @@ class _ThemeSceneState extends State<ThemeScene>
           sceneKey: _sceneKey,
           thermosKey: widget.thermosKey,
           ambient: _ambient,
+          weather: widget.weather,
           hour: hour,
           repaint: Listenable.merge([
             _ambient,
@@ -150,12 +157,14 @@ class _ScenePainter extends CustomPainter {
     required this.sceneKey,
     required this.thermosKey,
     required this.ambient,
+    required this.weather,
     required this.hour,
     super.repaint,
   });
 
   final ThermosTheme theme;
   final Animation<double> ambient;
+  final SkyWeather? weather;
   final double hour;
   final GlobalKey sceneKey;
   final GlobalKey? thermosKey;
@@ -402,7 +411,7 @@ class _ScenePainter extends CustomPainter {
         ambient.value,
         lake: theme.id == 'klasik',
       );
-      LiveSky.paint(canvas, size, theme.id, hour, ambient.value);
+      _paintSky(canvas, size);
       return;
     }
     canvas.save();
@@ -413,7 +422,33 @@ class _ScenePainter extends CustomPainter {
     canvas.drawPicture(_picture(theme));
     canvas.restore();
     paintSceneLight(canvas, size, hour, ambient.value, lake: false);
-    LiveSky.paint(canvas, size, theme.id, hour, ambient.value);
+    _paintSky(canvas, size);
+  }
+
+  void _paintSky(Canvas canvas, Size size) {
+    final sky = weather;
+    if (sky == null || sky == SkyWeather.clear) {
+      LiveSky.paint(canvas, size, theme.id, hour, ambient.value);
+    }
+    if (sky != null) {
+      const sheltered = {
+        'astronot',
+        'okyanus',
+        'balina',
+        'ahtapot',
+        'kedi',
+        'pofuduk',
+        'basketbol',
+      };
+      WeatherSky.paint(
+        canvas,
+        size,
+        sky,
+        LiveSky.dark.contains(theme.id) ? 23 : hour,
+        ambient.value,
+        sheltered: sheltered.contains(theme.id),
+      );
+    }
   }
 
   void _dayAtmosphere(Canvas canvas, double phase, bool cloud) {

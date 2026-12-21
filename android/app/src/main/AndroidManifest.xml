@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Android 13+: bildirim izni uygulama içinden istenir (hatırlatıcı açılırken). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Telefon yeniden başlayınca zamanlanmış hatırlatmalar geri kurulur. -->
