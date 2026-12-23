@@ -45,6 +45,11 @@ enum Motif {
 const sceneMotifs = <String, (Motif, Motif)>{
   'klasik': (Motif.bubbles, Motif.pearl),
   'cilek': (Motif.blossom, Motif.heart),
+  'altinkral': (Motif.ember, Motif.beam),
+  'korates': (Motif.lightning, Motif.ember),
+  'demirboga': (Motif.ember, Motif.bolt),
+  'bengal': (Motif.paws, Motif.lightning),
+  'kutupkurdu': (Motif.paws, Motif.aurora),
   'kaplan': (Motif.paws, Motif.lightning),
   'tekboynuz': (Motif.butterfly, Motif.aurora),
   'astronot': (Motif.planet, Motif.comet),

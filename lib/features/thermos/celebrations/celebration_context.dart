@@ -160,7 +160,13 @@ class CelebrationContext {
       eyeL: p(0.34, 0.48),
       eyeR: p(0.66, 0.48),
       nose: p(0.5, 0.61),
-      mouth: p(0.5, 0.72),
+      mouth: switch (theme.id) {
+        'korates' => p(.502, .674),
+        'bengal' => p(.507, .658),
+        'kutupkurdu' => p(.503, .68),
+        'demirboga' => p(.507, .648),
+        _ => p(.5, .72),
+      },
     );
   }
 

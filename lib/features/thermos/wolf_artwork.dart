@@ -41,8 +41,8 @@ class WolfArtwork {
 
   /// Raw cap coordinates; the painter subsequently applies chubby scaling/pose.
   static ui.Rect capRect(ThermosShape shape) => shape == ThermosShape.chubby
-      ? const ui.Rect.fromLTWH(230, -8, 220, 220)
-      : const ui.Rect.fromLTWH(260, 10, 160, 160);
+      ? const ui.Rect.fromLTWH(230, -15, 220, 220)
+      : const ui.Rect.fromLTWH(260, 22, 160, 160);
 
   /// Blend the lifted face in during each howl and settle between howls.
   static double howlLift({double? intro, double? loop}) {
@@ -65,7 +65,7 @@ class WolfArtwork {
 
   static ui.Offset mouth(ThermosShape shape, {double lift = 1}) {
     final rect = capRect(shape);
-    final fraction = 0.79 + (0.49 - 0.79) * lift;
+    final fraction = 0.74 + (0.70 - 0.74) * lift;
     return ui.Offset(rect.center.dx, rect.top + rect.height * fraction);
   }
 }

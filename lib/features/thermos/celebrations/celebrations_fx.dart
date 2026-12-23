@@ -33,6 +33,7 @@ const fxThemeIds = {
   'basketbol',
   'voleybol',
   'karaejderha',
+  'korates',
   'yarisarabasi',
   'kedi',
   'pofuduk',

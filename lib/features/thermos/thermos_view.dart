@@ -14,7 +14,9 @@ import 'package:sensors_plus/sensors_plus.dart' show AccelerometerEvent;
 import 'character_reaction.dart';
 import 'character_idle.dart';
 import 'character_stroke.dart';
+
 import 'package:flutter/gestures.dart' show DragStartBehavior;
+
 import 'hydration_mood.dart';
 import 'device_tilt.dart';
 import 'celebration_painter.dart';
@@ -107,15 +109,20 @@ class _ThermosViewState extends State<ThermosView>
   }
 
   void _advanceIdle() {
-    if (!_visible || !_active || widget.happy ||
+    if (!_visible ||
+        !_active ||
+        widget.happy ||
         widget.celebrationT?.value != null ||
         widget.celebrationLoop?.value != null ||
-        _dragging || _moodTimer != null || _pourStart != null) {
+        _dragging ||
+        _moodTimer != null ||
+        _pourStart != null) {
       _interruptIdle();
       return;
     }
     _moment = _sequence.sample(widget.theme.id, _time);
   }
+
   double? _tapStart;
   TouchStyle _touch = TouchStyle.tap;
   CharacterStroke? _stroke;
@@ -139,6 +146,7 @@ class _ThermosViewState extends State<ThermosView>
       });
     });
   }
+
   SipStyle? _lastSip;
   double _tapSide = 1;
 
@@ -290,17 +298,22 @@ class _ThermosViewState extends State<ThermosView>
     final deltaMl = now != null && before != null
         ? now - before
         : ((widget.progress - old.progress) * widget.goalMl).round();
-    if (widget.theme != old.theme || widget.shape != old.shape || deltaMl != 0) {
+    if (widget.theme != old.theme ||
+        widget.shape != old.shape ||
+        deltaMl != 0) {
       _stroke = null;
       _interruptIdle();
     }
-    if (widget.theme != old.theme || widget.happy != old.happy ||
-        widget.goalMl != old.goalMl || deltaMl < 0) {
+    if (widget.theme != old.theme ||
+        widget.happy != old.happy ||
+        widget.goalMl != old.goalMl ||
+        deltaMl < 0) {
       _clearMood();
       _tapStart = _sipStart = null;
     }
     if (deltaMl > 0) {
-      if (!widget.happy && widget.theme == old.theme &&
+      if (!widget.happy &&
+          widget.theme == old.theme &&
           widget.goalMl == old.goalMl) {
         _showSipMood();
       }
@@ -353,7 +366,10 @@ class _ThermosViewState extends State<ThermosView>
 
   Offset _designPoint(Offset local) {
     final size = context.size!;
-    final scale = math.min(size.width / designRect.width, size.height / designRect.height);
+    final scale = math.min(
+      size.width / designRect.width,
+      size.height / designRect.height,
+    );
     return designRect.center + (local - size.center(Offset.zero)) / scale;
   }
 
@@ -364,9 +380,12 @@ class _ThermosViewState extends State<ThermosView>
     _wake();
     final start = _designPoint(d.localPosition);
     final neck = widget.shape == ThermosShape.chubby ? 208.0 : 178.0;
-    _stroke = !_reduceMotion && widget.celebrationT?.value == null &&
-        (start.dx - 340).abs() <= (start.dy <= neck ? 94 : 78) &&
-        start.dy >= 12 && start.dy <= 480
+    _stroke =
+        !_reduceMotion &&
+            widget.celebrationT?.value == null &&
+            (start.dx - 340).abs() <= (start.dy <= neck ? 94 : 78) &&
+            start.dy >= 12 &&
+            start.dy <= 480
         ? CharacterStroke(start, neck, d.sourceTimeStamp ?? Duration.zero)
         : null;
   }
@@ -375,7 +394,10 @@ class _ThermosViewState extends State<ThermosView>
     _dragDx += d.delta.dx;
     final stroke = _stroke;
     if (stroke != null) {
-      final touch = stroke.move(_designPoint(d.localPosition), d.sourceTimeStamp ?? Duration.zero);
+      final touch = stroke.move(
+        _designPoint(d.localPosition),
+        d.sourceTimeStamp ?? Duration.zero,
+      );
       if (touch != null) _respond(touch, _dragDx < 0 ? -1 : 1);
       if (stroke.head) return;
     }
@@ -521,9 +543,16 @@ class _ThermosViewState extends State<ThermosView>
             final mood = ct == null && (widget.happy || _moodTimer != null)
                 ? HydrationMood.at(widget.progress)
                 : null;
-            final moment = _reduceMotion || !_active || !_visible ||
-                    ct != null || lp != null || widget.happy ||
-                    reaction.tap != null || reaction.sip != null || mood != null
+            final moment =
+                _reduceMotion ||
+                    !_active ||
+                    !_visible ||
+                    ct != null ||
+                    lp != null ||
+                    widget.happy ||
+                    reaction.tap != null ||
+                    reaction.sip != null ||
+                    mood != null
                 ? null
                 : _moment;
             return CustomPaint(
@@ -540,8 +569,10 @@ class _ThermosViewState extends State<ThermosView>
                 umbrellaSway: sway,
                 idleWave: !_reduceMotion,
                 blink: widget.theme.id == 'panda' && ct != null && !poseOff
-                    ? PandaMoment.blink(ct, night: night) && BlinkArtwork.imageFor('panda') != null
-                    : (moment?.closed ?? false) || _blinkFrame(reaction, ct != null),
+                    ? PandaMoment.blink(ct, night: night) &&
+                          BlinkArtwork.imageFor('panda') != null
+                    : (moment?.closed ?? false) ||
+                          _blinkFrame(reaction, ct != null),
                 shape: widget.shape,
                 theme: widget.theme,
                 level: _shown,
@@ -562,11 +593,20 @@ class _ThermosViewState extends State<ThermosView>
                 sceneLuma: night
                     ? 0.15
                     : IllustratedArtwork.midLuma[widget.theme.id],
-                capPose: moment != null && widget.theme.id != 'kurt'
+                capPose:
+                    posePainter != null &&
+                        wildThemeIds.contains(widget.theme.id)
+                    ? resolveCapPose(posePainter)
+                    : moment != null && widget.theme.id != 'kurt'
                     ? moment.pose(reaction.lean)
-                    : posePainter == null || reaction.sip != null || reaction.tap != null
-                    ? reaction.pose(widget.theme.id,
-                        mood: mood, time: _reduceMotion ? 0 : _time)
+                    : posePainter == null ||
+                          reaction.sip != null ||
+                          reaction.tap != null
+                    ? reaction.pose(
+                        widget.theme.id,
+                        mood: mood,
+                        time: _reduceMotion ? 0 : _time,
+                      )
                     : resolveCapPose(posePainter),
               ),
             );

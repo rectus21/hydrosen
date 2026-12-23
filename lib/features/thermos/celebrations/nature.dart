@@ -1,3 +1,5 @@
+import 'atmosphere.dart';
+
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
@@ -15,8 +17,8 @@ const natureScenes = <String, SignatureCelebration>{
   'maymun': _draw,
   'geyik': _draw,
   'fil': _draw,
-  'ejderha': _draw,
-  'maviejderha': _draw,
+  'ejderha': dragonBreath,
+  'maviejderha': dragonBreath,
   'ahtapot': _draw,
   'deve': _draw,
   'zurafa': _draw,
@@ -68,8 +70,6 @@ class _Scene {
         scarf();
         break;
       case 'fil':
-      case 'ejderha':
-      case 'maviejderha':
         breath();
         break;
       case 'deve':
@@ -80,7 +80,7 @@ class _Scene {
         if (id == 'ayi') honey();
         if (id == 'kirpi') apples();
     }
-    if (!{'fil', 'ejderha', 'maviejderha'}.contains(id)) sides();
+    if (id != 'fil') sides();
   }
 
   void at(Offset p, double angle, double scale, void Function() draw) {
@@ -188,66 +188,13 @@ class _Scene {
   }
 
   void breath() {
-    final water = id == 'fil', ice = id == 'maviejderha';
-    final p = water ? c.capImagePt(.51, .27) : c.capImagePt(.55, .72);
-    final length = (water ? 107 : 111) * (.84 + .14 * sin(2 * phase));
-    at(p, water ? -.08 : .09 * sin(phase * 2), 1, () {
-      if (ice) cv.scale(-1, 1);
-      if (!water) {
-        for (int i = 0; i < 4; i++) {
-          final h = 26.0 - i * 5,
-              dx = length * (1 - i * .15),
-              s = h * sin(phase * 4 + i);
-          final tongue = Path()
-            ..moveTo(0, 0)
-            ..cubicTo(dx * .35, -6, dx * .43, -2 * h, dx, s)
-            ..quadraticBezierTo(dx * .8, s + 6, dx * .65, h * .24)
-            ..lineTo(dx * .84, h)
-            ..cubicTo(dx * .53, h * .58, dx * .3, 12, 0, 0);
-          cv.drawPath(
-            tongue,
-            _paint(
-              (ice
-                  ? const [0x881075ff, 0xcc34cdff, 0xffabfbff, _white]
-                  : const [0x99ff4a00, 0xffff7e00, 0xffffcf24, 0xfffff4be])[i],
-            ),
-          );
-        }
-      }
-      for (int i = 0; i < (water ? 38 : 27); i++) {
+    final length = 107 * (.84 + .14 * sin(2 * phase));
+    at(c.capImagePt(.51, .27), -.08, 1, () {
+      for (int i = 0; i < 38; i++) {
         final k = (c.rand(i, 4) + (c.looping ? 1 : 3) * t) % 1;
         final spread = c.rand(i, 5) - .5;
-        final q = Offset(
-          length * k,
-          water ? (-188 * k + 216 * k * k + spread * 60 * k) : k * spread * 66,
-        );
-        final r = (water ? 5 : 3.5) * (.32 + c.rand(i, 2)) * sin(pi * k);
-        if (water) {
-          orb(q, r, 0xff75dfff, 0xff138dd8);
-        } else if (ice) {
-          at(q, k * 6, r, () {
-            cv.drawPath(
-              Path()
-                ..moveTo(-2, 0)
-                ..lineTo(0, -1)
-                ..lineTo(2, 0)
-                ..lineTo(0, 1)
-                ..close(),
-              _paint(0xffd5fcff),
-            );
-            cv.drawLine(
-              const Offset(-2, 0),
-              const Offset(2, 0),
-              _line(0xff4ebff5, .4),
-            );
-          });
-        } else {
-          cv.drawLine(
-            q,
-            q + Offset(r * 1.8, -r),
-            _line(i.isEven ? 0xffffdf63 : 0xffff7728, r),
-          );
-        }
+        final q = Offset(length * k, -188 * k + 216 * k * k + spread * 60 * k);
+        orb(q, 5 * (.32 + c.rand(i, 2)) * sin(pi * k), 0xff75dfff, 0xff138dd8);
       }
     });
   }

@@ -1,9 +1,10 @@
+import 'atmosphere.dart';
 import '../../../l10n/l10n.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 
-import '../thermos_painter.dart';
 import '../illustrated_artwork.dart';
 import '../wolf_artwork.dart';
 import 'celebration_context.dart';
@@ -93,30 +94,6 @@ double _sm(double x) => CelebrationContext.easeInOut(x);
 double _fadeIO(double p, [double a = 0.12, double b = 0.2]) =>
     math.min((p / a).clamp(0.0, 1.0), ((1 - p) / b).clamp(0.0, 1.0));
 
-/// Yumusak buhar/toz topu.
-void _puff(
-  Canvas canvas,
-  CelebrationContext c,
-  Offset p,
-  double r,
-  double o, [
-  int a = 0xFFFFFF,
-  int b = 0xE6EDF2,
-]) {
-  if (o <= 0.01 || r <= 0.3) return;
-  canvas.drawCircle(p, r, c.solid(a, o));
-  canvas.drawCircle(
-    p + Offset(-r * 0.45, r * 0.25),
-    r * 0.6,
-    c.solid(0xF3F6F8, o * 0.9),
-  );
-  canvas.drawCircle(
-    p + Offset(r * 0.5, r * 0.2),
-    r * 0.55,
-    c.solid(b, o * 0.8),
-  );
-}
-
 void _heart(
   Canvas canvas,
   CelebrationContext c,
@@ -150,9 +127,6 @@ void _heart(
 
 // --- Boga: burun buhari + hirlama + toz ---------------------------------------
 
-const _bogaNostrilsChubby = [Offset(322, 160), Offset(358, 160)];
-const _bogaNostrilsSlim = [Offset(329, 143), Offset(351, 143)];
-
 /// Turda 2 horultu: 0..1..0 (yarim periyot sessiz).
 double _bogaBurst(double loop) {
   final q = (2 * loop) % 1;
@@ -169,63 +143,7 @@ CapPose _bogaPose(CelebrationContext c) {
   );
 }
 
-void _bogaLoop(Canvas canvas, CelebrationContext c) {
-  final g = _L(canvas, c);
-  final burst = _bogaBurst(c.loop);
-  final k = c.chubby ? chubbyCapScale : 1.0;
-  final sz = (c.chubby ? 1.0 : 0.85) * (0.8 + k * 0.2);
-
-  // Taban tozu: her horultuda iki yana yayilir.
-  final gl = c.glass;
-  final ground = gl.bottom - 4;
-  for (var side = 0; side < 2; side++) {
-    final dir = side == 0 ? -1.0 : 1.0;
-    for (var i = 0; i < 4; i++) {
-      final p = g.cyc(2, -0.18 - i * 0.012) / 0.55;
-      if (p >= 1) continue;
-      final e = CelebrationContext.easeOut(p);
-      final reach = 14 + 34 * c.rand(i, 21 + side);
-      final x = (side == 0 ? gl.left : gl.right) + dir * (6 + reach * e);
-      final y = ground - 6 * e - i * 3;
-      final r = (10 + 20 * e) * (0.8 + 0.25 * c.rand(i, 25));
-      final o = (1 - p) * math.min(p * 10, 1.0);
-      canvas.drawCircle(
-        Offset(x, y),
-        r,
-        c.solid(const [0xEBDCC0, 0xD6C09A, 0xFFF3DC][i % 3], o),
-      );
-      canvas.drawCircle(
-        Offset(x + r * 0.35, y - r * 0.25),
-        r * 0.55,
-        c.solid(0xFFF3DC, o * 0.35),
-      );
-    }
-  }
-
-  // Burun buhari: surekli, horultuda kabarir.
-  final illustrated = c.hasIllustratedCap;
-  final nostrils = c.chubby ? _bogaNostrilsChubby : _bogaNostrilsSlim;
-  const puffs = 6;
-  for (var side = 0; side < 2; side++) {
-    final dir = side == 0 ? -1.0 : 1.0;
-    final base = illustrated
-        ? c.nose + Offset(dir * c.capWidth * 0.085, c.capWidth * 0.015)
-        : c.capPt(nostrils[side].dx, nostrils[side].dy);
-    for (var i = 0; i < puffs; i++) {
-      final p = g.cyc(3, i / puffs + side * 0.08);
-      final e = CelebrationContext.easeOut(p);
-      final amp = 0.85 + 0.45 * burst;
-      final r = (7 + 22 * e) * sz * amp;
-      final pos =
-          base +
-          Offset(
-            dir * (10 + 52 * e * amp) + math.sin(p * 6 + i + side) * 4,
-            -2 - 62 * e * amp,
-          );
-      _puff(canvas, c, pos, r, 0.85 * math.sin(p * math.pi));
-    }
-  }
-}
+void _bogaLoop(Canvas canvas, CelebrationContext c) => bullBreath(canvas, c);
 
 // --- Kedi: pati sallar + kuyruk + kalpler -----------------------------------------
 
@@ -626,8 +544,7 @@ void _koalaLoop(Canvas canvas, CelebrationContext c) {
 
 // --- Panda: bambu cirpar, kirintilar ucar -----------------------------------------------
 
-CapPose _pandaPose(CelebrationContext c) =>
-    c.painter.night
+CapPose _pandaPose(CelebrationContext c) => c.painter.night
     ? CapPose(dy: _ph(c, 1) * 1.2, rotation: _ph(c, 1) * .018)
     : CapPose(dy: _ph(c, 3).abs() * 4.5, rotation: _ph(c, 3) * 0.035);
 

@@ -1,4 +1,5 @@
 import 'nature.dart';
+import 'royal.dart';
 import '../celebration_painter.dart';
 import 'celebration_context.dart';
 import 'celebrations_g1.dart';
@@ -14,6 +15,11 @@ export 'celebrations_fx.dart' show fxThemeIds;
 
 /// Tüm imza kutlamaları (tema id -> çizim). Yeni giriş g1..g4 dosyalarına eklenir.
 final Map<String, SignatureCelebration> signatureCelebrations = {
+  'bengal': wildCall,
+  'kutupkurdu': wildCall,
+  'korates': sportsCelebrations['karaejderha']!,
+  'demirboga': g2Celebrations['boga']!,
+  'altinkral': royal,
   ...g1Celebrations,
   ...g2Celebrations,
   ...g3Celebrations,
@@ -26,6 +32,11 @@ final Map<String, SignatureCelebration> signatureCelebrations = {
 
 /// İsteğe bağlı kapak hareketleri (tema id -> poz).
 final Map<String, CapPoseFn> signatureCapPoses = {
+  'bengal': royalPose,
+  'kutupkurdu': royalPose,
+  'korates': sportsCapPoses['karaejderha']!,
+  'demirboga': g2CapPoses['boga']!,
+  'altinkral': royalPose,
   ...g1CapPoses,
   ...g2CapPoses,
   ...g3CapPoses,
@@ -39,6 +50,11 @@ final Map<String, CapPoseFn> signatureCapPoses = {
 /// imza kutlamaları (tema id -> çizim). Yoksa imzanın orta bölümü döngülenir.
 /// Bağlamda `ctx.looping`, `ctx.loop` (0..1), `ctx.loopCount`, `ctx.intensity`.
 final Map<String, SignatureCelebration> signatureLoops = {
+  'bengal': wildCall,
+  'kutupkurdu': wildCall,
+  'korates': sportsLoops['karaejderha']!,
+  'demirboga': g2Loops['boga']!,
+  'altinkral': royal,
   ...g1Loops,
   ...g2Loops,
   ...g3Loops,
@@ -52,6 +68,10 @@ final Map<String, SignatureCelebration> signatureLoops = {
 /// Döngü evresi için isteğe bağlı kapak pozları (yoksa [signatureCapPoses]
 /// kullanılır, döngü eşlemesiyle).
 final Map<String, CapPoseFn> signatureLoopPoses = {
+  'bengal': royalPose,
+  'kutupkurdu': royalPose,
+  'korates': sportsLoopPoses['karaejderha']!,
+  'demirboga': g2LoopPoses['boga']!,
   ...g1LoopPoses,
   ...g2LoopPoses,
   ...g3LoopPoses,

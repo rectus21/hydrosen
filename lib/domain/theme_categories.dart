@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 /// [kThemeOtherCategory] altında toplanır.
 const String kThemeOtherCategory = 'Diğer';
 const List<String> kThemeCategories = [
+  'Vahşi Güç',
   'Hayvanlar',
   'Meyve ve tatlılar',
   'Spor',
@@ -15,6 +16,11 @@ const List<String> kThemeCategories = [
 
 /// Tema id -> kategori. Yeni temayı eklemek/taşımak için yalnız burayı düzenle.
 const Map<String, String> kThemeCategoryOf = {
+  'altinkral': 'Vahşi Güç',
+  'bengal': 'Vahşi Güç',
+  'korates': 'Vahşi Güç',
+  'kutupkurdu': 'Vahşi Güç',
+  'demirboga': 'Vahşi Güç',
   // Hayvanlar
   'kedi': 'Hayvanlar',
   'pofuduk': 'Hayvanlar',
@@ -79,6 +85,7 @@ const Map<String, String> kThemeCategoryOf = {
 
 /// Kategori kimliğinin (Türkçe anahtar) arayüzdeki adı.
 String themeCategoryLabel(AppLocalizations l, String id) => switch (id) {
+  'Vahşi Güç' => l.localeName.startsWith('en') ? 'Wild Power' : 'Vahşi Güç',
   'Hayvanlar' => l.catAnimals,
   'Meyve ve tatlılar' => l.catFruitsTreats,
   'Spor' => l.catSports,
@@ -101,4 +108,3 @@ Map<String, List<ThermosTheme>> groupThemesByCategory([
   out.removeWhere((_, v) => v.isEmpty);
   return out;
 }
-

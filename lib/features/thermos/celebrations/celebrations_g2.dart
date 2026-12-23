@@ -1,10 +1,11 @@
 import '../../../l10n/l10n.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 
 import '../celebration_style.dart';
-import '../thermos_painter.dart';
+import 'atmosphere.dart';
 import '../illustrated_artwork.dart';
 import '../wolf_artwork.dart';
 import 'celebration_context.dart';
@@ -559,11 +560,11 @@ CapPose _pandaPose(CelebrationContext c) {
 void _panda(Canvas canvas, CelebrationContext c) {
   final g = G2(canvas, c);
   final u = g.u;
-  pandaForest(canvas,c,g);
+  pandaForest(canvas, c, g);
   canvas.save();
   if (!g.still) canvas.translate(0, -PandaMoment.lift(c.t));
   if (c.painter.night) {
-    pandaFriend(canvas,c,g);
+    pandaFriend(canvas, c, g);
     canvas.restore();
     return;
   }
@@ -572,8 +573,8 @@ void _panda(Canvas canvas, CelebrationContext c) {
   final mouth = illustrated ? c.mouth : g.at(340, 176, 340, 152);
   // Bambu govdesi agizdan sag alta uzanir.
   final tip = mouth + Offset(-3 * u, 3 * u + chew * 1.5 * u);
-  final bite = 1 - .32 * c.span(.3,.42) - .23 * c.span(.58,.71);
-  final end = tip + Offset(92 * u, (62+8*chew) * u)*bite;
+  final bite = 1 - .32 * c.span(.3, .42) - .23 * c.span(.58, .71);
+  final end = tip + Offset(92 * u, (62 + 8 * chew) * u) * bite;
   const stalk = 0x7CC15A, node = 0x4F8F3A, lite = 0xB4E08C;
   g.line(tip, end, 13 * u, node);
   g.line(tip, end, 10.4 * u, stalk);
@@ -796,10 +797,6 @@ void _koyun(Canvas canvas, CelebrationContext c) {
 
 // --- Boga: burun buhari + kafa sallama + taban tozu -----------------------------------------
 
-/// Boga kapaginin burun delikleri, ham kapak koordinatinda (tombul, ince).
-const _bogaNostrilsChubby = [Offset(322, 160), Offset(358, 160)];
-const _bogaNostrilsSlim = [Offset(329, 143), Offset(351, 143)];
-
 /// Kafa sallama: hizli yatay-donus titresimi, sona dogru sonumlenir.
 CapPose _bogaShake(CelebrationContext ctx) {
   final t = ctx.t;
@@ -810,79 +807,8 @@ CapPose _bogaShake(CelebrationContext ctx) {
   return CapPose(rotation: s * 0.07 * env, dx: s * 2.2 * env);
 }
 
-void _bogaSteam(Canvas canvas, CelebrationContext ctx) {
-  _bogaDust(canvas, ctx);
-  final illustrated = ctx.hasIllustratedCap;
-  final nostrils = ctx.chubby ? _bogaNostrilsChubby : _bogaNostrilsSlim;
-  final k = ctx.chubby ? chubbyCapScale : 1.0;
-  const puffs = 5;
-  for (var side = 0; side < 2; side++) {
-    final dir = side == 0 ? -1.0 : 1.0;
-    final base = illustrated
-        ? ctx.nose + Offset(dir * ctx.capWidth * 0.085, ctx.capWidth * 0.015)
-        : ctx.capPt(nostrils[side].dx, nostrils[side].dy);
-    for (var i = 0; i < puffs; i++) {
-      // Her buhar topu kendi gecikmesiyle baslar; hareketsizde sabit kare.
-      final delay = (i / puffs) * 0.55 + side * 0.04;
-      final p = ctx.reduceMotion
-          ? (i + 1) / (puffs + 1) * 0.9
-          : ((ctx.t - delay) / 0.4).clamp(0.0, 1.0);
-      if (p <= 0 || p >= 1) continue;
-      final e = CelebrationContext.easeOut(p);
-      final r = (5 + 17 * e) * (ctx.chubby ? 1.0 : 0.85) * (0.8 + k * 0.2);
-      final c =
-          base +
-          Offset(
-            dir * (6 + 26 * e) + math.sin(p * 5 + i + side) * 5,
-            -4 - 78 * e,
-          );
-      final fade = math.sin(p * math.pi).clamp(0.0, 1.0);
-      final o = 0.75 * fade;
-      canvas.drawCircle(c, r, ctx.solid(0xFFFFFF, o));
-      canvas.drawCircle(
-        c + Offset(-r * 0.45, r * 0.25),
-        r * 0.6,
-        ctx.solid(0xF3F6F8, o * 0.9),
-      );
-      canvas.drawCircle(
-        c + Offset(r * 0.5, r * 0.2),
-        r * 0.55,
-        ctx.solid(0xE6EDF2, o * 0.8),
-      );
-    }
-  }
-}
-
-/// Termos tabaninda her kafa sallayista kopan toz bulutu.
-void _bogaDust(Canvas canvas, CelebrationContext ctx) {
-  final gl = ctx.glass;
-  final ground = gl.bottom - 4;
-  const stomps = [0.1, 0.3, 0.5, 0.7];
-  const cols = [0xEBDCC0, 0xD6C09A, 0xFFF3DC];
-  for (var s = 0; s < stomps.length; s++) {
-    for (var side = 0; side < 2; side++) {
-      for (var i = 0; i < 4; i++) {
-        final p = ctx.reduceMotion
-            ? (s == 1 ? (0.25 + i * 0.12) : -1.0)
-            : ((ctx.t - stomps[s] - i * 0.012) / 0.2);
-        if (p <= 0 || p >= 1) continue;
-        final dir = side == 0 ? -1.0 : 1.0;
-        final e = CelebrationContext.easeOut(p);
-        final reach = 14 + 34 * ctx.rand(s * 8 + i, 21 + side);
-        final x = (side == 0 ? gl.left : gl.right) + dir * (6 + reach * e);
-        final y = ground - 6 * e - i * 3 + (1 - e) * 2;
-        final r = (10 + 20 * e) * (0.8 + 0.25 * ctx.rand(s * 8 + i, 25));
-        final o = (1 - p) * 1.0;
-        canvas.drawCircle(Offset(x, y), r, ctx.paintOf(cols[(i + s) % 3], o));
-        canvas.drawCircle(
-          Offset(x + r * 0.35, y - r * 0.25),
-          r * 0.55,
-          ctx.paintOf(0xFFF3DC, o * 0.35),
-        );
-      }
-    }
-  }
-}
+void _bogaSteam(Canvas canvas, CelebrationContext ctx) =>
+    bullBreath(canvas, ctx);
 
 // --- Kurbaga: dil cikar, sinek yakalar -----------------------------------------------------
 

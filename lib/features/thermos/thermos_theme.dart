@@ -932,3 +932,11 @@ void _kampB(Art a, bool happy) {
   }
   _compass(a, 340, 122, 16);
 }
+
+const wildThemeIds = {
+  'altinkral',
+  'bengal',
+  'kutupkurdu',
+  'demirboga',
+  'korates',
+};

@@ -8,6 +8,8 @@ class FxSprites {
   FxSprites._();
 
   static const names = <String>[
+    'plume_mist',
+    'plume_fire',
     'kopek_bone',
     'kopek_paw',
     'penguen_aurora',
@@ -72,7 +74,21 @@ class FxSprites {
   /// Civciv, avokado kutlamasındaki nota görselini de kullanır.
   static Future<void> loadTheme(String id) => _loadGroup(
     names.where(
-      (n) => n.startsWith('${id}_') || (id == 'civciv' && n == 'avokado_note'),
+      (n) =>
+          (n == 'plume_mist' &&
+              (id == 'demirboga' ||
+                  id == 'korates' ||
+                  id == 'boga' ||
+                  id == 'karaejderha')) ||
+          (n == 'plume_fire' &&
+              const {
+                'ejderha',
+                'maviejderha',
+                'karaejderha',
+                'korates',
+              }.contains(id)) ||
+          n.startsWith('${id}_') ||
+          (id == 'civciv' && n == 'avokado_note'),
     ),
   );
 

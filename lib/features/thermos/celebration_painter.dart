@@ -181,19 +181,23 @@ class CelebrationPainter extends CustomPainter {
     canvas.scale(scale);
     canvas.translate(-designRect.left, -designRect.top);
     // Sprite tabanlı kutlamalar (fxThemeIds) kart kırpmasına tabi değildir.
-    if (!fxThemeIds.contains(theme.id)) {
+    final family = theme.id;
+    if (!fxThemeIds.contains(family)) {
       canvas.clipRRect(
         RRect.fromRectAndRadius(designRect, const Radius.circular(24)),
       );
     }
     if (!looping &&
+        !wildThemeIds.contains(theme.id) &&
+        family != 'boga' &&
+        family != 'karaejderha' &&
         !matchIds.contains(theme.id) &&
         !natureScenes.containsKey(theme.id)) {
       SceneMotifs(canvas, theme, t, night).draw();
     }
     final signature =
-        (looping ? signatureLoops[theme.id] : null) ??
-        signatureCelebrations[theme.id];
+        (looping ? signatureLoops[family] : null) ??
+        signatureCelebrations[family];
     if (signature != null) {
       // İmza kutlaması genel efektin yerine geçer; kapağın üstünde çizilir.
       signature(

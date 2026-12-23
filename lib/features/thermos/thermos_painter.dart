@@ -24,6 +24,10 @@ import 'wolf_artwork.dart';
 import 'illustrated_artwork.dart';
 
 part 'bottle_finish.dart';
+part 'panda_glass.dart';
+part 'glass_patterns.dart';
+part 'signature_glass.dart';
+part 'king.dart';
 
 /// Taslaklardaki koordinat sistemi: 680x520 tuvalin arka plan kartı.
 const designRect = Rect.fromLTWH(120, 8, 440, 504);
@@ -215,7 +219,17 @@ class ThermosPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(body);
     if (level > 0) _water(canvas, geo);
+    if (theme.id == 'panda') _bambooGlass(canvas, geo);
+    if (_inlays[theme.id] case final inlay?) _signature(canvas, geo, inlay);
     _glass(canvas, geo, body);
+    final wild = const {
+      'bengal',
+      'korates',
+      'kutupkurdu',
+      'demirboga',
+    }.contains(theme.id);
+    if (wild) _wildEtching(canvas, geo, theme);
+    if (theme.id == 'altinkral') _savanna(canvas, geo, time);
     canvas.restore();
 
     canvas.drawPath(
@@ -226,15 +240,44 @@ class ThermosPainter extends CustomPainter {
         ..color = theme.edge.withValues(alpha: .84),
     );
 
-    _bands(canvas, geo);
+    if (wild) {
+      _wildBand(canvas, geo.base, theme);
+      _wildBand(
+        canvas,
+        Rect.fromCenter(
+          center: Offset(340, geo.neck.bottom - 9),
+          width: 98,
+          height: 22,
+        ),
+        theme,
+      );
+    } else if (theme.id == 'altinkral') {
+      _regalMetal(canvas, geo.base);
+      _regalMetal(
+        canvas,
+        Rect.fromCenter(
+          center: Offset(340, geo.neck.bottom - 9),
+          width: 98,
+          height: 22,
+        ),
+      );
+    } else {
+      _bands(canvas, geo);
+    }
+    if (wildThemeIds.contains(theme.id)) {
+      _wildShimmer(canvas, geo, theme, _shineX, _bloom);
+    }
     _marks(canvas, geo);
     if (addedMl > 0 && pourAge != null) _amount(canvas, geo, pourAge!);
     final cap = shape == ThermosShape.chubby ? theme.capChubby : theme.capSlim;
     final companion = theme.id != 'panda' && mood != null;
     final idle = reaction.sip == null && reaction.tap == null && !happy;
-    final joyful = companion && idle &&
+    final joyful =
+        companion &&
+        idle &&
         (mood == HydrationMood.cheerful || mood == HydrationMood.excited);
-    final grinning = happy || reaction.smiling || joyful || moment?.smile == true;
+    final grinning =
+        happy || reaction.smiling || joyful || moment?.smile == true;
     final posed = !capPose.isIdentity;
     if (posed) {
       final pivotY = shape == ThermosShape.chubby ? 208.0 : 178.0;
@@ -253,7 +296,6 @@ class ThermosPainter extends CustomPainter {
         canvas.translate(-340, -208);
       }
       final rect = WolfArtwork.capRect(shape);
-      final split = rect.top + rect.height * 0.877;
       void draw(ui.Image image, double opacity, {bool add = false}) {
         canvas.drawImageRect(
           image,
@@ -266,15 +308,7 @@ class ThermosPainter extends CustomPainter {
         );
       }
 
-      // The band never pitches, rotates, or changes between expressions.
-      canvas.save();
-      canvas.clipRect(Rect.fromLTRB(rect.left, split, rect.right, rect.bottom));
-      draw(artwork.normal, 1);
-      canvas.restore();
-      final head = Rect.fromLTRB(rect.left, rect.top, rect.right, split);
-      canvas.save();
-      canvas.clipRect(head);
-      canvas.saveLayer(head, Paint());
+      canvas.saveLayer(rect, Paint());
       final lift = blink
           ? 0.0
           : reaction.tap != null
@@ -289,7 +323,6 @@ class ThermosPainter extends CustomPainter {
       draw(head0, 1 - lift);
       if (lift > 0) draw(artwork.howl, lift, add: true);
       canvas.restore();
-      canvas.restore();
       moment?.paint(canvas, rect, theme.id);
       canvas.restore();
     } else if (IllustratedArtwork.byId[theme.id] case final illustrated?) {
@@ -299,7 +332,9 @@ class ThermosPainter extends CustomPainter {
         canvas.scale(chubbyCapScale);
         canvas.translate(-340, -208);
       }
-      final smile = !blink && grinning;
+      final smile = (wild || theme.id == 'altinkral')
+          ? happy
+          : !blink && grinning;
       final image = smile
           ? illustrated.happy
           : (blink ? BlinkArtwork.imageFor(theme.id) : null) ??
@@ -310,11 +345,20 @@ class ThermosPainter extends CustomPainter {
         happy: smile,
         image: image,
       );
-      final src = IllustratedArtwork.capSourceRect(theme.id, image, happy: smile);
+      final src = IllustratedArtwork.capSourceRect(
+        theme.id,
+        image,
+        happy: smile,
+      );
       if (moment?.action == IdleAction.listen) {
         moment!.drawListening(canvas, theme.id, image, src, rect);
       } else {
-        canvas.drawImageRect(image, src, rect, Paint()..filterQuality = FilterQuality.medium);
+        canvas.drawImageRect(
+          image,
+          src,
+          rect,
+          Paint()..filterQuality = FilterQuality.medium,
+        );
       }
       moment?.paint(canvas, rect, theme.id);
       if (theme.id == 'panda' && idle) {
@@ -342,15 +386,22 @@ class ThermosPainter extends CustomPainter {
       AccessoryArt(item).paint(canvas, const Size(72, 43.2));
       canvas.restore();
     }
-    if (theme.id != 'panda' && reaction.tap != null && reaction.touch == TouchStyle.tap) {
+    if (theme.id != 'panda' &&
+        reaction.tap != null &&
+        reaction.touch == TouchStyle.tap) {
       SceneMotifs(canvas, theme, reaction.tap!, night).companion(
-        mood: mood ?? HydrationMood.curious, pivot: pivot, time: time,
+        mood: mood ?? HydrationMood.curious,
+        pivot: pivot,
+        time: time,
         style: night ? SipStyle.bounce : SipStyle.twirl,
       );
-    } else if (companion && reaction.tap == null &&
+    } else if (companion &&
+        reaction.tap == null &&
         (idle || reaction.sip != null)) {
-      SceneMotifs(canvas,theme,reaction.sip ?? .65,night).companion(
-        mood: mood!, pivot: pivot, time: idleWave ? time : 0,
+      SceneMotifs(canvas, theme, reaction.sip ?? .65, night).companion(
+        mood: mood!,
+        pivot: pivot,
+        time: idleWave ? time : 0,
         style: reaction.sip == null ? null : reaction.sipStyle,
       );
     } else {
@@ -387,6 +438,24 @@ class ThermosPainter extends CustomPainter {
     final band = Paint()..color = theme.band;
     final light = Paint()..color = theme.bandLight;
     final n = geo.neck;
+    final illustrated =
+        IllustratedArtwork.byId.containsKey(theme.id) ||
+        (theme.id == 'kurt' && WolfArtwork.current != null);
+    canvas.save();
+    if (illustrated) {
+      // A shallow, rounded socket hides the squared-off corners beside
+      // narrow jaws. Keep the lower band and the shoulder intact.
+      final top = n.bottom - 11;
+      canvas.clipPath(
+        Path()
+          ..moveTo(n.left, n.bottom)
+          ..quadraticBezierTo(n.left, top, n.left + 12, top)
+          ..lineTo(n.right - 12, top)
+          ..quadraticBezierTo(n.right, top, n.right, n.bottom)
+          ..close()
+          ..addRect(geo.base.inflate(1)),
+      );
+    }
     canvas.drawRect(n, band);
     for (var x = n.left + 8; x < n.right - 6; x += 14) {
       canvas.drawRect(Rect.fromLTWH(x, n.top + 3, 4, n.height - 6), light);
@@ -428,7 +497,12 @@ class ThermosPainter extends CustomPainter {
           [0, .55, 1],
         ),
     );
-    if (shape == ThermosShape.slim) {
+    if (theme.id == 'panda') _jadeBands(canvas, geo, base);
+    if (_inlays[theme.id] case final inlay?) {
+      _signatureBands(canvas, geo, base, inlay);
+    }
+    canvas.restore();
+    if (!illustrated && shape == ThermosShape.slim) {
       canvas.drawPath(
         _p('M300 92 Q300 40 340 40 Q380 40 380 92'),
         Paint()

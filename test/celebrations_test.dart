@@ -23,6 +23,7 @@ void main() {
     ...sportsCelebrations,
     ...catsCelebrations,
     ...natureScenes,
+    for (final id in wildThemeIds) id: signatureCelebrations[id]!,
   };
 
   test('kayit tum grup haritalarini birlestirir ve temalar gecerli', () {

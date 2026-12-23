@@ -79,26 +79,14 @@ class IllustratedArtwork {
     ui.Image image, {
     required bool happy,
   }) {
-    if (id == 'panda') {
-      // Kapaksız başların çene altını kaynak karesinin altına sabitle.
-      final side = image.width * (480 / 512);
-      final opaqueBottom = image.height * ((happy ? 468 : 462) / 512);
+    if (id == 'zurafa') {
+      // All three frames share the same chin line. Keep the horns and
+      // the whole muzzle, with the metal collar immediately underneath.
       return ui.Rect.fromLTWH(
-        image.width * (16 / 512),
-        opaqueBottom - side,
-        side,
-        side,
-      );
-    }
-    if (id == 'baykus') {
-      // İki ifade için aynı kareyi kullan; göz kırpınca baş ölçeği değişmez.
-      final side = image.width * (380 / 512);
-      final opaqueBottom = image.height * ((happy ? 401 : 403) / 512);
-      return ui.Rect.fromLTWH(
-        image.width * (65 / 512),
-        opaqueBottom - side,
-        side,
-        side,
+        0,
+        0,
+        image.width.toDouble(),
+        image.height * giraffeChin / 768,
       );
     }
     final full = ui.Rect.fromLTWH(
@@ -114,22 +102,10 @@ class IllustratedArtwork {
   /// Bazı kapak çizimleri ekrana sığması ya da termosa oranı için kare
   /// hedefin içinde küçültülür/büyütülür (tutamak: boyun çizgisi, yani
   /// görünür alt sınırın orta noktası; kapak boyunda sabit kalır).
-  static const capScaleOf = <String, double>{
-    // Boynuz/kulaklar ana ekranda üstten kırpılıyordu.
-    'tekboynuz': 0.78,
-    // Şapka ve bayrak üst çubuğun altında kalsın.
-    'korsan': 0.80,
-    // Kafa ve kulaklar termosa göre biraz daha iri (+%12).
-    'fil': 1.12,
-    // Cam damla kapağın halkası (422 px) boyun genişliğini aşıyordu; halka
-    // boyun genişliğine (slim: 320 kaynak px) denk gelsin.
-    'klasik': 0.78,
-    // Rectus: limon başı %20 büyüsün (0.78 × 1.2).
-    'limon': 0.94,
-  };
+  static const capScaleOf = <String, double>{'klasik': 0.78};
 
-  /// Zürafa kapağının genişliği, kare kapak genişliğine oranı.
-  static const zurafaCapWidthFactor = 0.75;
+  static const giraffeChin = 428.0;
+  static const _giraffeWidth = 1.05;
 
   /// Ham kapak dikdörtgeni. Tombul termosun çizicisi bu dikdörtgeni daha
   /// sonra [chubbyCapScale] ile küçültür. Her iki şeklin de görsel bileziği
@@ -144,17 +120,26 @@ class IllustratedArtwork {
     final base = shape == ThermosShape.chubby
         ? const ui.Rect.fromLTWH(230, -23, 220, 220)
         : const ui.Rect.fromLTWH(260, 18, 160, 160);
-    if (id == null || image == null || id == 'panda' || id == 'baykus') {
+    if (id == null || image == null) {
       return base;
     }
     if (id == 'zurafa') {
-      // Uzun boyunlu kapak (512x768): boyun tabanı termos boynuna otursun;
-      // genişlik kare kapakların %75'i, yükseklik 1,5 katı. İki ifade aynı
-      // dikdörtgeni kullanır (baş ifadeler arasında kaymaz).
-      final w = base.width * zurafaCapWidthFactor;
-      final h = w * 1.5;
-      final bottom = base.bottom + h * (7 / 768);
-      return ui.Rect.fromLTWH(base.center.dx - w / 2, bottom - h, w, h);
+      final width = base.width * _giraffeWidth;
+      final height = width * giraffeChin / 512;
+      return ui.Rect.fromLTWH(
+        base.center.dx - width / 2,
+        base.bottom - height,
+        width,
+        height,
+      );
+    }
+    if (wildThemeIds.contains(id)) {
+      final height = shape == ThermosShape.chubby ? 211.0 : 158.0;
+      return ui.Rect.fromCenter(
+        center: ui.Offset(340, base.bottom - 4 - height / 2),
+        width: height * 1.14,
+        height: height,
+      );
     }
     final scale = capScaleOf[id] ?? 1.0;
     ui.Rect fit(ui.Rect r) {
@@ -169,68 +154,17 @@ class IllustratedArtwork {
       );
     }
 
-    // Kapaksız görsellerin görünür alt sınırları farklı yüksekliklerde. Görseli
-    // esnetmeden bu sınırı termos boynuna sabitle; tüm başlar Tilki ile aynı
-    // doğal birleşim çizgisinde otursun.
+    // Yeni başlarda çene 488. satırda. Özgün çizimlerde her ifadenin
+    // kendi çene çizgisini aynı boyun noktasına hizala.
     const opaqueBottom = <String, (double, double)>{
       'astronot': (421, 421),
-      // Balina ve Tekboynuz artık ayrı bir kapak halkası taşımaz. Görünür
-      // çene altını termos boynunun üst çizgisine sabitle; iki ifade arasında
-      // başın zıplamasını ve boyunla arada boşluk oluşmasını engelle.
-      'balina': (456, 450),
-      'ahtapot': (489, 489),
-      'aslan': (487, 483),
-      'avokado': (491, 485),
-      'ayi': (421, 421),
-      'boga': (478, 480),
-      'bulut': (427, 426),
-      'cilek': (496, 496),
-      'civciv': (500, 512),
-      'deve': (497, 497),
-      'dondurma': (512, 512),
-      'ejderha': (460, 475),
-      // Görünür alt sınır gerçekte 438; eski 485 başı boyunun üstünde
-      // yüzdürüyordu.
-      'fil': (439, 438),
-      'fok': (482, 484),
-      'geyik': (491, 491),
-      'gece': (475, 465),
-      'inek': (471, 471),
-      'kaktus': (442, 443),
-      'kamp': (491, 491),
       'klasik': (401, 401),
-      'kaplan': (477, 474),
-      'kardanadam': (505, 504),
-      'karpuz': (484, 484),
-      'kirpi': (422, 422),
       'kopek': (503, 501),
-      'koala': (472, 466),
-      'korsan': (486, 491),
-      'koyun': (491, 489),
-      'limon': (492, 492),
-      'maviejderha': (478, 482),
-      'maymun': (473, 474),
-      'okyanus': (492, 492),
-      'penguen': (475, 486),
-      'rakun': (472, 472),
-      'robot': (474, 480),
-      'sihirbaz': (487, 483),
-      'sincap': (485, 489),
-      'susamuru': (488, 487),
-      'tavsan': (512, 512),
       'tilki': (506, 508),
-      'tekboynuz': (501, 502),
-      'yesilelma': (492, 492),
-      'futbol': (492, 492),
-      'basketbol': (492, 492),
-      'voleybol': (492, 492),
       'kedi': (492, 492),
       'pofuduk': (492, 492),
-      'karaejderha': (492, 492),
-      'yarisarabasi': (492, 492),
     };
-    final bottoms = opaqueBottom[id];
-    if (bottoms == null) return base;
+    final bottoms = opaqueBottom[id] ?? (488.0, 488.0);
     final bottom = happy ? bottoms.$2 : bottoms.$1;
     final transparentBottom = image.height - image.height * (bottom / 512);
     final dy = base.height * transparentBottom / image.height;
@@ -267,6 +201,11 @@ class IllustratedArtwork {
       'ejderha',
       'sincap',
       'aslan',
+      'altinkral',
+      'bengal',
+      'korates',
+      'kutupkurdu',
+      'demirboga',
       'ayi',
       'kirpi',
       'astronot',
@@ -409,9 +348,42 @@ class BlinkArtwork {
     }
   }
 
-  /// `<id>_blink.png` yalnız değişen göz yamasıdır; normal kapağın üzerine
-  /// (x, y) konumunda, kaynak piksellerle birebir yerleştirilip tam boy
-  /// kapak elde edilir (boyut ve piksel olarak eski tam görselle aynı).
+  /// Gözleri ayrı, yumuşak oval maskelerle birleştir. Yama sınırları ve
+  /// iki göz arasındaki burun dokusu normal kareden gelsin.
+  static void _drawLids(ui.Canvas canvas, ui.Image patch, ui.Offset origin) {
+    final w = patch.width.toDouble(), h = patch.height.toDouble();
+    canvas.save();
+    canvas.translate(origin.dx, origin.dy);
+    canvas.saveLayer(ui.Rect.fromLTWH(0, 0, w, h), ui.Paint());
+    canvas.drawImage(
+      patch,
+      ui.Offset.zero,
+      ui.Paint()..filterQuality = ui.FilterQuality.none,
+    );
+    canvas.scale(w / 4, h / 2);
+    for (final x in [1.0, 3.0]) {
+      canvas.drawRect(
+        ui.Rect.fromLTWH(x - 1, 0, 2, 2),
+        ui.Paint()
+          ..isAntiAlias = false
+          ..blendMode = ui.BlendMode.dstIn
+          ..shader = ui.Gradient.radial(
+            ui.Offset(x, 1),
+            1,
+            const [
+              ui.Color(0xffffffff),
+              ui.Color(0xffffffff),
+              ui.Color(0x88ffffff),
+              ui.Color(0x00ffffff),
+            ],
+            const [0, .76, .9, 1],
+          ),
+      );
+    }
+    canvas.restore();
+    canvas.restore();
+  }
+
   static Future<ui.Image> _compose(String id) async {
     final offset = kBlinkPatchOffsets[id];
     if (offset == null) throw StateError('no blink patch: $id');
@@ -422,10 +394,10 @@ class BlinkArtwork {
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
       canvas.drawImage(normal, ui.Offset.zero, ui.Paint());
-      canvas.drawImage(
+      _drawLids(
+        canvas,
         patch,
         ui.Offset(offset.x.toDouble(), offset.y.toDouble()),
-        ui.Paint()..blendMode = ui.BlendMode.src,
       );
       final picture = recorder.endRecording();
       try {

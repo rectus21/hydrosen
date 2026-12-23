@@ -57,6 +57,10 @@ class IdleMoment {
   };
 
   static IdleAction signature(String id) => switch (id) {
+    'bengal' => IdleAction.groom,
+    'korates' => IdleAction.embers,
+    'kutupkurdu' => IdleAction.listen,
+    'demirboga' => IdleAction.doze,
     'panda' => IdleAction.yawn,
     'kedi' || 'pofuduk' => IdleAction.groom,
     'kopek' || 'tavsan' || 'tilki' => IdleAction.listen,
