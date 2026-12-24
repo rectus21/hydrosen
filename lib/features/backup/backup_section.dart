@@ -40,10 +40,15 @@ class _BackupSectionState extends State<BackupSection> {
   Future<void> _export() async {
     setState(() => _error = null);
     final name = BackupCodec.fileName(_now);
-    final ok = await _io.saveFile(
-      fileName: name,
-      content: widget.service.export(now: _now),
-    );
+    final String content;
+    try {
+      content = await widget.service.exportAfterRead(now: _now);
+    } on StateError {
+      if (mounted) setState(() => _error = context.l10n.backupFailed);
+      return;
+    }
+    if (!mounted) return;
+    final ok = await _io.saveFile(fileName: name, content: content);
     if (!mounted) return;
     if (ok) {
       _toast(context.l10n.backupReady(name));

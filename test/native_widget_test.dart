@@ -4,6 +4,7 @@ import 'package:hydrosen/app/app.dart';
 import 'package:hydrosen/data/settings_repository.dart';
 import 'package:hydrosen/data/water_repository.dart';
 import 'package:hydrosen/domain/app_settings.dart';
+import 'package:hydrosen/domain/water_entry.dart';
 import 'package:hydrosen/domain/widget_snapshot.dart';
 import 'package:hydrosen/services/native_widget_bridge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,4 +84,46 @@ void main() {
     await tester.pumpAndSettle();
     expect((await repo.load()).length, 2);
   });
+  testWidgets('A widget tap during a failed load is not lost', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final repo = _UnreadableRepository();
+    var pending = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != 'take') return null;
+      final add = pending;
+      pending = false;
+      return add;
+    });
+    final bridge = NativeWidgetBridge();
+    await tester.pumpWidget(
+      HydroSenApp(
+        repository: repo,
+        widgetBridge: bridge,
+        settingsRepository: InMemorySettingsRepository(
+          const AppSettings(glassMl: 300),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(pending, isFalse);
+    // Storage comes back; the next write must also carry the first tap.
+    repo.broken = false;
+    pending = true;
+    await bridge.checkPending();
+    await tester.pumpAndSettle();
+    expect((await repo.load()).map((e) => e.amountMl), [300, 300]);
+  });
+}
+
+class _UnreadableRepository extends InMemoryWaterRepository {
+  bool broken = true;
+
+  @override
+  Future<List<WaterEntry>> load() {
+    if (broken) throw StateError('unreadable');
+    return super.load();
+  }
 }

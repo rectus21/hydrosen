@@ -14,29 +14,51 @@ abstract class WaterRepository {
 class SharedPrefsWaterRepository implements WaterRepository {
   static const key = 'water_entries_v1';
 
+  /// Çözülemeyen ham veri, üzerine yazılmadan önce burada saklanır.
+  static const corruptKey = '${key}_corrupt';
+
   @override
   Future<List<WaterEntry>> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(key);
-    if (raw == null) return [];
-    final Object? decoded;
+    final value = prefs.get(key);
+    if (value == null) return [];
+    final raw = value is String ? value : jsonEncode(value);
+    Object? decoded;
     try {
-      decoded = jsonDecode(raw);
+      decoded = value is String ? jsonDecode(value) : null;
     } on FormatException {
+      decoded = null;
+    }
+    if (decoded is! List) {
+      await _preserve(prefs, raw);
       return [];
     }
-    if (decoded is! List) return [];
     final result = <WaterEntry>[];
+    var damaged = false;
     for (final item in decoded) {
       try {
         result.add(WaterEntry.fromJson((item as Map).cast<String, Object?>()));
       } on FormatException {
-        continue; // Bozuk tek kayıt diğerlerini etkilemesin.
+        damaged = true; // Bozuk tek kayıt diğerlerini etkilemesin.
       } on TypeError {
-        continue;
+        damaged = true;
       }
     }
+    if (damaged) await _preserve(prefs, raw);
     return result;
+  }
+
+  /// Önceki yedekleri ezmez, aynı veriyi ikinci kez yazmaz. Yazılamazsa hata
+  /// fırlatır: yükleme başarısız sayılır ve ham veri yerinde kalır.
+  Future<void> _preserve(SharedPreferences prefs, String raw) async {
+    var name = corruptKey;
+    for (var i = 2; prefs.containsKey(name); i++) {
+      if (prefs.get(name) == raw) return;
+      name = '${corruptKey}_$i';
+    }
+    if (!await prefs.setString(name, raw)) {
+      throw StateError('Bozuk veri yedeklenemedi');
+    }
   }
 
   @override

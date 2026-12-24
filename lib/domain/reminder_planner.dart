@@ -6,6 +6,8 @@
 ///   saatlerin başı). Su kaydetmek sonraki hatırlatmayı öteler.
 /// - Hedef tamamsa ve "hedefe ulaşınca sus" açıksa gün boyu susar.
 /// - Günlük üst sınıra ulaşınca gün boyu susar.
+/// - Kalan hak günün kalan zamanlarına yetmiyorsa hatırlatmalar uyanık
+///   saatlerin sonuna kadar eşit aralıklarla yayılır.
 /// - Hatırlatma yok sayılırsa (bir şey içilmezse) [retryAfterMinutes] sonra
 ///   tek bir yumuşak hatırlatma gelir; sonra normal aralık beklenir.
 /// - Gece yarısı sayaçlar sıfırlanır (durum bugünün tarihine bağlıdır).
@@ -245,11 +247,30 @@ class ReminderPlanner {
     if (drink != null && drink.isAfter(anchor)) anchor = drink;
     final lastNormal = day.lastNormalAt;
     if (lastNormal != null && lastNormal.isAfter(anchor)) anchor = lastNormal;
-    final normal = nextAfter(anchor);
+    var normal = nextAfter(anchor);
+    // Kalan hak, kalan zamanlara yayılır (öğleden sonra sessiz kalmasın).
+    final left = clampCap(dailyCap) - day.sent;
+    var slots = 0;
+    for (var s = normal; s.isBefore(end); s = nextAfter(s)) {
+      slots++;
+    }
+    // Günün ilk hatırlatması aralığında gelir.
+    if (day.sent > 0 && anchor == drink) {
+      // İçtikten sonra: en az aralık, en az kalan süre / kalan hak kadar.
+      final share = anchor.add(end.difference(anchor) ~/ left);
+      while (normal.isBefore(share) && nextAfter(normal).isBefore(end)) {
+        normal = nextAfter(normal);
+      }
+    } else if (day.sent > 0) {
+      for (var i = (slots / left).round(); i > 1; i--) {
+        normal = nextAfter(normal);
+      }
+    }
 
     // Yumuşak tekrar: son normal hatırlatmadan beri hiçbir şey içilmediyse,
-    // normal aralık dolmadan, yalnızca bir kez.
+    // normal aralık dolmadan, yalnızca bir kez. Yalnız hak artıyorsa.
     if (habits == null &&
+        left > slots &&
         lastNormal != null &&
         !day.retryUsed &&
         retryAfterMinutes > 0) {

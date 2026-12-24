@@ -24,6 +24,9 @@ class ReminderScheduler {
 
   Future<void> _queue = Future.value();
 
+  /// Son isteğin sırası; eski istekler işi yarıda bırakır (son istek kazanır).
+  int _latest = 0;
+
   /// Son kurulumda sisteme verilen hatırlatmalar (arayüz ve test için).
   List<PlannedReminder> lastScheduled = const [];
 
@@ -55,6 +58,7 @@ class ReminderScheduler {
   /// Bekleyen bütün hatırlatmaları siler.
   Future<void> cancelAll() async {
     if (!supported) return;
+    _latest++;
     await _enqueue(() async {
       lastScheduled = const [];
       await backend.cancelAll();
@@ -63,6 +67,9 @@ class ReminderScheduler {
 
   /// Bekleyenleri silip güncel durumdan yeniden kurar. [enabled] false ya da
   /// izin yoksa yalnız siler. Sıralı çalışır; hata uygulamayı etkilemez.
+  /// Sırada daha yeni bir istek varsa bu istek uygulanmaz. [futureDaysOnly]
+  /// true ise bugün kurulmaz (uygulama açıkken banner gösterir), sonraki
+  /// günler kurulu kalır.
   Future<List<PlannedReminder>> sync({
     required bool enabled,
     required ReminderPlanner planner,
@@ -74,9 +81,12 @@ class ReminderScheduler {
     DateTime? lastDrink,
     bool goalReached = false,
     ReminderDayState? state,
+    bool futureDaysOnly = false,
   }) async {
     if (!supported) return const [];
+    final request = ++_latest;
     await _enqueue(() async {
+      if (request != _latest) return;
       await backend.cancelAll();
       lastScheduled = const [];
       if (!enabled) return;
@@ -88,7 +98,12 @@ class ReminderScheduler {
         goalReached: goalReached,
         state: state,
       );
+      if (futureDaysOnly) {
+        final tomorrow = DateTime(now.year, now.month, now.day + 1);
+        items.removeWhere((r) => r.at.isBefore(tomorrow));
+      }
       for (final r in items) {
+        if (request != _latest) return;
         await backend.schedule(
           id: r.id,
           at: r.at,

@@ -65,33 +65,33 @@ void main() {
       DateTime(2027, 1, day, hour, minute);
 
   group('ReminderScheduleBuilder', () {
-    test('varsayılan ayar: bugün ve yarın günlük üst sınıra kadar', () {
+    test('varsayılan ayar: 7 gün, günde 8, güne yayılmış', () {
       final list = ReminderScheduleBuilder.build(
         planner: const ReminderPlanner(),
         now: at(7),
       );
-      // Hiçbir şey içilmezse her normal hatırlatmadan 30 dk sonra yumuşak bir
-      // tekrar gelir; günde en çok 8.
+      // 13 normal zaman üst sınıra sığmaz: 8'i pencereye yayılır.
       expect(_times(list).take(8), [
         '1.09:00',
-        '1.09:30',
-        '1.10:00',
-        '1.10:30',
         '1.11:00',
-        '1.11:30',
-        '1.12:00',
-        '1.12:30',
+        '1.13:00',
+        '1.15:00',
+        '1.17:00',
+        '1.18:00',
+        '1.20:00',
+        '1.21:00',
       ]);
-      expect(list.length, 16);
+      expect(list.length, 56);
       expect(_times(list)[8], '2.09:00');
-      expect(list.where((r) => r.at.day == 1).length, 8);
-      expect(list.where((r) => r.at.day == 2).length, 8);
-      expect([for (final r in list) r.id], List.generate(16, (i) => i + 1));
+      for (var d = 1; d <= 7; d++) {
+        expect(list.where((r) => r.at.day == d).length, 8);
+      }
+      expect([for (final r in list) r.id], List.generate(56, (i) => i + 1));
     });
 
-    test('tür ve gün içi sıra: normal, yumuşak, normal...', () {
+    test('tür ve gün içi sıra: hak artıyorsa normal, yumuşak, normal', () {
       final list = ReminderScheduleBuilder.build(
-        planner: const ReminderPlanner(),
+        planner: const ReminderPlanner(intervalMinutes: 120),
         now: at(7),
       );
       expect(list[0].kind, ReminderKind.normal);
@@ -183,7 +183,7 @@ void main() {
         goalReached: true,
       );
       expect(list, isNotEmpty);
-      expect(list.every((r) => r.at.day == 2), isTrue);
+      expect(list.every((r) => r.at.day >= 2), isTrue);
       expect(_times(list).first, '2.09:00');
     });
 
@@ -203,7 +203,7 @@ void main() {
         now: at(23),
       );
       expect(_times(list).first, '2.09:00');
-      expect(list.every((r) => r.at.day == 2), isTrue);
+      expect(list.every((r) => r.at.day >= 2), isTrue);
     });
 
     test('geçersiz uyanık saat: hiç hatırlatma yok', () {
@@ -245,6 +245,92 @@ void main() {
     });
   });
 
+  group('ufuk ve güne yayma', () {
+    List<String> day(List<PlannedReminder> l, int d) => [
+      for (final r in l)
+        if (r.at.day == d) _hm(r.at).split('.').last,
+    ];
+
+    test('30 dk: 7 gün, günde 8, uyanık saatlerin sonuna kadar', () {
+      final list = ReminderScheduleBuilder.build(
+        planner: const ReminderPlanner(intervalMinutes: 30),
+        now: at(9),
+      );
+      expect(list.length, 56);
+      expect({for (final r in list) r.at.day}, {1, 2, 3, 4, 5, 6, 7});
+      expect(day(list, 1), [
+        '09:00',
+        '11:00',
+        '13:00',
+        '14:30',
+        '16:30',
+        '18:00',
+        '20:00',
+        '21:30',
+      ]);
+      expect(day(list, 7), [
+        '08:30',
+        '10:30',
+        '12:30',
+        '14:30',
+        '16:30',
+        '18:00',
+        '20:00',
+        '21:30',
+      ]);
+    });
+
+    test('2 saat: tüm normaller kalır, boş hak yumuşak tekrara gider', () {
+      final list = ReminderScheduleBuilder.build(
+        planner: const ReminderPlanner(intervalMinutes: 120),
+        now: at(9),
+      );
+      expect(list.length, 56);
+      expect(day(list, 7), [
+        '10:00',
+        '10:30',
+        '12:00',
+        '12:30',
+        '14:00',
+        '16:00',
+        '18:00',
+        '20:00',
+      ]);
+    });
+
+    test('her ayarda iOS sınırının altında ve 7 gün dolu', () {
+      for (final interval in ReminderPlanner.intervals) {
+        for (var cap = 3; cap <= 12; cap++) {
+          final list = ReminderScheduleBuilder.build(
+            planner: ReminderPlanner(intervalMinutes: interval, dailyCap: cap),
+            now: at(6),
+          );
+          final reason = '$interval dk, sınır $cap';
+          expect(list.length, lessThanOrEqualTo(60), reason: reason);
+          expect({for (final r in list) r.at.day}.length, 7, reason: reason);
+          expect({for (final r in list) r.id}.length, list.length);
+        }
+      }
+    });
+
+    test('gün içinde uygulama açılıp sayılsa da akşam boş kalmaz', () async {
+      SharedPreferences.setMockInitialValues({});
+      var now = at(7);
+      final c = ReminderController(onDue: () {}, now: () => now);
+      await c.load();
+      await c.configure(active: true, interval: 30);
+      now = at(13, 5);
+      c.catchUp();
+      final list = ReminderScheduleBuilder.build(
+        planner: c.planner,
+        now: now,
+        state: c.dayState,
+      );
+      expect(day(list, 1).last, '21:30');
+      c.dispose();
+    });
+  });
+
   _catchUpTests();
 
   group('ReminderScheduler (sahte eklenti)', () {
@@ -267,8 +353,8 @@ void main() {
         bodyFor: body,
       );
       expect(backend.calls.first, 'cancelAll');
-      expect(backend.scheduled.length, 6);
-      expect(list.length, 6);
+      expect(backend.scheduled.length, 21);
+      expect(list.length, 21);
       expect(
         [for (final x in backend.scheduled) x.at],
         [for (final r in list) r.at],
@@ -304,7 +390,10 @@ void main() {
         final after = [for (final x in backend.scheduled) x.at];
         expect(after.first, at(10, 10));
         expect(after, isNot(before));
-        expect(backend.scheduled.map((x) => x.id), [1, 2, 3, 4, 5, 6]);
+        expect(
+          backend.scheduled.map((x) => x.id),
+          List.generate(21, (i) => i + 1),
+        );
       },
     );
 
@@ -379,7 +468,7 @@ void main() {
           now: at(7),
           bodyFor: body,
         );
-        expect(list.length, 6);
+        expect(list.length, 21);
       },
     );
   });
@@ -394,13 +483,13 @@ void _catchUpTests() {
       final c = ReminderController(onDue: () => banners++, now: () => now);
       await c.load();
       await c.configure(active: true);
-      // Açılış 08:30: 09:30 normal, 10:00 yumuşak, 10:30 normal sistem
-      // bildirimiyle geldi (sayım açılış anından başlar).
-      now = DateTime(2027, 1, 1, 10, 35);
-      expect(c.catchUp(), 3);
-      expect(c.sentToday, 3);
+      // Açılış 08:30: 09:30 ve 11:30 sistem bildirimiyle geldi (sayım açılış
+      // anından başlar, kalan hak güne yayılır).
+      now = DateTime(2027, 1, 1, 11, 35);
+      expect(c.catchUp(), 2);
+      expect(c.sentToday, 2);
       expect(banners, 0);
-      expect(c.plan.at, DateTime(2027, 1, 1, 11, 0));
+      expect(c.plan.at, DateTime(2027, 1, 1, 13, 30));
       expect(c.catchUp(), 0);
       c.dispose();
     });

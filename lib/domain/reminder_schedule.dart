@@ -8,6 +8,8 @@
 /// "hedefe ulaşınca sus" kuralları planlayıcıdan aynen gelir.
 library;
 
+import 'dart:math';
+
 import 'reminder_planner.dart';
 
 /// Sisteme kurulacak tek bir hatırlatma.
@@ -34,14 +36,18 @@ class PlannedReminder {
 class ReminderScheduleBuilder {
   const ReminderScheduleBuilder._();
 
-  /// Bugün + yarın için en çok bu kadar hatırlatma kurulur (iOS'un 64'lük
-  /// bekleyen bildirim sınırının çok altında).
-  static const maxItems = 30;
+  /// Bugün dâhil kaç günlük hatırlatma kurulur.
+  static const horizonDays = 7;
+
+  /// En çok bu kadar hatırlatma kurulur (iOS'un 64'lük bekleyen bildirim
+  /// sınırının altında; uygulamanın başka bildirimi yok).
+  static const maxItems = 60;
 
   /// Zamanı gelmiş bir hatırlatma bu kadar sonrasına kurulur.
   static const dueDelay = Duration(seconds: 5);
 
-  /// [now] anından başlayıp yarının sonuna kadar olan hatırlatmaları döndürür.
+  /// [now] anından başlayıp [horizonDays] günün sonuna kadar olan
+  /// hatırlatmaları döndürür.
   static List<PlannedReminder> build({
     required ReminderPlanner planner,
     required DateTime now,
@@ -49,14 +55,28 @@ class ReminderScheduleBuilder {
     bool goalReached = false,
     ReminderDayState? state,
   }) {
-    final horizon = DateTime(now.year, now.month, now.day + 2);
+    final horizon = DateTime(now.year, now.month, now.day + horizonDays);
+    final dayAfterTomorrow = DateTime(now.year, now.month, now.day + 2);
+    // Üst sınır yüksekse bugün ve yarın tam kalır, uzak günler kısılır.
+    final cap = ReminderPlanner.clampCap(planner.dailyCap);
+    final farCap = min(cap, (maxItems - 2 * cap) ~/ (horizonDays - 2));
+    final farPlanner = ReminderPlanner(
+      startMinute: planner.startMinute,
+      endMinute: planner.endMinute,
+      intervalMinutes: planner.intervalMinutes,
+      dailyCap: farCap,
+      stopAtGoal: planner.stopAtGoal,
+      retryAfterMinutes: planner.retryAfterMinutes,
+      habits: planner.habits,
+    );
     var simNow = now;
     var day = (state ?? ReminderDayState(day: now)).forDay(now);
     final out = <PlannedReminder>[];
     DateTime? previous;
 
     while (out.length < maxItems) {
-      final plan = planner.plan(
+      final active = simNow.isBefore(dayAfterTomorrow) ? planner : farPlanner;
+      final plan = active.plan(
         now: simNow,
         lastDrink: lastDrink,
         goalReached: goalReached && _sameDay(simNow, now),

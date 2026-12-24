@@ -25,8 +25,18 @@ class BackupService {
     streak: water.streakData,
   );
 
-  /// Yedek dosyasının metni.
-  String export({DateTime? now}) => BackupCodec.encode(collect(), now: now);
+  /// Okunamamış veri varsa önce yeniden okumayı dener, sonra [export].
+  Future<String> exportAfterRead({DateTime? now}) async {
+    await water.retryRead();
+    return export(now: now);
+  }
+
+  /// Yedek dosyasının metni. Depo okunamadıysa [StateError]: eksik ya da boş
+  /// yedek üretilmez.
+  String export({DateTime? now}) {
+    if (!water.storedDataRead) throw StateError('Kayıtlar okunamadı');
+    return BackupCodec.encode(collect(), now: now);
+  }
 
   /// Geçerli (doğrulanmış) yedeği uygular: mevcut verinin YERİNE GEÇER.
   ///
@@ -36,6 +46,10 @@ class BackupService {
   /// hatırlatıcı) mevcut değerleriyle kalır; seri yoksa kayıtlardan kurulur.
   ///
   Future<void> restore(BackupData data) async {
+    // Geri alma noktası kayıtlı veriyi içermeli; okunamıyorsa dokunma.
+    if (!await water.ensureStoredRead()) {
+      throw const BackupException(BackupError.restoreFailed);
+    }
     final before = collect();
     final newSettings = data.settings;
     try {

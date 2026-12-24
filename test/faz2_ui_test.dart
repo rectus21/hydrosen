@@ -84,7 +84,9 @@ void main() {
       expect(c.nextReminder, DateTime(2026, 11, 16, 10, 45));
     });
 
-    test('aynı hatırlatma bir kez gelir, yok sayılırsa yumuşak tekrar', () {
+    test('aynı hatırlatma bir kez gelir, yok sayılırsa yumuşak tekrar', () async {
+      // Yumuşak tekrar yalnız hak kalan zamanlardan çokken gelir.
+      await c.configure(cap: 12, end: 20 * 60);
       // Açılış 09:00 -> ilk hatırlatma 10:00 (açıldığı andan sayılır).
       c.checkDue();
       expect(fired, isEmpty);
@@ -115,8 +117,8 @@ void main() {
 
     test('günlük üst sınır sayıyı geçmez', () async {
       await c.configure(cap: 3, interval: 30);
-      // Her gelen hatırlatmayı su içmeden geçir: 3 sonra sus.
-      for (var i = 0; i < 40; i++) {
+      // Her gelen hatırlatmayı su içmeden geçir (21:50'ye kadar): 3 sonra sus.
+      for (var i = 0; i < 77; i++) {
         now = now.add(const Duration(minutes: 10));
         c.checkDue();
       }
@@ -127,7 +129,7 @@ void main() {
 
     test('gece yarısı sayaç sıfırlanır', () async {
       await c.configure(cap: 3);
-      for (var i = 0; i < 40; i++) {
+      for (var i = 0; i < 77; i++) {
         now = now.add(const Duration(minutes: 10));
         c.checkDue();
       }

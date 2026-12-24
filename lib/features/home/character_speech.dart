@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -19,6 +20,8 @@ enum SpeechCue {
   sip,
 }
 
+bool isNight(DateTime now) => now.hour < 6 || now.hour >= 21;
+
 SpeechCue speechCue({
   required DateTime now,
   required DateTime? last,
@@ -29,18 +32,22 @@ SpeechCue speechCue({
   SkyWeather? weather,
   bool drank = false,
 }) {
+  final night = isNight(now);
   if (total >= goal) return SpeechCue.goal;
   if (total > 0 && goal - total <= glass) return SpeechCue.close;
   if (drank) return SpeechCue.sip;
-  if (last != null && now.difference(last) >= const Duration(hours: 2)) {
+  // Gece su içmeye çağrılmaz; iyi geceler selamı öncelikli.
+  if (!night &&
+      last != null &&
+      now.difference(last) >= const Duration(hours: 2)) {
     return SpeechCue.breakTime;
   }
-  if (temperature != null && temperature >= 30) return SpeechCue.hot;
+  if (!night && temperature != null && temperature >= 30) return SpeechCue.hot;
   if (weather == SkyWeather.snow) return SpeechCue.snow;
   if (weather == SkyWeather.rain || weather == SkyWeather.storm) {
     return SpeechCue.rain;
   }
-  if (now.hour < 6 || now.hour >= 21) return SpeechCue.night;
+  if (night) return SpeechCue.night;
   return now.hour < 12 ? SpeechCue.morning : SpeechCue.hello;
 }
 
@@ -88,7 +95,7 @@ const voices = <String, (String, String)>{
   'bengal': ('Ormanda su molası!', 'Water break in the jungle!'),
   'kutupkurdu': ('Kuzeyden bir yudum!', 'A sip from the north!'),
   'demirboga': ('Gücünü tazele!', 'Reclaim your strength!'),
-  'korates': ('Biraz serinleyelim!', 'Let’s cool down!'),
+  'korates': ('Sıcacık bir selam!', 'A warm hello!'),
   'aslan': ('Kükreyelim!', 'Roar with me!'),
   'kardanadam': ('Buz gibiyim!', 'Frosty here!'),
   'karpuz': ('Serin bir dilim!', 'A cool slice!'),
@@ -106,8 +113,29 @@ const voices = <String, (String, String)>{
   'boga': ('Tam güç!', 'Full power!'),
 };
 
-String speechLine(String id, SpeechCue cue, bool tr) {
-  final voice = voices[id] ?? voices['klasik']!;
+// Su içmeye çağıran selamların hedeften sonra ve gece kullanılan karşılığı.
+const _calmVoices = <String, (String, String)>{
+  'altinkral': ('Kraldan selam!', 'Royal greetings!'),
+  'bengal': ('Ormandan selam!', 'Hello from the jungle!'),
+  'kutupkurdu': ('Kuzeyden selam!', 'Hello from the north!'),
+};
+
+// Selamın alttaki satırı tekrarladığı durumlar.
+const _cueVoices = <(String, SpeechCue), (String, String)>{
+  ('panda', SpeechCue.breakTime): ('Bambu keyfi!', 'Bamboo time!'),
+  ('sincap', SpeechCue.breakTime): ('Fındık keyfi!', 'Nutty hello!'),
+  ('bengal', SpeechCue.breakTime): ('Ormandan selam!', 'Hello from the jungle!'),
+  ('karpuz', SpeechCue.hot): ('Kıpkırmızı bir dilim!', 'A juicy slice!'),
+  ('ayi', SpeechCue.night): ('Bal gibi!', 'Honey hugs!'),
+};
+
+String speechLine(String id, SpeechCue cue, bool tr, {bool night = false}) {
+  final calm = night || cue == SpeechCue.goal || cue == SpeechCue.night;
+  final voice =
+      _cueVoices[(id, cue)] ??
+      (calm ? _calmVoices[id] : null) ??
+      voices[id] ??
+      voices['klasik']!;
   final line = switch (cue) {
     SpeechCue.morning => ('Günaydın!', 'Good morning!'),
     SpeechCue.hello => ('Seni görmek güzel!', 'Good to see you!'),
@@ -150,6 +178,7 @@ class CharacterSpeech extends StatefulWidget {
     required this.intro,
     this.weather,
     this.temperature,
+    this.now = DateTime.now,
   });
   final SpeechMemory memory;
   final ThermosTheme theme;
@@ -159,6 +188,9 @@ class CharacterSpeech extends StatefulWidget {
   final ValueNotifier<double?> intro;
   final SkyWeather? weather;
   final double? temperature;
+
+  /// Saat; testlerde sahte olabilir.
+  final DateTime Function() now;
   @override
   State<CharacterSpeech> createState() => _SpeechState();
 }
@@ -166,6 +198,7 @@ class CharacterSpeech extends StatefulWidget {
 class _SpeechState extends State<CharacterSpeech> with WidgetsBindingObserver {
   Timer? timer;
   SpeechCue? cue;
+  bool night = false;
   bool drank = false;
   bool active = true;
   @override
@@ -213,8 +246,12 @@ class _SpeechState extends State<CharacterSpeech> with WidgetsBindingObserver {
       _schedule();
       return;
     }
-    if (ModalRoute.of(context)?.isCurrent == false) return;
-    final now = DateTime.now();
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      // Pencere açık: mesajı düşürmeden biraz sonra yeniden dene.
+      timer = Timer(const Duration(seconds: 3), _show);
+      return;
+    }
+    final now = widget.now();
     final next = speechCue(
       now: now,
       last: widget.last,
@@ -228,14 +265,23 @@ class _SpeechState extends State<CharacterSpeech> with WidgetsBindingObserver {
     drank = false;
     final memory = widget.memory;
     if (!memory.allows(now, widget.theme.id, next)) {
-      _waitForBreak();
+      if (next == SpeechCue.breakTime) {
+        // Mola vakti bekleme süresine denk geldi: süre dolunca göster.
+        final end = memory.shown!.add(const Duration(minutes: 30));
+        timer = Timer(end.difference(now), _show);
+      } else {
+        _waitForBreak();
+      }
       return;
     }
     memory
       ..character = widget.theme.id
       ..shown = now
       ..cue = next;
-    setState(() => cue = next);
+    setState(() {
+      cue = next;
+      night = isNight(now);
+    });
     timer = Timer(const Duration(seconds: 5), () {
       setState(() => cue = null);
       _waitForBreak();
@@ -245,7 +291,7 @@ class _SpeechState extends State<CharacterSpeech> with WidgetsBindingObserver {
   void _waitForBreak() {
     final last = widget.last;
     if (last == null || widget.total >= widget.goal - widget.glass) return;
-    final wait = last.add(const Duration(hours: 2)).difference(DateTime.now());
+    final wait = last.add(const Duration(hours: 2)).difference(widget.now());
     if (!wait.isNegative && wait > Duration.zero) timer = Timer(wait, _show);
   }
 
@@ -256,11 +302,56 @@ class _SpeechState extends State<CharacterSpeech> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Büyük yazı ayarında balon küçülmek yerine satır kırıp aşağı büyür;
+  /// yalnız sözcük ya da yükseklik sığmazsa ölçeklenir.
+  Widget _fit(String line, TextStyle style, Widget bubble) {
+    final scaler = MediaQuery.textScalerOf(context);
+    if (scaler.scale(14) <= 14) {
+      return FittedBox(fit: BoxFit.scaleDown, child: bubble);
+    }
+    final painter = TextPainter(
+      text: TextSpan(
+        text: line,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final word = painter.minIntrinsicWidth.ceilToDouble() + 34;
+    painter.dispose();
+    return LayoutBuilder(
+      builder: (context, box) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .28,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: math.max(box.maxWidth, word),
+            ),
+            child: bubble,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = widget.theme.deepWater;
     final current = cue;
     final reduce = MediaQuery.disableAnimationsOf(context);
+    final tr = context.l10n.localeName.startsWith('tr');
+    final style = TextStyle(
+      fontSize: 14,
+      height: 1.15,
+      fontWeight: FontWeight.w800,
+      color: Color.lerp(const Color(0xff112337), color, .32),
+    );
+    final line = current == null
+        ? ''
+        : speechLine(widget.theme.id, current, tr, night: night);
     return IgnorePointer(
       child: AnimatedSwitcher(
         duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
@@ -280,9 +371,10 @@ class _SpeechState extends State<CharacterSpeech> with WidgetsBindingObserver {
                 key: ValueKey(current),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Stack(
+                  child: _fit(
+                    line,
+                    style,
+                    Stack(
                       alignment: Alignment.bottomCenter,
                       children: [
                         Padding(
@@ -309,22 +401,9 @@ class _SpeechState extends State<CharacterSpeech> with WidgetsBindingObserver {
                               ],
                             ),
                             child: Text(
-                              speechLine(
-                                widget.theme.id,
-                                current,
-                                context.l10n.localeName.startsWith('tr'),
-                              ),
+                              line,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 1.15,
-                                fontWeight: FontWeight.w800,
-                                color: Color.lerp(
-                                  const Color(0xff112337),
-                                  color,
-                                  .32,
-                                ),
-                              ),
+                              style: style,
                             ),
                           ),
                         ),

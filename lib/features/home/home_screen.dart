@@ -109,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _controller.removeListener(_connectWidget);
     widget.settings.removeListener(_connectWidget);
     _nativeWidget?.attach(() async {
-      if (!mounted || _controller.saveFailed) return;
+      if (!mounted) return;
       setState(() => _selectedTab = 0);
       await _controller.add(widget.settings.glassMl);
     });
@@ -131,6 +131,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         _controller.refresh();
         _scheduleMidnight();
+        // Yeni gün: açıkken bugünün bildirimleri kurulu kalmasın.
+        _syncNotifications();
       },
     );
   }
@@ -248,27 +250,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// Uygulama öne gelince: arka planda sistemin gösterdiği hatırlatmaları say,
-  /// bekleyen sistem bildirimlerini sil (uygulama açıkken banner gösterir).
+  /// bugünün bekleyen sistem bildirimlerini sil (uygulama açıkken banner
+  /// gösterir).
   Future<void> _onForeground() async {
     if (!_scheduler.supported || !mounted) return;
     _reminder.paused = false;
-    if (await _scheduler.permission() == ReminderPermission.granted) {
-      if (!mounted) return;
+    final permission = await _scheduler.permission();
+    if (!mounted) return;
+    // Beklerken uygulama yine arka plana geçmiş olabilir.
+    if (permission == ReminderPermission.granted && _inForeground) {
       _reminder.catchUp();
     }
-    await _scheduler.cancelAll();
+    _syncNotifications();
   }
 
-  /// Uygulama arka plandayken: güncel durumdan sistem bildirimlerini yeniden
-  /// kurar (her su kaydında, ayar değişiminde, arka plana geçerken).
+  /// Güncel durumdan sistem bildirimlerini yeniden kurar (her su kaydında,
+  /// ayar değişiminde, öne gelirken ve arka plana geçerken). Uygulama açıkken
+  /// yalnız sonraki günler kurulur; kapatılsa da hatırlatma kalır.
   void _syncNotifications() {
     if (!_scheduler.supported || !mounted || !_reminder.loaded) return;
-    if (_inForeground) return;
-    _reminder.paused = true;
+    final foreground = _inForeground;
+    if (!foreground) _reminder.paused = true;
     final ctx = _reminderContext();
     final theme = widget.settings.theme;
     final l = context.l10n;
     _scheduler.sync(
+      futureDaysOnly: foreground,
       enabled: _reminder.enabled,
       title: l.notificationTitle,
       channelName: l.notificationChannelName,

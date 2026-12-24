@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 enum SkyWeather {
@@ -56,7 +58,7 @@ class WeatherCity {
   static Future<List<WeatherCity>> load() async {
     final data = await rootBundle.loadString('assets/weather/cities.tsv');
     return [
-      for (final line in data.split('\n'))
+      for (final line in const LineSplitter().convert(data))
         if (line.isNotEmpty) _parse(line),
     ];
   }

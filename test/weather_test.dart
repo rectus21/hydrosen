@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -15,6 +17,26 @@ void main() {
   Future<void> flush() => Future<void>.delayed(Duration.zero);
   http.Response code(int n) =>
       http.Response('{"current":{"weather_code":$n,"temperature_2m":31}}', 200);
+  for (final eol in ['\n', '\r\n']) {
+    test('City list parses with ${eol.length == 1 ? 'LF' : 'CRLF'} line ends', () async {
+      const asset = 'assets/weather/cities.tsv';
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMessageHandler(
+        'flutter/assets',
+        (_) async => ByteData.sublistView(
+          utf8.encode('1\tAnkara\tTR\t39.92\t32.85$eol' '2\tBursa\tTR\t40.20\t29.06$eol'),
+        ),
+      );
+      rootBundle.evict(asset);
+      addTearDown(() {
+        messenger.setMockMessageHandler('flutter/assets', null);
+        rootBundle.evict(asset);
+      });
+      final cities = await WeatherCity.load();
+      expect(cities.map((c) => c.lon), ['32.85', '29.06']);
+    });
+  }
   test(
     'City search is local and only confirmed city coordinates are sent',
     () async {

@@ -110,6 +110,9 @@ void main() {
   });
 
   group('yumuşak tekrar', () {
+    // Yumuşak tekrar yalnız hak kalan zamanlardan çokken gelir.
+    const planner = ReminderPlanner(dailyCap: 12, endMinute: 20 * 60);
+
     final afterNormal = ReminderDayState(
       day: t(0),
       sent: 1,

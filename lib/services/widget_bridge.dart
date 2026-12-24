@@ -45,7 +45,8 @@ class WidgetSnapshotPublisher {
 
   /// Şu anki durumdan görüntü; veriler yüklenmediyse null.
   WidgetSnapshot? get current {
-    if (!water.loaded || !settings.loaded) return null;
+    // Kayıtlar okunamadıysa 0 gösterme; widget son değerlerinde kalsın.
+    if (!water.loaded || water.recordsUnread || !settings.loaded) return null;
     final day = water.now;
     return WidgetSnapshot(
       glassMl: settings.glassMl,

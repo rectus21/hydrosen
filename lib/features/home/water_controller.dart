@@ -109,6 +109,9 @@ class WaterController extends ChangeNotifier {
   }) async {
     await _writes;
     await _streakWrites;
+    // Kayıtlı veri okunamadan değiştirilirse, hata hâlinde geri dönülecek
+    // liste eksik olur.
+    if (!await ensureStoredRead()) throw StateError('Kayıtlar okunamadı');
     final oldEntries = _entries;
     final oldStreak = _streakData;
     final oldGoal = _goalMl;
@@ -116,6 +119,7 @@ class WaterController extends ChangeNotifier {
     _entries = [...entries];
     if (goalMl != null) _goalMl = goalMl;
     _streakData = streak;
+    _streakUnread = false;
     _undoSnapshot = null;
     _goalTracker = GoalCelebrationTracker();
     _loaded = true;
@@ -163,7 +167,8 @@ class WaterController extends ChangeNotifier {
   }
 
   void _syncStreak() {
-    if (!_loaded) return;
+    // Kayıtlar okunamadıysa eksik listeyle seri hesaplanmaz.
+    if (!_loaded || _unread) return;
     final result = StreakEngine.advance(
       data: _streakData,
       now: _now(),
@@ -180,6 +185,7 @@ class WaterController extends ChangeNotifier {
       _streakWrites = _streakWrites.then((_) => _writeStreak());
 
   Future<void> _writeStreak() async {
+    if (_streakUnread) return; // Okunamayan serinin üstüne yazılmaz.
     final data = _streakData;
     final json = _currentStreakJson;
     if (data == null || json == null || json == _savedStreakJson) return;
@@ -192,32 +198,71 @@ class WaterController extends ChangeNotifier {
   }
 
   List<WaterEntry> _entries = [];
+  // Depo başarıyla okunana kadar true: [_entries] yalnız bu oturumda eklenenleri
+  // içerir ve depoya yazılmaz.
+  bool _unread = true;
+  bool _streakUnread = true;
   bool _loaded = false;
   bool _saveFailed = false;
 
   bool get loaded => _loaded;
 
+  /// Depodaki kayıtlar henüz okunamadıysa true: toplamlar ve liste eksiktir.
+  bool get recordsUnread => _unread;
+
+  /// Kayıtlar ve seri depodan okunmuşsa true; değilse gösterilen veri eksiktir.
+  bool get storedDataRead => !_unread && !_streakUnread;
+
+  /// Yedekten önce: okunamayan veriyi yeniden okumayı dener.
+  Future<void> retryRead() async {
+    await retrySave();
+    await _readStreak();
+  }
+
   /// Son kaydetme denemesi başarısız olduysa true; kayıtlar yalnızca bellekte kalmış olabilir.
   bool get saveFailed => _saveFailed;
 
+  /// Kayıtlı veri henüz okunmadıysa okur ve bu oturumda eklenenlerle
+  /// birleştirir. Okunamazsa false döner; hiçbir şey değişmez.
+  Future<bool> ensureStoredRead() async {
+    if (!_unread) return true;
+    final List<WaterEntry> stored;
+    try {
+      stored = await _repository.load();
+    } catch (_) {
+      return false;
+    }
+    if (!_unread) return true; // Bu arada başka bir çağrı birleştirdi.
+    _unread = false;
+    _entries = [...stored, ..._entries];
+    final undo = _undoSnapshot;
+    if (undo != null) _undoSnapshot = [...stored, ...undo];
+    // Sonradan okunan geçmiş kutlama oynatmaz.
+    _goalTracker = GoalCelebrationTracker();
+    _observeGoal();
+    return true;
+  }
+
+  Future<void> _readStreak() async {
+    if (!_streakUnread) return;
+    try {
+      final data = await _streakRepository.load();
+      if (!_streakUnread) return;
+      _streakData = data;
+      _savedStreakJson = data == null ? null : jsonEncode(data.toJson());
+      _streakUnread = false;
+      _syncStreak();
+    } catch (_) {
+      // Sonraki yazımda yeniden denenir.
+    }
+  }
+
   Future<void> load() async {
-    try {
-      _entries = await _repository.load();
-      _saveFailed = false;
-    } catch (_) {
-      // Bozuk/erişilemeyen depolama uygulamayı sonsuz yükleme ekranında
-      // bırakmasın. Kullanıcı bellekte kayıt eklemeye devam edebilir.
-      _entries = [];
-      _saveFailed = true;
-    }
-    try {
-      _streakData = await _streakRepository.load();
-      _savedStreakJson = _streakData == null
-          ? null
-          : jsonEncode(_streakData!.toJson());
-    } catch (_) {
-      _streakData = null; // Bozuk veri: seri kayıtlardan yeniden kurulur.
-    }
+    // Bozuk/erişilemeyen depolama uygulamayı sonsuz yükleme ekranında
+    // bırakmasın. Kullanıcı bellekte kayıt eklemeye devam edebilir.
+    final read = await ensureStoredRead();
+    if (!read) _saveFailed = true;
+    await _readStreak();
     _loaded = true;
     _observeGoal(); // Başlangıç durumu: açılışta kutlama oynamaz.
     notifyListeners();
@@ -281,6 +326,8 @@ class WaterController extends ChangeNotifier {
     if (amountMl <= 0) return;
     _undoSnapshot = _entries;
     _rememberIds();
+    // Depo okunamadıysa kayıtlı kimlikler bilinmez; çakışmayacak yerden başla.
+    if (_unread) _idFloor = math.max(_idFloor, _now().millisecondsSinceEpoch);
     final nextId = _idFloor + 1;
     _entries = [
       ..._entries,
@@ -421,23 +468,26 @@ class WaterController extends ChangeNotifier {
   // Serialize snapshots so slow writes cannot overwrite newer drinks.
   Future<void> _writes = Future.value();
   bool _writeFailed = false;
-  bool get canRetrySave => _writeFailed;
+  bool get canRetrySave => _writeFailed || (_loaded && _unread);
   Future<void> retrySave() async {
-    if (_writeFailed) await _persist();
+    if (canRetrySave) await _persist();
   }
 
   Future<void> _persist() {
-    final snapshot = _entries;
+    // Okuma öncesi alınan görüntü eksiktir; o durumda güncel liste yazılır.
+    final snapshot = _unread ? null : _entries;
     return _writes = _writes.then((_) => _saveSnapshot(snapshot));
   }
 
-  Future<void> _saveSnapshot(List<WaterEntry> snapshot) async {
+  Future<void> _saveSnapshot(List<WaterEntry>? snapshot) async {
     try {
-      await _repository.save(snapshot);
+      if (!await ensureStoredRead()) throw StateError('Kayıtlar okunamadı');
+      await _repository.save(snapshot ?? _entries);
       _saveFailed = false;
     } catch (_) {
       _saveFailed = true;
     }
+    await _readStreak();
     _writeFailed = _saveFailed;
     notifyListeners();
     await _flushStreak();
