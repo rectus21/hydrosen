@@ -60,6 +60,7 @@ class _PreviewState extends State<Preview> {
     () {
       if (mounted) setState(() {});
     },
+    shape: query['shape'] == 'slim' ? ThermosShape.slim : ThermosShape.chubby,
     styled: styleDemo,
     occasion: Occasion.decode(query['event']),
   );
@@ -212,7 +213,9 @@ class _PreviewState extends State<Preview> {
           if (!moodDemo && !welcome && query['overview'] != '1')
             WaterEntry(
               id: 1,
-              amountMl: missions
+              amountMl: query['jade'] == '1'
+                  ? 1200
+                  : missions
                   ? 1600
                   : goalDemo || rewardsDemo
                   ? 1800
@@ -364,7 +367,11 @@ class _PreviewState extends State<Preview> {
             ),
             const SizedBox(height: 28),
             Text(
-              query.containsKey('weather')
+              query['jade'] == '1'
+                  ? 'Karakter seçip cama işlenen motifleri ve metal halkaları incele. Termosu yana sürükleyerek ışığı değiştir. “İç” düğmesine dokununca camda yükselen parıltıyı izle.'
+                  : query['talk'] == '1'
+                  ? 'Karakter birkaç saniye konuşur. Yeni bir karakter seçerek farklı bir sesleniş görebilirsin. 200 ml ekle ve kutlamadan sonra tekrar bak.'
+                  : query.containsKey('weather')
                   ? 'Örnek hava efekti gösteriliyor. Canlı hava durumu için Profil → Hava durumu bölümünden şehir seç. GPS kullanılmaz.'
                   : query['idle'] == '1'
                   ? 'Karakteri seç ve birkaç saniye dokunmadan izle. İlk hareketten sonra başka bir tepki için bekleyebilir veya karakteri değiştirebilirsin.'
@@ -483,7 +490,9 @@ class _PreviewState extends State<Preview> {
                     : moodDemo
                     ? '0 ml ile yeniden başla'
                     : goalDemo
-                    ? '1800 ml ile yeniden başla'
+                    ? (query['jade'] == '1'
+                          ? '1200 ml ile yeniden başla'
+                          : '1800 ml ile yeniden başla')
                     : '800 ml ile yeniden başla',
               ),
             ),
@@ -548,9 +557,11 @@ class _PreviewSettings implements SettingsRepository {
   _PreviewSettings(
     ThermosTheme theme,
     this.onThemeChanged, {
+    ThermosShape shape = ThermosShape.chubby,
     bool styled = false,
     Occasion occasion = Occasion.auto,
   }) : current = AppSettings(
+         shape: shape,
          occasions: OccasionSettings(mode: occasion),
          accessories: styled ? {theme.id: 'bow'} : const {},
          theme: theme,

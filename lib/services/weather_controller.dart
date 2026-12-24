@@ -19,6 +19,7 @@ class WeatherController extends ChangeNotifier {
   final SkyWeather? demo;
   final http.Client Function() _client;
   WeatherCity? city;
+  double? temperatureC;
   SkyWeather? _current;
   SkyWeather? get sky => _choiceVersion == 0 && city == null ? demo : _current;
   bool loading = false, failed = false, saving = false;
@@ -68,6 +69,7 @@ class WeatherController extends ChangeNotifier {
     saving = false;
     if (value == null) {
       _pausedByUser = true;
+      temperatureC = null;
       _current = null;
     }
     if (ok) {
@@ -75,6 +77,7 @@ class WeatherController extends ChangeNotifier {
       city = value;
       failed = false;
       _next = null;
+      temperatureC = null;
       _current = null;
     }
     notifyListeners();
@@ -139,7 +142,7 @@ class WeatherController extends ChangeNotifier {
             Uri.https('api.open-meteo.com', '/v1/forecast', {
               'latitude': selected.lat,
               'longitude': selected.lon,
-              'current': 'weather_code',
+              'current': 'weather_code,temperature_2m',
             }),
           )
           .timeout(const Duration(seconds: 8));
@@ -148,11 +151,14 @@ class WeatherController extends ChangeNotifier {
       final data = jsonDecode(response.body);
       final condition = SkyWeather.fromCode(data['current']['weather_code']);
       if (condition == null) throw const FormatException();
+      final temperature = data['current']['temperature_2m'];
+      temperatureC = temperature is num ? temperature.toDouble() : null;
       _current = condition;
       failed = false;
     } catch (_) {
       if (version != _version) return;
       failed = true;
+      temperatureC = null;
       _current = null;
     } finally {
       if (version == _version) {

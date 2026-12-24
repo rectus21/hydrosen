@@ -106,8 +106,18 @@ class SettingsScreen extends StatelessWidget {
                       key: const ValueKey('water-sound-switch'),
                       contentPadding: EdgeInsets.zero,
                       title: Text(l.waterSound),
+                      subtitle: Text(l.localeName.startsWith('tr')
+                          ? 'Günlük hedefine ulaştığında temana özel bir ses çalar.'
+                          : 'Play a sound from your theme when you reach your daily goal.'),
                       value: controller.waterSound,
                       onChanged: controller.setWaterSound,
+                    ),
+                    SwitchListTile(
+                      key: const ValueKey('character-speech-switch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.characterSpeech),
+                      value: controller.characterSpeech,
+                      onChanged: controller.setCharacterSpeech,
                     ),
                     Text(l.themeLabel, style: text.titleMedium),
                     const SizedBox(height: 8),

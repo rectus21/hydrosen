@@ -15,6 +15,7 @@ class AppSettings {
     this.glassMl = defaultGlassMl,
     this.animatedCelebrations = true,
     this.waterSound = true,
+    this.characterSpeech = true,
     this.containers = defaultContainers,
     this.occasions = const OccasionSettings(),
     this.accessories = const {},
@@ -67,6 +68,7 @@ class AppSettings {
   /// kutlamalar oynar.
   final bool animatedCelebrations;
   final bool waterSound;
+  final bool characterSpeech;
 
   /// Kayıtlı kaplar (en az 1, en çok [maxContainers]).
   final List<SavedContainer> containers;
@@ -154,6 +156,7 @@ class AppSettings {
     int? glassMl,
     bool? animatedCelebrations,
     bool? waterSound,
+    bool? characterSpeech,
     List<SavedContainer>? containers,
     OccasionSettings? occasions,
     Map<String, String>? accessories,
@@ -167,6 +170,7 @@ class AppSettings {
     glassMl: glassMl ?? this.glassMl,
     animatedCelebrations: animatedCelebrations ?? this.animatedCelebrations,
     waterSound: waterSound ?? this.waterSound,
+    characterSpeech: characterSpeech ?? this.characterSpeech,
     containers: containers ?? this.containers,
     occasions: occasions ?? this.occasions,
     accessories: accessories ?? this.accessories,

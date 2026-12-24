@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'daily_missions.dart';
 import 'daily_overview.dart';
+import 'character_speech.dart';
 import '../../services/weather_controller.dart';
 import '../../domain/weather.dart';
 import '../../app/hydro_sheet.dart';
@@ -116,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   late final BackupService _backup;
   final _scroll = ScrollController();
+  final _speech = SpeechMemory();
   final _intro = ValueNotifier<double?>(null);
   final _thermosKey = GlobalKey();
   int _selectedTab = 0;
@@ -334,17 +336,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     HapticFeedback.lightImpact();
-    _pourSound.play(
-      value.drink.countedMl(value.amountMl),
-      enabled: widget.settings.waterSound,
-    );
-    await _controller.add(value.amountMl, drink: value.drink);
+    await _recordDrink(value.amountMl, drink: value.drink);
   }
 
   void _addGlasses(int n) {
-    final amount = widget.settings.glassMl * n;
-    _pourSound.play(amount, enabled: widget.settings.waterSound);
-    _controller.add(amount);
+    unawaited(_recordDrink(widget.settings.glassMl * n));
+  }
+
+  Future<void> _recordDrink(int amount, {DrinkType drink = DrinkType.water}) {
+    // add updates the daily tally and goal counter before its first await.
+    // Keep playback in the originating tap so browsers allow the sound.
+    final before = _controller.celebrations;
+    final save = _controller.add(amount, drink: drink);
+    unawaited(_pourSound.play(
+      drink.countedMl(amount),
+      enabled: widget.settings.waterSound,
+      goalTheme: _controller.celebrations > before ? widget.settings.theme.id : null,
+    ));
+    return save;
   }
 
   /// Kaldırılan şeyi geri koyan "Geri al" balonunun süresi.
@@ -708,6 +717,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 glassMl: widget.settings.glassMl,
                                 controller: _controller,
                                 ink: _barForeground(context),
+                              ),
+                            ),
+                            Expanded(
+                              child: ListenableBuilder(
+                                listenable: Listenable.merge([
+                                  _controller,
+                                  widget.settings,
+                                  _weather,
+                                ]),
+                                builder: (context, _) {
+                                  if (!_controller.loaded ||
+                                      !widget.settings.loaded ||
+                                      !widget.settings.characterSpeech) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return CharacterSpeech(
+                                    memory: _speech,
+                                    theme: widget.settings.theme,
+                                    total: _controller.totalMl,
+                                    goal: _controller.goalMl,
+                                    glass: widget.settings.glassMl,
+                                    last: _controller
+                                        .todayEntries
+                                        .firstOrNull
+                                        ?.time,
+                                    blocked:
+                                        _controller.pendingBadges.isNotEmpty ||
+                                        (_weather.loading &&
+                                            _speech.shown == null),
+                                    intro: _intro,
+                                    weather: _weather.sky,
+                                    temperature: _weather.temperatureC,
+                                  );
+                                },
                               ),
                             ),
                             MissionButton(
@@ -1143,7 +1186,7 @@ class _ThermosSectionState extends State<_ThermosSection> {
         final height = math.max(baseHeight * .50, widget.availableHeight);
         if (baseHeight == 0) return const SizedBox.shrink();
         final capTop = switch (theme.id) {
-          'zurafa' => -62.0,
+          'zurafa' => shape == ThermosShape.chubby ? 42.0 : 20.0,
           'panda' when shape == ThermosShape.chubby => 42.0,
           'klasik' => 38.0,
           _ => shape == ThermosShape.slim ? 0.0 : 16.0,

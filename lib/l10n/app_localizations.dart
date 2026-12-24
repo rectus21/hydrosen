@@ -1377,6 +1377,12 @@ abstract class AppLocalizations {
   /// **'Termos biçimi'**
   String get bottleShape;
 
+  /// No description provided for @characterSpeech.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karakter konuşma baloncukları'**
+  String get characterSpeech;
+
   /// No description provided for @waterSound.
   ///
   /// In tr, this message translates to:

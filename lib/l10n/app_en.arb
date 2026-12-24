@@ -211,6 +211,7 @@
   "settingsTitle": "Settings",
   "settingsSaveFailed": "Your settings couldn’t be saved on this device. They may be lost if you close the app.",
   "bottleShape": "Bottle shape",
+  "characterSpeech": "Character speech bubbles",
   "waterSound": "Water pouring sound",
   "animatedCelebrations": "Animated celebrations",
   "animatedCelebrationsSub": "Your buddy moves when you reach the goal",

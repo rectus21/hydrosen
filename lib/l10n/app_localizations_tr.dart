@@ -744,6 +744,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bottleShape => 'Termos biçimi';
 
   @override
+  String get characterSpeech => 'Karakter konuşma baloncukları';
+
+  @override
   String get waterSound => 'Su ekleme sesi';
 
   @override

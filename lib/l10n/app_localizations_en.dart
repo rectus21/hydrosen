@@ -752,6 +752,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bottleShape => 'Bottle shape';
 
   @override
+  String get characterSpeech => 'Character speech bubbles';
+
+  @override
   String get waterSound => 'Water pouring sound';
 
   @override

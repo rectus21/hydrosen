@@ -91,6 +91,7 @@ AppSettings _custom() => AppSettings(
   glassMl: 250,
   animatedCelebrations: false,
   waterSound: false,
+  characterSpeech: false,
   containers: const [
     SavedContainer(id: 1, name: 'Şişe', ml: 750),
     SavedContainer(id: 4, name: 'Kupa', ml: 350),
@@ -202,6 +203,7 @@ void main() {
       expect(s.glassMl, 250);
       expect(s.animatedCelebrations, isFalse);
       expect(s.waterSound, isFalse);
+      expect(s.characterSpeech, isFalse);
       expect(s.containers, _custom().containers);
       expect(s.bottleNames, {'kedi': 'Pamuk'});
       expect(back.reminder, reminder);

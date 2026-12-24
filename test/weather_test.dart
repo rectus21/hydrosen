@@ -14,7 +14,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   Future<void> flush() => Future<void>.delayed(Duration.zero);
   http.Response code(int n) =>
-      http.Response('{"current":{"weather_code":$n}}', 200);
+      http.Response('{"current":{"weather_code":$n,"temperature_2m":31}}', 200);
   test(
     'City search is local and only confirmed city coordinates are sent',
     () async {
@@ -36,10 +36,11 @@ void main() {
       expect(
         requests.single,
         Uri.parse(
-          'https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.95&current=weather_code',
+          'https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.95&current=weather_code%2Ctemperature_2m',
         ),
       );
       expect(service.sky, SkyWeather.rain);
+      expect(service.temperatureC, 31);
       service.dispose();
       final restored = create();
       addTearDown(restored.dispose);

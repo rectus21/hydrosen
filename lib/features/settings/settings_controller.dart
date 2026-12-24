@@ -40,6 +40,9 @@ class SettingsController extends ChangeNotifier {
   ThermosTheme get theme => _settings.theme;
   int get goalMl => _settings.goalMl;
   int get glassMl => _settings.glassMl;
+  bool get characterSpeech => _settings.characterSpeech;
+  Future<void> setCharacterSpeech(bool on) =>
+      _update(_settings.copyWith(characterSpeech: on));
   bool get waterSound => _settings.waterSound;
   Future<void> setWaterSound(bool on) =>
       _update(_settings.copyWith(waterSound: on));

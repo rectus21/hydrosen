@@ -534,6 +534,7 @@
   "settingsTitle": "Ayarlar",
   "settingsSaveFailed": "Ayarlar cihaza saklanamadı; uygulamayı kapatırsan kaybolabilir.",
   "bottleShape": "Termos biçimi",
+  "characterSpeech": "Karakter konuşma baloncukları",
   "waterSound": "Su ekleme sesi",
   "animatedCelebrations": "Hareketli kutlamalar",
   "animatedCelebrationsSub": "Hedefe ulaşınca karakter hareket eder",
