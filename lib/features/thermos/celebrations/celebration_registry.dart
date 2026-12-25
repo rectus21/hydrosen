@@ -17,6 +17,7 @@ export 'celebrations_fx.dart' show fxThemeIds;
 final Map<String, SignatureCelebration> signatureCelebrations = {
   'bengal': wildCall,
   'kutupkurdu': wildCall,
+  'kuzeykartali': northernFlight,
   'korates': sportsCelebrations['karaejderha']!,
   'demirboga': g2Celebrations['boga']!,
   'altinkral': royal,
@@ -34,6 +35,7 @@ final Map<String, SignatureCelebration> signatureCelebrations = {
 final Map<String, CapPoseFn> signatureCapPoses = {
   'bengal': royalPose,
   'kutupkurdu': royalPose,
+  'kuzeykartali': royalPose,
   'korates': sportsCapPoses['karaejderha']!,
   'demirboga': g2CapPoses['boga']!,
   'altinkral': royalPose,
@@ -52,6 +54,7 @@ final Map<String, CapPoseFn> signatureCapPoses = {
 final Map<String, SignatureCelebration> signatureLoops = {
   'bengal': wildCall,
   'kutupkurdu': wildCall,
+  'kuzeykartali': northernFlight,
   'korates': sportsLoops['karaejderha']!,
   'demirboga': g2Loops['boga']!,
   'altinkral': royal,
@@ -70,6 +73,7 @@ final Map<String, SignatureCelebration> signatureLoops = {
 final Map<String, CapPoseFn> signatureLoopPoses = {
   'bengal': royalPose,
   'kutupkurdu': royalPose,
+  'kuzeykartali': royalPose,
   'korates': sportsLoopPoses['karaejderha']!,
   'demirboga': g2LoopPoses['boga']!,
   ...g1LoopPoses,

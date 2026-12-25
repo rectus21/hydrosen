@@ -6,6 +6,7 @@ const Map<String, ({int x, int y})> kBlinkPatchOffsets = {
   'bengal': (x: 132, y: 159),
   'korates': (x: 132, y: 199),
   'kutupkurdu': (x: 132, y: 168),
+  'kuzeykartali': (x: 98, y: 129),
   'demirboga': (x: 132, y: 176),
   'altinkral': (x: 151, y: 176),
   'ahtapot': (x: 89, y: 192),

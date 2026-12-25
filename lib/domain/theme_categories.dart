@@ -20,6 +20,7 @@ const Map<String, String> kThemeCategoryOf = {
   'bengal': 'Vahşi Güç',
   'korates': 'Vahşi Güç',
   'kutupkurdu': 'Vahşi Güç',
+  'kuzeykartali': 'Vahşi Güç',
   'demirboga': 'Vahşi Güç',
   // Hayvanlar
   'kedi': 'Hayvanlar',

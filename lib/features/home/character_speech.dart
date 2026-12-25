@@ -87,6 +87,7 @@ const voices = <String, (String, String)>{
   'altinkral': ('Krala bir yudum!', 'A sip for the king!'),
   'bengal': ('Ormanda su molası!', 'Water break in the jungle!'),
   'kutupkurdu': ('Kuzeyden bir yudum!', 'A sip from the north!'),
+  'kuzeykartali': ('Zirveye bir yudum daha!', 'One sip closer to the summit!'),
   'demirboga': ('Gücünü tazele!', 'Reclaim your strength!'),
   'korates': ('Biraz serinleyelim!', 'Let’s cool down!'),
   'aslan': ('Kükreyelim!', 'Roar with me!'),

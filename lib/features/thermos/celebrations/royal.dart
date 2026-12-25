@@ -142,3 +142,63 @@ void wildCall(Canvas cv, CelebrationContext c) {
   }
   cv.restore();
 }
+
+/// Aurora feathers fan out behind the head, then shed glints of ice.
+void northernFlight(Canvas cv, CelebrationContext c) {
+  final t = c.reduceMotion ? .4 : (c.looping ? c.loop : c.t);
+  final pulse = sin(pi * t);
+  final spread = c.looping ? .82 + .08 * pulse : .56 + .44 * pulse;
+  final opacity = c.looping ? .34 : pulse;
+  final w = c.capWidth;
+  for (final side in [-1.0, 1.0]) {
+    cv.save();
+    cv.translate(c.capCenter.dx, c.capCenter.dy);
+    cv.scale(side * w, w);
+    for (var i = 0; i < 11; i++) {
+      final f = i / 10;
+      final x = .44 + spread * (.46 - .18 * f);
+      final y = .50 * f - .36 * spread + .23 * f * f;
+      final feather = Path()
+        ..moveTo(.415, .21 + f * .15)
+        ..quadraticBezierTo(.56, y + .035, x, y)
+        ..quadraticBezierTo(.58, y + .17, .415, .25 + f * .15)
+        ..close();
+      cv.drawPath(
+        feather,
+        Paint()
+          ..shader = Gradient.linear(
+            const Offset(.41, 0),
+            Offset(x, 0),
+            [
+              c.paintOf(0x63afff, .10 * opacity).color,
+              c.paintOf(0x4dffcd, .60 * opacity).color,
+              c.paintOf(0xeaffff, .94 * opacity).color,
+            ],
+            const [0, .64, 1],
+          ),
+      );
+      cv.drawPath(
+        feather,
+        c.paintOf(0xeaffff, .65 * opacity)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .005,
+      );
+    }
+    for (var i = 0; i < 28; i++) {
+      final u = (t + c.rand(i, 8)) % 1;
+      final dx = .48 + c.rand(i, 3) * .36 + .035 * sin(u * 8 + i);
+      final dy = -.34 + u * 1.66;
+      final r = .006 + .012 * c.rand(i, 5);
+      cv.drawPath(
+        Path()
+          ..moveTo(dx, dy - r)
+          ..lineTo(dx + r * .48, dy)
+          ..lineTo(dx, dy + r)
+          ..lineTo(dx - r * .48, dy)
+          ..close(),
+        c.paintOf(0xdfffff, opacity * sin(pi * u)),
+      );
+    }
+    cv.restore();
+  }
+}

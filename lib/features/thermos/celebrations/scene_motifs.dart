@@ -50,6 +50,7 @@ const sceneMotifs = <String, (Motif, Motif)>{
   'demirboga': (Motif.ember, Motif.bolt),
   'bengal': (Motif.paws, Motif.lightning),
   'kutupkurdu': (Motif.paws, Motif.aurora),
+  'kuzeykartali': (Motif.snow, Motif.aurora),
   'kaplan': (Motif.paws, Motif.lightning),
   'tekboynuz': (Motif.butterfly, Motif.aurora),
   'astronot': (Motif.planet, Motif.comet),

@@ -60,6 +60,7 @@ class IdleMoment {
     'bengal' => IdleAction.groom,
     'korates' => IdleAction.embers,
     'kutupkurdu' => IdleAction.listen,
+    'kuzeykartali' => IdleAction.peek,
     'demirboga' => IdleAction.doze,
     'panda' => IdleAction.yawn,
     'kedi' || 'pofuduk' => IdleAction.groom,

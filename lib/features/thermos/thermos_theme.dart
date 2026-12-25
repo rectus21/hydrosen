@@ -937,6 +937,7 @@ const wildThemeIds = {
   'altinkral',
   'bengal',
   'kutupkurdu',
+  'kuzeykartali',
   'demirboga',
   'korates',
 };

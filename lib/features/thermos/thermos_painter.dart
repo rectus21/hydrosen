@@ -226,6 +226,7 @@ class ThermosPainter extends CustomPainter {
       'bengal',
       'korates',
       'kutupkurdu',
+      'kuzeykartali',
       'demirboga',
     }.contains(theme.id);
     if (wild) _wildEtching(canvas, geo, theme);

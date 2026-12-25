@@ -205,6 +205,7 @@ class IllustratedArtwork {
       'bengal',
       'korates',
       'kutupkurdu',
+      'kuzeykartali',
       'demirboga',
       'ayi',
       'kirpi',

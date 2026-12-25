@@ -164,6 +164,7 @@ class CelebrationContext {
         'korates' => p(.502, .674),
         'bengal' => p(.507, .658),
         'kutupkurdu' => p(.503, .68),
+        'kuzeykartali' => p(.51, .57),
         'demirboga' => p(.507, .648),
         _ => p(.5, .72),
       },

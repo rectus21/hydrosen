@@ -66,6 +66,7 @@ String? themeNameOrNull(AppLocalizations l, String id) => switch (id) {
   'bengal' => l.localeName.startsWith('en') ? 'Bengal Tiger' : 'Bengal Kaplanı',
   'korates' => l.localeName.startsWith('en') ? 'Ember Dragon' : 'Kor Ejderhası',
   'kutupkurdu' => l.localeName.startsWith('en') ? 'Arctic Wolf' : 'Kutup Kurdu',
+  'kuzeykartali' => l.localeName.startsWith('en') ? 'Northern Eagle' : 'Kuzey Kartalı',
   'demirboga' => l.localeName.startsWith('en') ? 'Iron Bull' : 'Demir Boğa',
   _ => null,
 };
@@ -105,6 +106,10 @@ final Map<String, List<ReminderLine>> kThemeReminderLines = {
   'tilki': [(l, n) => l.remindTilki1(n), (l, n) => l.remindTilki2(n)],
   'kurt': [(l, n) => l.remindKurt1(n), (l, n) => l.remindKurt2(n)],
   'kutupkurdu': [(l, n) => l.remindKurt1(n), (l, n) => l.remindKurt2(n)],
+  'kuzeykartali': [
+    (l, n) => l.localeName.startsWith('en') ? '$n is ready for a water break!' : '$n su molasına hazır!',
+    (l, n) => l.localeName.startsWith('en') ? 'Take a sip before flying with $n.' : '$n ile uçmadan önce bir yudum su içelim mi?',
+  ],
   'civciv': [(l, n) => l.remindCivciv1(n), (l, n) => l.remindCivciv2(n)],
   'yesilelma': [(l, n) => l.remindYesilelma1(n), (l, n) => l.remindYesilelma2(n)],
   'futbol': [(l, n) => l.remindFutbol1(n), (l, n) => l.remindFutbol2(n)],

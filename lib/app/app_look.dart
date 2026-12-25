@@ -60,6 +60,7 @@ const Map<String, AppTypeface> themeTypefaces = {
   'altinkral': _fantasy,
   'korates': _fantasy,
   'kutupkurdu': _fantasy,
+  'kuzeykartali': _fantasy,
   'bengal': _playful,
   'demirboga': _playful,
   'kaplan': _playful,
